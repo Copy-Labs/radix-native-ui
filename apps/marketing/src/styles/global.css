@@ -39,8 +39,14 @@
   --gray-12: #211f26;
 
   /* semantic page tokens (light) */
-  --page: #ffffff;
+  /*
+    Three layers, not two. The canvas is a gray step from the ramp, cards sit on it
+    in near-white, and a band is between the two — so a panel reads as an object
+    instead of a white rectangle with a hairline drawn around it.
+  */
+  --page: var(--gray-3);
   --panel: var(--gray-1);
+  --band: var(--gray-2);
   --panel-raised: var(--gray-2);
   --text: var(--gray-12);
   --text-muted: var(--gray-11);
@@ -94,18 +100,24 @@
   --t-9-lh: 60px;
 
   /*
-    Two voices, both already in the subject: the system sans, because the
-    components render `fontFamily: 'System'` on device and the prose should sit at
-    the same weight as the demos; and the monospace, because this is a library you
-    read as a table of numbers — the headings are the system's own voice, not a
-    typeface chosen to decorate it. No webfont either way: the package ships zero
-    dependencies and the site is not going to need one.
+    Two voices. Display and headings are set in Space Grotesk — a geometric
+    grotesque with enough character to carry a headline and quiet enough to set a
+    paragraph, which is what makes a launch page feel typeset rather than
+    defaulted. Prose is Manrope, the calmer half of the same geometric family, so
+    the two voices read as one system. Mono stays where it is load-bearing: code,
+    the install command, the scale tables, the component captions.
+
+    The components speak none of these. On device they ask React Native for
+    `fontFamily: 'System'`, and a screenshot that disagreed with the app would be a
+    worse claim than a plain one, so `--font` remains the native stack and is
+    re-applied inside demo boxes below.
   */
   --font:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
     'Segoe UI Emoji';
   --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --font-display: var(--mono);
+  --font-display: 'Space Grotesk', var(--font);
+  --font-text: 'Manrope', var(--font);
 
   /*
     The twelve steps of the current accent, as hard stops. This is the page's
@@ -175,6 +187,7 @@
 
   --page: #16151a;
   --panel: var(--gray-2);
+  --band: var(--gray-1);
   --panel-raised: var(--gray-3);
   --text: var(--gray-12);
   --text-muted: var(--gray-11);
@@ -201,7 +214,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--text);
-  font-family: var(--font);
+  font-family: var(--font-text);
   font-size: var(--t-3);
   line-height: var(--t-3-lh);
   -webkit-font-smoothing: antialiased;
@@ -209,10 +222,16 @@ body {
 }
 
 /*
-  The library sets `fontFamily: 'System'` (React Native's keyword), which is not
-  a valid CSS family name and is therefore dropped by the browser. Inheriting the
-  body stack is exactly the native look we want, so nothing needs overriding here.
+  The one place the page's own faces have to stand down: inside a demo box the text
+  is the library's, and the library asks for 'System' — which is not a valid CSS
+  family name, so react-native-web emits nothing and the browser inherits whatever
+  the body is set in. Left alone, the phone screens would render in Space Grotesk
+  while the app renders in SF Pro, and the screenshot would be a fiction.
 */
+.device-screen,
+.panel-body {
+  font-family: var(--font);
+}
 
 a {
   color: inherit;
@@ -242,8 +261,8 @@ pre {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(28px, 3.4vw, 38px);
-  line-height: 1.22;
-  letter-spacing: -0.031em;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
   font-weight: 700;
   text-wrap: balance;
 }
@@ -252,8 +271,8 @@ pre {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(22px, 2.5vw, 28px);
-  line-height: 1.3;
-  letter-spacing: -0.026em;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
   font-weight: 700;
   text-wrap: balance;
 }
@@ -263,7 +282,7 @@ pre {
   font-family: var(--font-display);
   font-size: var(--t-4);
   line-height: 1.4;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.012em;
   font-weight: 700;
 }
 
@@ -274,8 +293,7 @@ pre {
   font-family: var(--font-display);
   font-size: var(--t-2);
   line-height: var(--t-2-lh);
-  letter-spacing: -0.01em;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .lead {
@@ -294,6 +312,19 @@ pre {
   color: var(--text-muted);
   font-size: var(--t-2);
   line-height: var(--t-2-lh);
+}
+
+/* An inline link inside a paragraph. The page's links are otherwise buttons or
+   nav items; prose needs a rule that survives `color: inherit` without turning
+   the sentence into a button. */
+.text-link {
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+
+.text-link:hover {
+  border-bottom-color: var(--accent-9);
+  color: var(--accent-11);
 }
 
 /* ---------------------------------------------------------------- nav ---- */
@@ -324,6 +355,30 @@ pre {
   letter-spacing: -0.03em;
 }
 
+/* Wordmark and its companion pill are one object, but two links — an <a> inside
+   an <a> is not a thing. */
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* The small tinted pill beside the wordmark. Accent-3/accent-11 rather than a
+   literal color, so it is the same object in either scheme and it re-tints with
+   the theme the way everything else on the page does. */
+.brand-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding-inline: var(--s-2);
+  border-radius: var(--r-full);
+  background: var(--accent-3);
+  color: var(--accent-11);
+  font-size: var(--t-1);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 /* The mark is the ramp, at nav scale — twelve steps of the active accent. */
 .brand-mark {
   width: 40px;
@@ -352,37 +407,20 @@ pre {
   gap: var(--s-2);
 }
 
-/* The repo mark, hidden until the words are. */
+/* The repo mark, always the glyph — the words never fit next to the pill. */
 .nav-cta .icon {
-  display: none;
   width: 16px;
   height: 16px;
   fill: currentColor;
   flex: none;
 }
 
-@media (max-width: 900px) {
-  .nav-links {
-    display: none;
-  }
+.nav-cta .ghost {
+  padding-inline: var(--s-2);
 }
 
-/*
-  Phone width: the brand stays, the words go. Three labelled buttons plus the
-  wordmark measured 439px against a 342px bar, which put the whole page into
-  sideways scroll — the npm link also lives in the closing CTA and the footer.
-*/
-@media (max-width: 640px) {
-  .nav-cta .word {
-    display: none;
-  }
-  .nav-cta .icon {
-    display: block;
-  }
-  .nav-cta .ghost {
-    padding-inline: var(--s-2);
-  }
-  .nav-npm {
+@media (max-width: 900px) {
+  .nav-links {
     display: none;
   }
 }
@@ -394,8 +432,8 @@ pre {
   gap: var(--s-2);
   height: 32px;
   padding-inline: var(--s-3);
-  border: 1px solid var(--border);
-  border-radius: var(--r-4);
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
@@ -403,8 +441,12 @@ pre {
   cursor: pointer;
 }
 
+/* Mixed with the page: a bordered secondary button competes with the one pill that
+   is supposed to be the only saturated object, so the affordance is the hover fill
+   and the cursor. Tinted from `--text` rather than a surface token so it reads on
+   the canvas, on a panel and in the closing band alike. */
 .ghost:hover {
-  background: var(--panel-raised);
+  background: color-mix(in oklab, var(--text) 7%, transparent);
   color: var(--text);
 }
 
@@ -415,10 +457,17 @@ pre {
   font-size: var(--t-2);
 }
 
+/* The nav's copy of the primary pill: same object, one step shorter. */
+.primary.sm {
+  height: 32px;
+  padding-inline: var(--s-4);
+}
+
 /*
   The page's own primary action, built from the same pair the library emits for a
   solid `Button` (accent-9 with white) — measured off the rendered demos, so the
-  chrome and the components agree.
+  chrome and the components agree. Fully round: on this page the pill is the one
+  saturated object, so it should read as an object and not as another button.
 */
 .primary {
   display: inline-flex;
@@ -427,11 +476,12 @@ pre {
   height: 38px;
   padding-inline: var(--s-4);
   border: 1px solid var(--accent-10);
-  border-radius: var(--r-4);
+  border-radius: var(--r-full);
   background: var(--accent-9);
   color: #fff;
   font-size: var(--t-2);
-  font-weight: 600;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .primary:hover {
@@ -624,12 +674,45 @@ pre {
   z-index: 3;
 }
 
-/* A floating card stack of phone screens for the "many components" beat. */
-.frame-row {
+/* ------------------------------------------------------------- showcase -- */
+
+/*
+  The three phones the docs are not. Auto-fit keeps them on one row at full width
+  and drops them to a single column before they get cramped; the generous gap is
+  deliberate — the frames are the argument, so they should not touch.
+*/
+.showcase {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--s-6);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s-8);
   align-items: start;
+}
+
+.frame {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+/* The caption belongs to the screen above it, so it is the same width as the
+   shell and centred under it rather than running to the column edge. */
+.frame figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  width: min(340px, 86vw);
+  margin-inline: auto;
+}
+
+/* The component list under each screen is a caption, not a claim: plain mono in
+   gray, no chip, no border. It is there to send readers to the docs, not to be a
+   second inventory. */
+.frame figcaption code {
+  font-family: var(--mono);
+  font-size: var(--t-1);
+  line-height: var(--t-1-lh);
+  color: var(--text-muted);
 }
 
 /* ------------------------------------------------------------- sections -- */
@@ -653,27 +736,29 @@ section {
 }
 
 .band {
-  background: var(--panel);
+  background: var(--band);
   border-block: 1px solid var(--border-soft);
 }
 
 .grid-3 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
   gap: var(--s-6);
 }
 
 /*
   Ruled entries rather than cards. Six claims of equal weight in identical rounded
-  boxes with an icon chip each is the shape every generated feature grid takes;
-  a rule above each one says the same thing with the spacing scale.
+  boxes with an icon chip each is the shape every generated feature grid takes; a
+  hairline above each one says the same thing with the spacing scale. The rule is
+  deliberately not accent-colored — the pill is the only saturated object on a
+  screen of this page.
 */
 .feature {
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
   padding-top: var(--s-4);
-  border-top: 2px solid var(--accent-6);
+  border-top: 1px solid var(--border);
 }
 
 .feature p {
@@ -685,15 +770,6 @@ section {
 
 /* ------------------------------------------------------------- gallery -- */
 
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: var(--s-5);
-  /* Each panel is as tall as its own content. Stretching them made the short ones
-     (Selection is four controls) carry a tall empty box beside a long one. */
-  align-items: start;
-}
-
 .panel {
   display: flex;
   flex-direction: column;
@@ -701,11 +777,7 @@ section {
   padding: var(--s-5);
   border-radius: var(--r-7);
   border: 1px solid var(--border-soft);
-  background: var(--page);
-}
-
-:root[data-theme='dark'] .panel {
-  background: var(--gray-2);
+  background: var(--panel);
 }
 
 .panel-title {

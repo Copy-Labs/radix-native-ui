@@ -14,7 +14,7 @@
  *   public/shots/day-night.png   the pinned light + dark islands
  *   public/shots/faq.png         the accordion FAQ
  *   public/shots/cta.png         the closing band
- *   public/shots/<panel>.png     one per gallery panel
+ *   public/shots/<screen>.png    one per showcase screen
  *
  * Requires the browser once: `pnpm --filter marketing exec playwright install chromium`
  * Run after `pnpm build:site`.
@@ -91,7 +91,7 @@ try {
 
   await page.goto(base, { waitUntil: 'networkidle' });
 
-  // The gallery islands are `client:visible`, so they only mount once scrolled
+  // The showcase islands are `client:visible`, so they only mount once scrolled
   // into view. Walk the page to trigger every one of them.
   await page.evaluate(async () => {
     const step = window.innerHeight / 2;
@@ -132,27 +132,30 @@ try {
     written.push(file);
   };
 
-  // Shoot panels one per row: in the responsive multi-column grid each panel is
-  // narrow and stretched to its tallest sibling, which makes for a badly
-  // proportioned image. This only affects the capture page, never the build.
+  /*
+    Shoot the wide sections one per row: in the responsive multi-column grid each
+    panel is narrow and stretched to its tallest sibling, which makes for a badly
+    proportioned image. The showcase columns collapse to a single frame, the theme
+    lab to one panel per row. This only affects the capture page, never the build.
+  */
   await page.addStyleTag({
     content: `
-      #components .gallery, #theming .theming {
-        grid-template-columns: minmax(0, 760px) !important;
-        justify-content: center;
-      }
+      #theming .theming { grid-template-columns: minmax(0, 760px) !important; }
+      #showcase .showcase { grid-template-columns: minmax(0, 372px) !important; }
+      #theming .theming, #showcase .showcase { justify-content: center; }
     `,
   });
   await page.waitForTimeout(400);
 
   // Hero: the phone screen as the library renders it, then with dark mode
-  // switched from inside the component tree.
-  const device = page.locator('.device');
+  // switched from inside the component tree. `.device` is no longer unique — the
+  // showcase adds three more — so the hero is addressed through its own section.
+  const device = page.locator('.hero .device');
   await shot(device, 'hero.png');
-  await page.locator('.device [role="switch"]').first().click();
+  await page.locator('.hero [role="switch"]').first().click();
   await page.waitForTimeout(600);
   await shot(device, 'hero-dark.png');
-  await page.locator('.device [role="switch"]').first().click();
+  await page.locator('.hero [role="switch"]').first().click();
   await page.waitForTimeout(400);
 
   await shot(page.locator('#theming .panel').first(), 'theme-lab.png');
@@ -161,9 +164,9 @@ try {
   await shot(page.locator('#faq .faq'), 'faq.png');
   await shot(page.locator('.cta'), 'cta.png');
 
-  for (const panel of await page.locator('#components .panel').all()) {
-    const heading = (await panel.locator('h3').first().textContent()) || 'panel';
-    await shot(panel, `${slug(heading.trim())}.png`);
+  for (const frame of await page.locator('#showcase .frame').all()) {
+    const heading = (await frame.locator('figcaption h3').textContent()) || 'screen';
+    await shot(frame, `${slug(heading.trim())}.png`);
   }
 
   // Social preview: 1200x630, the 1.91:1 ratio Open Graph wants. The nav is

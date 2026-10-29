@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import {
-  Accordion,
   Avatar,
+  Accordion,
   Badge,
   Blockquote,
   Button,
@@ -11,14 +11,12 @@ import {
   Checkbox,
   Code,
   DataList,
-  Dialog,
-  DropdownMenu,
   Em,
   Flex,
   Heading,
+  Inset,
   Kbd,
   Link,
-  Popover,
   Progress,
   SegmentedControl,
   Select,
@@ -28,17 +26,13 @@ import {
   Strong,
   Switch,
   Tabs,
+  Table,
   Text,
   TextArea,
   TextField,
   ThemeProvider,
-  Tooltip,
-  BottomSheet,
-  Sidebar,
-  Spinner,
-  Table,
-  useToast,
   useThemeColors,
+  useToast,
   type Color,
 } from 'radix-native-ui';
 import { Glyph } from './glyph';
@@ -49,20 +43,20 @@ import { prefersReducedMotion, useSiteAppearance } from './use-site-appearance';
  *
  * Everything below is the *published* `radix-native-ui` package rendering through
  * react-native-web — this is the same component tree a consumer ships on device,
- * not a styled re-creation of it. Keeping the categories in one module means the
- * site hydrates a single shared chunk instead of one per panel.
+ * not a styled re-creation of it. Keeping the screens in one module means the site
+ * hydrates a single shared chunk instead of one per island.
+ *
+ * There is deliberately no component catalogue here. The docs list every
+ * primitive and the playground runs them all; a launch page only has to answer
+ * what the library looks like once it is assembled.
  */
 export type DemoKind =
-  | 'buttons'
   | 'typography'
-  | 'forms'
   | 'account'
   | 'selection'
-  | 'data'
-  | 'records'
-  | 'navigation'
-  | 'overlays'
-  | 'feedback'
+  | 'settings'
+  | 'insights'
+  | 'profile'
   | 'auto'
   | 'snippet'
   | 'faq';
@@ -83,51 +77,6 @@ export interface DemoProps {
 }
 
 /* ------------------------------------------------------------------ panels -- */
-
-const Buttons = () => (
-  <Flex direction="column" gap={12}>
-    <Flex gap={8} wrap="wrap" align="center">
-      <Button>Solid</Button>
-      <Button variant="soft" color="blue">
-        Soft
-      </Button>
-      <Button variant="outline" color="green">
-        Outline
-      </Button>
-      <Button variant="surface" color="amber">
-        Surface
-      </Button>
-      <Button variant="ghost">Ghost</Button>
-      <Button color="red">Delete</Button>
-      <Button disabled>Disabled</Button>
-    </Flex>
-    <Flex gap={8} wrap="wrap" align="center">
-      <Button size={1}>Size 1</Button>
-      <Button size={2}>Size 2</Button>
-      <Button size={3}>Size 3</Button>
-      <Button highContrast color="indigo">
-        High contrast
-      </Button>
-    </Flex>
-    <Flex gap={8} wrap="wrap" align="center">
-      <Button>
-        <Button.Icon>
-          <Glyph name="+" />
-        </Button.Icon>
-        Icon left
-      </Button>
-      <Button variant="soft" color="purple">
-        Continue
-        <Button.Icon>
-          <Glyph name="→" />
-        </Button.Icon>
-      </Button>
-      <Button variant="outline" color="cyan" radius="full">
-        Pill
-      </Button>
-    </Flex>
-  </Flex>
-);
 
 const Typography = () => (
   <Flex direction="column" gap={10}>
@@ -159,34 +108,6 @@ const Typography = () => (
     </Flex>
   </Flex>
 );
-
-const Forms = () => {
-  const [email, setEmail] = useState('');
-  return (
-    <Flex direction="column" gap={12}>
-      <TextField.Root
-        label="Email"
-        placeholder="you@company.com"
-        size={2}
-        value={email}
-        onChangeText={setEmail}
-      />
-      <TextField.Root label="With a slot" placeholder="Search…" size={2}>
-        <TextField.Slot>
-          <Glyph name="⌕" />
-        </TextField.Slot>
-      </TextField.Root>
-      <TextArea label="Bio" placeholder="Tell us something about you" size={2} />
-      <Flex gap={8} wrap="wrap" align="center">
-        <Switch defaultChecked />
-        <Switch color="green" />
-        <Switch disabled />
-        <Spinner size="small" />
-      </Flex>
-      <Slider defaultValue={64} showValueLabel label="Volume" />
-    </Flex>
-  );
-};
 
 /*
   The "With radix-native-ui" half of the comparison. Same screen as
@@ -300,336 +221,298 @@ const Selection = () => {
   );
 };
 
+/* ------------------------------------------------------------------ screens -- */
+
 /*
-  Two panels rather than one long one: the profile card and the row-based
-  components are different claims, and a panel that spanned two grid columns
-  always left a short neighbour stranded beside a few hundred pixels of void.
+  The showcase: three assembled screens instead of a catalogue. Each is a screen
+  somebody could be looking at in a real app, staged the way it ships — real
+  touch targets, real state, one theme context for the whole tree — and the phone
+  shell around it is the only thing the page contributes.
+
+  All three share the hero's stage: a fixed 596 layout-pixel column, top-aligned
+  content, and a spacer that eats the slack so nothing on a screen is ever
+  stretched to fill it.
 */
-const Data = () => (
-  <Flex direction="column" gap={14}>
-    <Flex gap={10} wrap="wrap" align="center">
-      <Avatar variant="solid" fallback="SK" size={5} radius="full" />
-      <Avatar color="crimson" variant="soft" fallback="JD" size={5} radius="full" />
-      <Avatar highContrast color="purple" variant="solid" fallback="AB" size={5} radius="full" />
-      <Badge variant="solid">New</Badge>
-      <Badge variant="soft" color="teal">
-        Beta
-      </Badge>
-      <Badge variant="outline" color="amber">
-        Pending
-      </Badge>
+const Screen = ({ children }: { children: React.ReactNode }) => (
+  <View style={{ height: 596, width: '100%', position: 'relative', overflow: 'hidden' }}>
+    <Flex direction="column" style={{ flex: 1 }} gap={0}>
+      {children}
+      <View style={{ flex: 1 }} />
     </Flex>
-
-    <Callout.Root color="sky" variant="soft">
-      <Callout.Icon>
-        <Glyph name="ℹ" />
-      </Callout.Icon>
-      <Callout.Text>Callouts carry inline, low-emphasis messages.</Callout.Text>
-    </Callout.Root>
-
-    <Card size={3} variant="surface">
-      <Flex direction="column" gap={8}>
-        <Heading size={5}>Susan Kare</Heading>
-        <Text size={2} color="gray">
-          Design lead · 12 projects
-        </Text>
-        <Progress value={72} size={2} />
-        <Card.Footer>
-          <Button size={1} variant="ghost">
-            Message
-          </Button>
-          <Button size={1} color="indigo">
-            Follow
-          </Button>
-        </Card.Footer>
-      </Flex>
-    </Card>
-  </Flex>
+  </View>
 );
 
-const Records = () => (
-  <Flex direction="column" gap={14}>
-    {/* Horizontal is the component's own default and the denser layout, so the
-        label column lines up instead of stacking two lines per row. */}
-    <DataList.Root size={2} orientation="horizontal">
-      <DataList.Item>
-        <DataList.Label>Name</DataList.Label>
-        <DataList.Value>Susan Kare</DataList.Value>
-      </DataList.Item>
-      <DataList.Item>
-        <DataList.Label>Email</DataList.Label>
-        <DataList.Value>susan@apple.com</DataList.Value>
-      </DataList.Item>
-      <DataList.Item>
-        <DataList.Label>Role</DataList.Label>
-        <DataList.Value>Design lead</DataList.Value>
-      </DataList.Item>
-    </DataList.Root>
+const Settings = () => {
+  const [name, setName] = useState('Susan Kare');
+  const [email, setEmail] = useState('susan@apple.com');
+  const [currency, setCurrency] = useState('usd');
+  const [push, setPush] = useState(true);
 
-    <Table.Root size={3}>
-      <Table.Header>
-        <Table.Row>
-          <Table.ColumnHeaderCell>Package</Table.ColumnHeaderCell>
-          <Table.ColumnHeaderCell align="right">Version</Table.ColumnHeaderCell>
-        </Table.Row>
-      </Table.Header>
-      <Table.Body>
-        <Table.Row>
-          <Table.Cell>radix-native-ui</Table.Cell>
-          <Table.Cell align="right">0.1.11</Table.Cell>
-        </Table.Row>
-        <Table.Row>
-          <Table.Cell>react-native-web</Table.Cell>
-          <Table.Cell align="right">0.21.4</Table.Cell>
-        </Table.Row>
-        <Table.Row>
-          <Table.Cell>astro</Table.Cell>
-          <Table.Cell align="right">5.18.2</Table.Cell>
-        </Table.Row>
-      </Table.Body>
-    </Table.Root>
-
-    {/* A lone skeleton bar reads as a rendering glitch; two bars under a label
-        read as the loading state they are. */}
-    <Flex direction="column" gap={6}>
-      <Text size={1} color="gray">
-        Loading activity…
-      </Text>
-      <Skeleton width={280} height={14} />
-      <Skeleton width={180} height={14} />
-    </Flex>
-  </Flex>
-);
-
-const Navigation = () => {
-  const [tab, setTab] = useState('home');
   return (
-    <Flex direction="column" gap={16}>
-      <Tabs.Root defaultValue="overview">
+    <Screen>
+      <Inset clip="padding-box" p={4}>
+        <Flex direction="row" align="center" gap={10}>
+          <Avatar variant="soft" fallback="SK" size={3} radius="full" />
+          <Flex direction="column" style={{ flex: 1 }}>
+            <Heading size={4}>Account</Heading>
+            <Text size={1} color="gray">
+              Free plan · renews in 12 days
+            </Text>
+          </Flex>
+          <Badge size={1} variant="soft" color="grass">
+            Verified
+          </Badge>
+        </Flex>
+      </Inset>
+
+      <Flex direction="column" gap={8} style={{ paddingHorizontal: 16 }}>
+        <TextField.Root label="Display name" size={2} value={name} onChangeText={setName} />
+        <TextField.Root
+          label="Email"
+          size={2}
+          value={email}
+          keyboardType="email-address"
+          onChangeText={setEmail}
+        >
+          <TextField.Slot side="right">
+            <Text size={2} color="grass">
+              ✓
+            </Text>
+          </TextField.Slot>
+        </TextField.Root>
+        <TextArea label="Bio" placeholder="A line about you" size={2} rows={2} />
+        <Flex direction="column" gap={4}>
+          <Text size={2} color="gray">
+            Billing currency
+          </Text>
+          <Select.Root value={currency} onValueChange={setCurrency}>
+            <Select.Trigger asChild>
+              <Button
+                variant="surface"
+                color="gray"
+                size={2}
+                style={{ justifyContent: 'space-between' }}
+              >
+                {/* Button.Label is not decoration: a Button given an arbitrary element
+                    as its child treats it as an icon slot, so a bare Select.Value
+                    would render nothing. */}
+                <Button.Label>
+                  <Select.Value placeholder="Choose a currency" />
+                </Button.Label>
+                <Button.Icon>
+                  <Glyph name="⌄" />
+                </Button.Icon>
+              </Button>
+            </Select.Trigger>
+            <Select.Portal>
+              <Select.Overlay />
+              <Select.Content sideOffset={6}>
+                <Select.Item value="usd">USD</Select.Item>
+                <Select.Item value="eur">EUR</Select.Item>
+                <Select.Item value="gbp">GBP</Select.Item>
+                <Select.Item value="jpy">JPY</Select.Item>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
+        </Flex>
+
+        <Separator />
+
+        <Flex direction="row" align="center" justify="space-between" gap={8}>
+          <Text size={2}>Push notifications</Text>
+          <Switch size={2} checked={push} onCheckedChange={setPush} />
+        </Flex>
+        <Slider defaultValue={72} label="Alert volume" showValueLabel />
+
+        <Flex direction="row" gap={8}>
+          <Button size={2} color="indigo" style={{ flex: 1 }}>
+            <Button.Icon>
+              <Glyph name="✓" />
+            </Button.Icon>
+            Save
+          </Button>
+          <Button size={2} variant="ghost" color="gray">
+            Cancel
+          </Button>
+        </Flex>
+      </Flex>
+    </Screen>
+  );
+};
+
+/*
+  Numbers are the package's own — the same facts the hero manifest prints — so
+  this screen is a real dashboard rather than invented analytics.
+*/
+const Insights = () => (
+  <Screen>
+    <Inset clip="padding-box" p={4}>
+      <Flex direction="row" align="center" justify="space-between" gap={8}>
+        <Flex direction="column">
+          <Heading size={4}>radix-native-ui</Heading>
+          <Text size={1} color="gray">
+            Last 30 days
+          </Text>
+        </Flex>
+        <Badge size={1} variant="outline" color="gray">
+          v0.1.11
+        </Badge>
+      </Flex>
+    </Inset>
+
+    <Flex direction="column" gap={12} style={{ paddingHorizontal: 16 }}>
+      <SegmentedControl.Root defaultValue="week" size={2}>
+        <SegmentedControl.Item value="day">Day</SegmentedControl.Item>
+        <SegmentedControl.Item value="week">Week</SegmentedControl.Item>
+        <SegmentedControl.Item value="month">Month</SegmentedControl.Item>
+      </SegmentedControl.Root>
+
+      <Card size={3}>
+        <Flex direction="column" gap={6}>
+          <Text size={1} color="gray">
+            Weekly downloads
+          </Text>
+          <Flex direction="row" align="flex-end" justify="space-between">
+            <Heading size={8}>4,182</Heading>
+            <Badge size={1} variant="soft" color="grass">
+              +18%
+            </Badge>
+          </Flex>
+          <Progress value={64} size={2} />
+        </Flex>
+      </Card>
+
+      <DataList.Root size={2} orientation="horizontal">
+        <DataList.Item>
+          <DataList.Label>Runtime deps</DataList.Label>
+          <DataList.Value>0</DataList.Value>
+        </DataList.Item>
+        <DataList.Item>
+          <DataList.Label>Unit tests</DataList.Label>
+          <DataList.Value>95 passing</DataList.Value>
+        </DataList.Item>
+        <DataList.Item>
+          <DataList.Label>License</DataList.Label>
+          <DataList.Value>MIT</DataList.Value>
+        </DataList.Item>
+      </DataList.Root>
+
+      <Table.Root size={2}>
+        <Table.Header>
+          <Table.Row>
+            <Table.ColumnHeaderCell>Release</Table.ColumnHeaderCell>
+            <Table.ColumnHeaderCell align="right">Size</Table.ColumnHeaderCell>
+          </Table.Row>
+        </Table.Header>
+        <Table.Body>
+          <Table.Row>
+            <Table.Cell>0.1.11</Table.Cell>
+            <Table.Cell align="right">412 KB</Table.Cell>
+          </Table.Row>
+          <Table.Row>
+            <Table.Cell>0.1.10</Table.Cell>
+            <Table.Cell align="right">408 KB</Table.Cell>
+          </Table.Row>
+          <Table.Row>
+            <Table.Cell>0.1.9</Table.Cell>
+            <Table.Cell align="right">401 KB</Table.Cell>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+
+      <Flex direction="column" gap={6}>
+        <Text size={1} color="gray">
+          Loading changelog…
+        </Text>
+        <Skeleton width={220} height={12} />
+        <Skeleton width={140} height={12} />
+      </Flex>
+    </Flex>
+  </Screen>
+);
+
+const Teammates = [
+  { initials: 'JD', name: 'Jordan Deleon', role: 'Design', color: 'crimson' },
+  { initials: 'AB', name: 'Amara Bello', role: 'Engineering', color: 'indigo' },
+  { initials: 'MK', name: 'Mira Kato', role: 'Product', color: 'grass' },
+] as const;
+
+const Profile = () => (
+  <Screen>
+    <Inset clip="padding-box" p={4}>
+      <Flex direction="column" align="center" gap={8}>
+        <Avatar size={6} radius="full" fallback="SK" variant="soft" />
+        <Flex direction="column" align="center" gap={2}>
+          <Heading size={5}>Susan Kare</Heading>
+          <Text size={1} color="gray">
+            Design lead · New York
+          </Text>
+        </Flex>
+        <Flex direction="row" gap={6}>
+          <Badge size={1} variant="soft" color="amber">
+            Pro
+          </Badge>
+          <Badge size={1} variant="outline" color="gray">
+            12 projects
+          </Badge>
+        </Flex>
+      </Flex>
+    </Inset>
+
+    <Flex direction="column" gap={12} style={{ paddingHorizontal: 16 }}>
+      <Tabs.Root defaultValue="team">
         <Tabs.List>
-          <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-          <Tabs.Trigger value="activity">Activity</Tabs.Trigger>
-          <Tabs.Trigger value="settings">Settings</Tabs.Trigger>
+          <Tabs.Trigger value="team">Team</Tabs.Trigger>
+          <Tabs.Trigger value="notes">Notes</Tabs.Trigger>
+          <Tabs.Trigger value="files">Files</Tabs.Trigger>
         </Tabs.List>
-        <Tabs.Content value="overview">
-          <Text size={2} color="gray">
-            Tabs, TabNav, SegmentedControl and FloatingTabBar share the same controlled/uncontrolled
-            API.
+        <Tabs.Content value="team">
+          <Flex direction="column" gap={10} style={{ paddingTop: 12 }}>
+            {Teammates.map((person) => (
+              <Flex key={person.initials} direction="row" align="center" gap={10}>
+                <Avatar size={3} radius="full" variant="solid" color={person.color} fallback={person.initials} />
+                <Flex direction="column" style={{ flex: 1 }}>
+                  <Text size={2}>{person.name}</Text>
+                  <Text size={1} color="gray">
+                    {person.role}
+                  </Text>
+                </Flex>
+                <Button size={1} variant="ghost" color="gray">
+                  Message
+                </Button>
+              </Flex>
+            ))}
+          </Flex>
+        </Tabs.Content>
+        <Tabs.Content value="notes">
+          <Text size={2} color="gray" style={{ paddingTop: 12 }}>
+            Two open reviews, both due Friday.
           </Text>
         </Tabs.Content>
-        <Tabs.Content value="activity">
-          <Text size={2} color="gray">
-            Every indicator animates on the native driver.
-          </Text>
-        </Tabs.Content>
-        <Tabs.Content value="settings">
-          <Text size={2} color="gray">
-            Numeric sizes, theme colors, full tab-role accessibility.
+        <Tabs.Content value="files">
+          <Text size={2} color="gray" style={{ paddingTop: 12 }}>
+            38 files · 12.4 MB
           </Text>
         </Tabs.Content>
       </Tabs.Root>
 
-      <View style={{ height: 76, justifyContent: 'flex-end' }}>
-        <Sidebar.Root side="left" variant="overlay">
-          <Sidebar.Trigger>
-            <Button variant="soft" color="gray" size={2}>
-              <Button.Icon>
-                <Glyph name="☰" />
-              </Button.Icon>
-              Sidebar drawer
-            </Button>
-          </Sidebar.Trigger>
-          <Sidebar.Portal>
-            <Sidebar.Overlay />
-            <Sidebar.Content>
-              <Sidebar.Header>
-                <Heading size={4}>Workspace</Heading>
-              </Sidebar.Header>
-              <Sidebar.Item>
-                <Text>Chats</Text>
-              </Sidebar.Item>
-              <Sidebar.Item>
-                <Text>Agents</Text>
-              </Sidebar.Item>
-              <Sidebar.Separator />
-              <Sidebar.Item>
-                <Text>Settings</Text>
-              </Sidebar.Item>
-            </Sidebar.Content>
-          </Sidebar.Portal>
-        </Sidebar.Root>
-      </View>
+      <Callout.Root color="indigo" variant="soft" size={2}>
+        <Callout.Icon>
+          <Text size={2}>☆</Text>
+        </Callout.Icon>
+        <Callout.Text>Susan invited you to the Design System project.</Callout.Text>
+      </Callout.Root>
 
-      <BottomSheet.Root snapPoints={['22%', '48%']} defaultSnapPoint={0}>
-        <BottomSheet.Trigger>
-          <Button variant="outline" size={2}>
-            Bottom sheet
-          </Button>
-        </BottomSheet.Trigger>
-        <BottomSheet.Portal>
-          <BottomSheet.Overlay />
-          <BottomSheet.Content>
-            <BottomSheet.Handle />
-            <BottomSheet.Title>Snap points</BottomSheet.Title>
-            <BottomSheet.Description>
-              Drag between the two snaps; flick below the smallest one to dismiss.
-            </BottomSheet.Description>
-          </BottomSheet.Content>
-        </BottomSheet.Portal>
-      </BottomSheet.Root>
-      <Text size={1} color="gray">
-        Active tab: {tab}
-      </Text>
-      <SegmentedControl.Root value={tab} onValueChange={setTab} size={1}>
-        <SegmentedControl.Item value="home">Home</SegmentedControl.Item>
-        <SegmentedControl.Item value="search">Search</SegmentedControl.Item>
-        <SegmentedControl.Item value="profile">Profile</SegmentedControl.Item>
-      </SegmentedControl.Root>
-    </Flex>
-  );
-};
-
-const Overlays = () => {
-  const toast = useToast();
-  const [note, setNote] = useState('');
-  return (
-    <Flex gap={8} wrap="wrap" align="center">
-      <Tooltip content="Tooltips need no trigger wrapper prop">
-        <Button variant="soft" size={2}>
-          Tooltip
+      <Flex direction="row" gap={8}>
+        <Button size={2} color="indigo" style={{ flex: 1 }}>
+          Follow
         </Button>
-      </Tooltip>
-
-      <Dialog.Root>
-        <Dialog.Trigger>
-          <Button size={2}>Dialog</Button>
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Overlay />
-          <Dialog.Content size={3}>
-            <Dialog.Title size={5}>Rename project</Dialog.Title>
-            <Dialog.Description size={2}>Names are visible to your team.</Dialog.Description>
-            <TextField.Root
-              placeholder="Project name"
-              size={2}
-              value={note}
-              onChangeText={setNote}
-            />
-            <Dialog.Action>
-              <Button color="indigo">Save</Button>
-            </Dialog.Action>
-            <Dialog.Close>
-              <Button variant="ghost" color="gray">
-                Cancel
-              </Button>
-            </Dialog.Close>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-
-      <Popover.Root>
-        <Popover.Trigger asChild>
-          <Button variant="outline" size={2}>
-            Popover
-          </Button>
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Overlay />
-          <Popover.Content size={2} sideOffset={8}>
-            <Flex direction="column" gap={6}>
-              <Text size={2}>Popovers anchor to their trigger.</Text>
-              <Separator />
-              <Text size={1} color="gray">
-                side / align / sideOffset are honoured.
-              </Text>
-            </Flex>
-          </Popover.Content>
-        </Popover.Portal>
-      </Popover.Root>
-
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild>
-          <Button variant="soft" color="gray" size={2}>
-            Menu
-            <Button.Icon>
-              <Glyph name="⌄" />
-            </Button.Icon>
-          </Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Overlay />
-          <DropdownMenu.Content sideOffset={6}>
-            <DropdownMenu.Label>Actions</DropdownMenu.Label>
-            <DropdownMenu.Item>Rename</DropdownMenu.Item>
-            <DropdownMenu.Sub>
-              <DropdownMenu.SubTrigger>Share</DropdownMenu.SubTrigger>
-              <DropdownMenu.SubContent>
-                <DropdownMenu.Item>Email</DropdownMenu.Item>
-                <DropdownMenu.Item>Messages</DropdownMenu.Item>
-              </DropdownMenu.SubContent>
-            </DropdownMenu.Sub>
-            <DropdownMenu.Separator />
-            <DropdownMenu.Item color="red">Delete</DropdownMenu.Item>
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-
-      <Button
-        variant="surface"
-        color="grass"
-        size={2}
-        onPress={() =>
-          toast.success({ title: 'Saved', description: 'Toast stacks animate in and out.' })
-        }
-      >
-        Fire toast
-      </Button>
+        <Button size={2} variant="outline" color="gray" style={{ flex: 1 }}>
+          Share profile
+        </Button>
+      </Flex>
     </Flex>
-  );
-};
-
-const Feedback = () => (
-  <Flex direction="column" gap={14}>
-    <Accordion.Root type="single" collapsible defaultValue="item-1">
-      <Accordion.Item value="item-1">
-        <Accordion.Header>
-          <Accordion.Trigger>Zero runtime dependencies</Accordion.Trigger>
-        </Accordion.Header>
-        <Accordion.Content>
-          <Text size={2} color="gray">
-            The published package declares no dependencies at all — only peers for react,
-            react-native and Expo.
-          </Text>
-        </Accordion.Content>
-      </Accordion.Item>
-      <Accordion.Item value="item-2">
-        <Accordion.Header>
-          <Accordion.Trigger>Native-first API</Accordion.Trigger>
-        </Accordion.Header>
-        <Accordion.Content>
-          <Text size={2} color="gray">
-            Compound components, controlled and uncontrolled state, numeric sizes.
-          </Text>
-        </Accordion.Content>
-      </Accordion.Item>
-      <Accordion.Item value="item-3">
-        <Accordion.Header>
-          <Accordion.Trigger>Radix-compatible theming</Accordion.Trigger>
-        </Accordion.Header>
-        <Accordion.Content>
-          <Text size={2} color="gray">
-            Accent colors, gray scales, radius and scaling mirror web Radix Themes.
-          </Text>
-        </Accordion.Content>
-      </Accordion.Item>
-    </Accordion.Root>
-
-    <Flex gap={10} direction="column">
-      <Progress value={82} size={2} />
-      <Progress value={45} size={2} color="grass" variant="soft" />
-      <Progress value={25} size={2} color="amber" variant="surface" />
-    </Flex>
-  </Flex>
+  </Screen>
 );
 
 /*
@@ -736,7 +619,7 @@ const FAQ_ITEMS: { id: string; q: string; a: string }[] = [
   {
     id: 'web',
     q: 'Does it render on web?',
-    a: 'This page is the proof — every panel here is the npm package going through react-native-web. It is still native-first: on web, gestures use pointer events and haptic calls are silent.',
+    a: 'This page is the proof — every screen here is the npm package going through react-native-web. It is still native-first: on web, gestures use pointer events and haptic calls are silent.',
   },
   {
     id: 'dark',
@@ -785,16 +668,12 @@ const Snippet = () => (
 );
 
 const panels: Record<DemoKind, () => React.JSX.Element> = {
-  buttons: Buttons,
   typography: Typography,
-  forms: Forms,
   account: Account,
   selection: Selection,
-  data: Data,
-  records: Records,
-  navigation: Navigation,
-  overlays: Overlays,
-  feedback: Feedback,
+  settings: Settings,
+  insights: Insights,
+  profile: Profile,
   auto: Auto,
   snippet: Snippet,
   faq: Faq,

@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Proves the marketing page's central claim: the component panels are the real
+ * Proves the marketing page's central claim: the component screens are the real
  * `radix-native-ui` package rendering through `react-native-web`, not pictures
  * of components.
  *
  * It reads the prerendered `dist/index.html` and checks for artefacts that only
  * the library's own render path can produce — the theme's computed color ramps,
  * its type scale steps, react-native-web's atomic class names, and the strings
- * the demo panels pass in as children.
+ * the demo screens pass in as children.
  *
  * Run after `pnpm build`. Reports every check, then exits non-zero if any of
  * them failed, so it is safe to wire into CI.
@@ -34,8 +34,8 @@ const count = (needle) => html.split(needle).length - 1;
 const checks = [
   {
     name: 'hydrated islands prerendered',
-    // hero + comparison pair + gallery panels + steps + day/night pair + faq + theme lab
-    test: () => count('<astro-island') >= 15,
+    // hero + comparison pair + 3 showcase screens + 2 steps + day/night pair + faq + theme lab + ramp strip
+    test: () => count('<astro-island') >= 12,
     detail: `${count('<astro-island')} <astro-island> elements`,
   },
   {
@@ -115,7 +115,10 @@ const sentinels = [
   ['HeroScreen heading', 'Good evening'],
   ['Card child', 'Design review'],
   ['Checkbox label', 'Agree to terms'],
-  ['Toast trigger', 'Fire toast'],
+  ['Settings field label', 'Display name'],
+  ['Slider label', 'Alert volume'],
+  ['Insights card label', 'Weekly downloads'],
+  ['Profile tab content', 'Design lead · New York'],
   ['Button.Icon label', 'New task'],
   /*
    * Select.Value has to sit inside a Button.Label to be rendered at all, so this
@@ -138,10 +141,10 @@ for (const [label, text] of sentinels) {
 }
 
 // A genuine React render respects state: content behind a closed overlay is not
-// in the tree. If this ever appears, the prerender stopped being a real render.
+// in the tree. If these ever appear, the prerender stopped being a real render.
 for (const [label, text] of [
-  ['Sidebar body (overlay closed)', 'Workspace'],
-  ['BottomSheet body (sheet closed)', 'Snap points'],
+  ['Select content (dropdown closed)', 'JPY'],
+  ['Tabs content (tab inactive)', 'Two open reviews'],
   /*
     The self-running demo toasts this title two seconds after it mounts, so a
     prerendered copy would mean the sequence had been faked into the markup.
@@ -164,7 +167,7 @@ for (const check of checks) {
 
 console.log(
   failed === 0
-    ? `\n${checks.length}/${checks.length} checks passed: the gallery is a real render.`
+    ? `\n${checks.length}/${checks.length} checks passed: the showcase is a real render.`
     : `\n${failed}/${checks.length} checks failed.`,
 );
 process.exit(failed === 0 ? 0 : 1);

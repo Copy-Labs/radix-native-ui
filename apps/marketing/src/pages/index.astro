@@ -288,138 +288,76 @@ const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
     </div>
   </section>
 
-  <!-- ------------------------------------------------------ gallery -- -->
-  <section id="components" class="band">
+  <!-- ------------------------------------------------------ showcase -- -->
+  <section id="showcase" class="band">
     <div class="wrap">
       <div class="section-head">
-        <h2 class="h2">These are the real components</h2>
+        <h2 class="h2">Three screens, assembled from the package</h2>
         <p class="lead">
-          Every panel below is the published <code>radix-native-ui</code> package rendering through
-          <code>react-native-web</code> — the same component tree, the same style math, the same
-          theme context your app builds. Only the page chrome is CSS. Open them; they work.
+          This is not a component list — the docs already hold that, and the playground runs every
+          primitive. What belongs on a launch page is evidence of what the library looks like once it
+          is <em>assembled</em>: one theme context, real touch targets, live state, one CSS pixel per
+          layout pixel.
         </p>
       </div>
 
-      <div class="gallery">
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Buttons</h3>
-            <code>Button, Button.Icon, Button.Label</code>
+      <div class="showcase">
+        <figure class="frame">
+          <div class="device">
+            <div class="device-notch" aria-hidden="true"></div>
+            <div class="device-screen">
+              <Demo kind="settings" client:visible />
+            </div>
           </div>
-          <div class="panel-body">
-            <Demo kind="buttons" client:visible />
-          </div>
-          <p class="panel-note">Five variants, four sizes, per-color theming, icon slots on either side.</p>
-        </div>
+          <figcaption>
+            <h3 class="h3">Settings</h3>
+            <code>TextField · TextArea · Select · Switch · Slider</code>
+            <p class="panel-note">
+              Every field on one label rhythm, every control at the height its size step defines.
+            </p>
+          </figcaption>
+        </figure>
 
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Typography</h3>
-            <code>Text, Heading, Code, Kbd, Link</code>
+        <figure class="frame">
+          <div class="device">
+            <div class="device-notch" aria-hidden="true"></div>
+            <div class="device-screen">
+              <Demo kind="insights" client:visible />
+            </div>
           </div>
-          <div class="panel-body column">
-            <Demo kind="typography" client:visible />
-          </div>
-          <p class="panel-note">Nine-step type scale with per-size line height and letter spacing.</p>
-        </div>
+          <figcaption>
+            <h3 class="h3">Insights</h3>
+            <code>Card · SegmentedControl · Progress · DataList · Table · Skeleton</code>
+            <p class="panel-note">The numbers are this package's own, read off the published manifest.</p>
+          </figcaption>
+        </figure>
 
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Form inputs</h3>
-            <code>TextField, TextArea, Switch, Slider</code>
+        <figure class="frame">
+          <div class="device">
+            <div class="device-notch" aria-hidden="true"></div>
+            <div class="device-screen">
+              <Demo kind="profile" client:visible />
+            </div>
           </div>
-          <div class="panel-body column">
-            <Demo kind="forms" client:visible />
-          </div>
-          <p class="panel-note">Slot API for leading/trailing icons, labels, and keyboard props passed through.</p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Selection</h3>
-            <code>Select, SegmentedControl, Checkbox</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="selection" client:visible />
-          </div>
-          <p class="panel-note">
-            Selections tint with the theme accent, and the trigger surface can override it via
-            <code>variant</code>.
-          </p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Data display</h3>
-            <code>Card, Avatar, Badge, Callout, Progress</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="data" client:visible />
-          </div>
-          <p class="panel-note">
-            Compound cards with footers, and accent tints that are computed for the scheme you are
-            actually looking at.
-          </p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Rows &amp; loading</h3>
-            <code>DataList, Table, Skeleton</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="records" client:visible />
-          </div>
-          <p class="panel-note">
-            Definition lists, aligned tables, and placeholder bars — plus a swappable
-            <code>ListBackend</code> for virtualized lists.
-          </p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Navigation &amp; structure</h3>
-            <code>Tabs, SegmentedControl, Sidebar, BottomSheet</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="navigation" client:visible />
-          </div>
-          <p class="panel-note">
-            The sidebar opens as a real drawer and the sheet drags between snap points. On device
-            they also respond to momentum swipes and haptics.
-          </p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Overlays</h3>
-            <code>Dialog, Popover, Tooltip, DropdownMenu, Toast</code>
-          </div>
-          <div class="panel-body">
-            <Demo kind="overlays" client:visible />
-          </div>
-          <p class="panel-note">
-            Nested submenus, anchored positioning with <code>sideOffset</code>, and toast stacks that
-            animate in and out.
-          </p>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Disclosure &amp; feedback</h3>
-            <code>Accordion, Progress, Spinner</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="feedback" client:visible />
-          </div>
-          <p class="panel-note">Single and multiple accordion modes with animated chevrons.</p>
-        </div>
+          <figcaption>
+            <h3 class="h3">Profile</h3>
+            <code>Avatar · Tabs · Badge · Callout · Button</code>
+            <p class="panel-note">
+              Compound tabs with an animated indicator, and avatars that tint from the theme.
+            </p>
+          </figcaption>
+        </figure>
       </div>
 
       <p class="faint">
         Rendered in a browser, so two things differ from your app: gestures use pointer events
         instead of native responders, and haptic calls fall back to silence. Layout, color,
-        typography, radius, state and animation logic are the library's own.
+        typography, radius, state and animation logic are the library's own. The remaining
+        primitives — dialogs, sheets, the sidebar drawer, menus, toasts, tab bars — are documented
+        one component at a time in
+        <a class="text-link" href="https://github.com/Copy-Labs/radix-native-ui/tree/main/docs" rel="noopener">docs/</a>
+        and runnable in
+        <a class="text-link" href="https://github.com/Copy-Labs/radix-native-ui/tree/main/apps/playground-native" rel="noopener">the playground app</a>.
       </p>
     </div>
   </section>
@@ -477,7 +415,7 @@ const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
       <div class="section-head">
         <h2 class="h2">One provider, whole-app retheme</h2>
         <p class="lead">
-          Pick an accent, a gray scale, a radius and a scale factor — the panels above and the
+          Pick an accent, a gray scale, a radius and a scale factor — the screens above and the
           samples below recompute from the same tokens. Contrast-aware foregrounds come free: a
           solid chip in <code>sky</code> gets dark text, one in <code>indigo</code> gets white.
         </p>
