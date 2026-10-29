@@ -77,7 +77,9 @@ const Samples = () => (
       </Callout.Icon>
       <Callout.Text>Callouts inherit the gray scale for their body text.</Callout.Text>
     </Callout.Root>
-    <TextField.Root placeholder="Field border follows radius" size={2} />
+    {/* Short on purpose: a size-2 field sets its text at the scale's title step,
+        so a longer sentence gets clipped by the input's own box. */}
+    <TextField.Root placeholder="Border follows radius" size={2} />
     <Flex gap={8} align="center">
       <Switch defaultChecked />
       <Text size={2}>Switch uses the accent track</Text>

@@ -69,9 +69,10 @@ try {
   /*
    * Retina-scale output, and a fixed light scheme so re-runs are reproducible:
    * the shell reads localStorage before first paint. Reduced motion is emulated
-   * deliberately — it makes every `.reveal` element visible without waiting on
-   * the IntersectionObserver, freezes the ambient glows, and lets the self-running
-   * demo settle on its end state instead of being caught mid-sequence.
+   * deliberately — the hero's load sequence is the only animation on the page and
+   * it is gated behind `prefers-reduced-motion`, so this pins the finished state
+   * instead of catching a frame mid-sequence, freezes the dot texture, and lets
+   * the self-running demo settle on its end state.
    */
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
@@ -102,6 +103,27 @@ try {
   });
   // Give hydration and RNW's stylesheet injection a moment to settle.
   await page.waitForTimeout(1500);
+
+  /*
+    A page that scrolls sideways on a phone is a broken page, and it is easy to
+    reintroduce: a grid item spanning past the last column invents an implicit
+    track. Measured before anything is captured, so a regeneration fails loudly
+    rather than shipping a set of images that quietly cropped the overflow away.
+  */
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(400);
+  const narrow = await page.evaluate(() => ({
+    scroll: document.documentElement.scrollWidth,
+    inner: window.innerWidth,
+  }));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  if (narrow.scroll > narrow.inner + 1) {
+    throw new Error(
+      `the page scrolls sideways at 390px: scrollWidth ${narrow.scroll} > ${narrow.inner}px viewport`,
+    );
+  }
+  console.log(`✔ no horizontal overflow at 390px (scrollWidth ${narrow.scroll}).`);
 
   const written = [];
   const shot = async (target, file) => {

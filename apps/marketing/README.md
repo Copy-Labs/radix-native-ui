@@ -51,8 +51,11 @@ every island reads the site's scheme rather than a hard-coded one:
   from `useThemeColors().background`. Light-gray text on a white CSS panel is not
   a dark mode; it is a bug.
 
-Scroll reveals are CSS gated behind a `.js` class that an inline script adds
-before first paint, so a visitor without JavaScript still reads the whole page.
+Motion is a single hero load sequence (copy rises in stages, then the accent ramp
+draws itself across the floor of the hero) written inside
+`@media (prefers-reduced-motion: no-preference)`, so it needs no JavaScript gate:
+a visitor without JavaScript, and a visitor who asked for no motion, both get the
+finished page rather than elements parked at `opacity: 0`.
 
 ## Staging notes
 

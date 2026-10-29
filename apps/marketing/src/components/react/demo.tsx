@@ -59,10 +59,12 @@ export type DemoKind =
   | 'account'
   | 'selection'
   | 'data'
+  | 'records'
   | 'navigation'
   | 'overlays'
   | 'feedback'
   | 'auto'
+  | 'snippet'
   | 'faq';
 
 export interface DemoProps {
@@ -298,6 +300,11 @@ const Selection = () => {
   );
 };
 
+/*
+  Two panels rather than one long one: the profile card and the row-based
+  components are different claims, and a panel that spanned two grid columns
+  always left a short neighbour stranded beside a few hundred pixels of void.
+*/
 const Data = () => (
   <Flex direction="column" gap={14}>
     <Flex gap={10} wrap="wrap" align="center">
@@ -337,7 +344,11 @@ const Data = () => (
         </Card.Footer>
       </Flex>
     </Card>
+  </Flex>
+);
 
+const Records = () => (
+  <Flex direction="column" gap={14}>
     {/* Horizontal is the component's own default and the denser layout, so the
         label column lines up instead of stacking two lines per row. */}
     <DataList.Root size={2} orientation="horizontal">
@@ -756,6 +767,23 @@ const Faq = () => (
   </Accordion.Root>
 );
 
+/*
+  The install section promises "this is what the components in the snippet above
+  produce", so this tree mirrors that code string element for element —
+  Card > Flex > Text + Button. Anything else beside the snippet would make the
+  sentence under it false.
+*/
+const Snippet = () => (
+  <Card size={3}>
+    <Flex direction="column" gap={12}>
+      <Text size={2} color="gray">
+        Design tokens that travel from web to native.
+      </Text>
+      <Button color="indigo">Get started</Button>
+    </Flex>
+  </Card>
+);
+
 const panels: Record<DemoKind, () => React.JSX.Element> = {
   buttons: Buttons,
   typography: Typography,
@@ -763,10 +791,12 @@ const panels: Record<DemoKind, () => React.JSX.Element> = {
   account: Account,
   selection: Selection,
   data: Data,
+  records: Records,
   navigation: Navigation,
   overlays: Overlays,
   feedback: Feedback,
   auto: Auto,
+  snippet: Snippet,
   faq: Faq,
 };
 

@@ -87,6 +87,28 @@ const checks = [
     test: () => count('rgba(238,238,240,1.00)') > 0,
     detail: `${count('rgba(238,238,240,1.00)')} dark-ramp occurrences`,
   },
+  {
+    /*
+      The ramp strip asks for both schemes of the same accent explicitly, so
+      indigo-2 from the light table and indigo-12 from the dark table have to both
+      be in the output. This is the page's identity graphic, rendered from
+      `theme.colors` rather than the page's CSS custom properties.
+    */
+    name: 'ramp strip draws both schemes of the accent from the theme',
+    test: () => count('rgba(247,249,255,1.00)') > 0 && count('rgba(214,225,255,1.00)') > 0,
+    detail: `indigo light-2 ×${count('rgba(247,249,255,1.00)')}, dark-12 ×${count('rgba(214,225,255,1.00)')}`,
+  },
+  {
+    /*
+      Locks the design pass in: the tracked-caps eyebrow above every heading, the
+      gradient on the tail of every headline and the per-section scroll reveals
+      were all removed as the tells of a generated page, and none of them should
+      creep back through a class name left in the markup.
+    */
+    name: 'no eyebrow / gradient-headline / reveal scaffolding',
+    test: () => count('eyebrow') === 0 && count('reveal') === 0 && count('data-delay') === 0,
+    detail: `${count('eyebrow')} eyebrow, ${count('reveal')} reveal, ${count('data-delay')} data-delay`,
+  },
 ];
 
 const sentinels = [
