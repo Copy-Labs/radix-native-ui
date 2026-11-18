@@ -240,8 +240,9 @@ const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
           <h3 class="h3">Zero runtime dependencies</h3>
           <p>
             The published manifest declares no <code>dependencies</code> at all — only peers for
-            React, React Native and Expo. Reanimated, Gesture Handler and list libraries stay your
-            choice, and <code>sideEffects: false</code> keeps web bundles tree-shaken.
+            React, React Native, Expo and (optionally) expo-haptics. Reanimated, Gesture Handler and
+            list libraries stay your choice, and <code>sideEffects: false</code> keeps web bundles
+            tree-shaken.
           </p>
         </div>
         <div class="feature">
@@ -255,9 +256,9 @@ const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
         <div class="feature">
           <h3 class="h3">Radix-compatible theming</h3>
           <p>
-            One <code>ThemeProvider</code> switches 31 accent colors, 6 gray scales, radius,
-            scaling, panel background and light/dark/inherit appearance, with helpers for
-            foreground contrast and variant palettes.
+            One <code>ThemeProvider</code> switches 24 accent colors, 6 gray scales, radius,
+            scaling, panel background, light/dark/inherit appearance and a global haptics switch,
+            with helpers for foreground contrast and variant palettes.
           </p>
         </div>
         <div class="feature">
@@ -273,7 +274,8 @@ const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
           <p>
             Roles and states are wired through (<code>tab</code>, <code>switch</code>,
             <code>menuitem</code>, <code>aria-expanded</code>), text scales with the theme, and
-            haptics degrade to <code>Vibration</code> when <code>expo-haptics</code> is absent.
+            haptics use each platform's native engine — falling back to a short
+            <code>Vibration</code> only when <code>expo-haptics</code> is absent.
           </p>
         </div>
         <div class="feature">

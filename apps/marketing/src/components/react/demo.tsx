@@ -609,7 +609,7 @@ const FAQ_ITEMS: { id: string; q: string; a: string }[] = [
   {
     id: 'deps',
     q: 'How does it stay dependency-free?',
-    a: 'Gestures are built on React Native\u2019s own PanResponder, animations on the built-in Animated API, and haptics fall back to Vibration when expo-haptics is missing. The published manifest declares no dependencies — only peers.',
+    a: 'Gestures are built on React Native\u2019s own PanResponder and animations on the built-in Animated API. Haptics use the native engine on each platform via expo-haptics (Android system haptics, iOS Taptic Engine), falling back to a short Vibration only when it is missing. The published manifest declares no dependencies — only peers.',
   },
   {
     id: 'state',

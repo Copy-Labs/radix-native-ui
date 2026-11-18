@@ -12,6 +12,7 @@ const noop = () => Promise.resolve();
 export const selectionAsync = noop;
 export const impactAsync = noop;
 export const notificationAsync = noop;
+export const performAndroidHapticsAsync = noop;
 export const vibrate = noop;
 
 export const ImpactFeedbackStyle = { Light: 'light', Medium: 'medium', Heavy: 'heavy' };
@@ -25,6 +26,7 @@ export default {
   selectionAsync,
   impactAsync,
   notificationAsync,
+  performAndroidHapticsAsync,
   vibrate,
   ImpactFeedbackStyle,
   NotificationFeedbackType,

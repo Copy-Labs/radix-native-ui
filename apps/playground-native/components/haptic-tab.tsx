@@ -1,16 +1,19 @@
 import { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs';
 import { PlatformPressable } from '@react-navigation/elements';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from 'radix-native-ui';
 
+/**
+ * Bottom-tab wrapper that adds a light haptic when a tab is pressed in.
+ *
+ * Uses the library's `triggerHaptic` so iOS, Android and the no-expo-haptics
+ * fallback all behave consistently with the rest of the component library.
+ */
 export function HapticTab(props: BottomTabBarButtonProps) {
   return (
     <PlatformPressable
       {...props}
       onPressIn={(ev) => {
-        if (process.env.EXPO_OS === 'ios') {
-          // Add a soft haptic feedback when pressing down on the tabs.
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        }
+        triggerHaptic('impactLight');
         props.onPressIn?.(ev);
       }}
     />
