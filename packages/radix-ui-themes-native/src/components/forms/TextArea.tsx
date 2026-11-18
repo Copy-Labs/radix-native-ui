@@ -1,6 +1,8 @@
 import type { SizeInput } from '../../utils/size';
-import React, { useState, Children, isValidElement, useMemo } from 'react';
+import React, { useState, Children, isValidElement, useMemo, useRef, useEffect } from 'react';
 import {
+  Animated,
+  Easing,
   StyleSheet,
   type ViewStyle,
   TextInput as RNTextInput,
@@ -10,9 +12,11 @@ import {
 import { TextInput as RadixTextInputPrimitive, PrimitiveText } from '../primitives';
 import { Slot } from '../utilities/Slot';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import { getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
+import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
 import { Flex } from '../../components';
+
+const AnimatedLabelText = Animated.createAnimatedComponent(PrimitiveText);
 
 // ============================================================================
 // Types
@@ -32,9 +36,22 @@ interface TextAreaProps extends Omit<RNTextInputProps, 'multiline'> {
    */
   value?: string;
   /**
-   * Variant
+   * Field appearance. The first three are the original variants.
+   * @default 'outline'
    */
-  variant?: 'surface' | 'soft' | 'outline';
+  variant?: 'surface' | 'soft' | 'outline' | 'filled' | 'underline' | 'floating';
+  /**
+   * Semantic state. When `error` is set it takes precedence.
+   */
+  status?: 'error' | 'success';
+  /**
+   * Helper / supporting text below the field.
+   */
+  message?: string;
+  /**
+   * Show a `value.length / maxLength` counter below the field.
+   */
+  counter?: boolean;
   /**
    * High contrast mode for accessibility
    */
@@ -180,20 +197,24 @@ const TextAreaRoot = React.forwardRef<
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   const {
     value,
+    defaultValue,
     onChangeText,
     placeholder,
     label,
     error,
     disabled = false,
-    color = 'gray',
+    color,
     highContrast = false,
     radius = 'medium',
     size = '2',
     variant = 'outline',
+    status,
+    message,
+    counter = false,
     rows = 4,
     autoGrow = false,
     accessibilityLabel,
@@ -249,7 +270,28 @@ const TextAreaRoot = React.forwardRef<
   }, [children]);
 
   const [isFocused, setIsFocused] = useState(false);
+  const [textValue, setTextValue] = useState(value ?? (typeof defaultValue === 'string' ? defaultValue : ''));
+  useEffect(() => {
+    if (value !== undefined) setTextValue(value);
+  }, [value]);
+  const hasValue = textValue.length > 0;
+  const labelAnim = useRef(new Animated.Value(hasValue ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(labelAnim, {
+      toValue: isFocused || hasValue ? 1 : 0,
+      duration: 180,
+      easing: Easing.bezier(0.23, 1, 0.32, 1),
+      useNativeDriver: true,
+    }).start();
+  }, [isFocused, hasValue, labelAnim]);
+
+  const handleChangeText = (text: string) => {
+    setTextValue(text);
+    onChangeText?.(text);
+  };
+
   const activeColor = color || theme.accentColor;
+  const neutralColor = color ?? 'gray';
   const radii = theme.radii[radius] ?? theme.radii.medium;
   const selectedRadius = radius || theme.radius;
   const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
@@ -286,80 +328,164 @@ const TextAreaRoot = React.forwardRef<
     gap: theme.space[2],
   };
 
+  // HTML mockup label: 13px, font-weight 600, color #6e6e73 (warm muted gray)
   const labelStyle = {
-    color: variantColors.textColor || theme.colors.gray['11'],
-    fontSize: sizeValues.fontSize,
-    fontWeight: '500' as const,
+    color: isDark ? '#a1a1a1' : '#6e6e73',
+    fontSize: 13,
+    fontWeight: '600' as const,
   };
 
-  const inputContainerBorderColor = () => {
-    if (error) {
-      return theme.colors.ruby[9];
-    } else {
-      return isFocused ? accentColorScale['8'] : 'transparent';
-    }
-  };
-
-  const inputContainerBackgroundColor = () => {
-    if (disabled) {
-      return isDark ? grayAlpha['2'] : grayAlpha['2'];
-    } else {
-      return variantColors.backgroundColor;
-    }
-  };
-
-  const inputBorderColor = () => {
-    if (isFocused) {
-      return 'transparent';
-    } else {
-      return variantColors.borderColor;
-    }
-  };
+  // Match the HTML mockup 1:1: 14px radius, translucent fills, soft focus ring.
+  // The HTML uses --radius: 14px which maps to radii[7] = 14.
+  const isModern = true;
+  const isUnderline = variant === 'underline';
+  const isFloating = variant === 'floating';
+  const effectiveStatus = error ? 'error' : status;
+  const statusColor =
+    effectiveStatus === 'error'
+      ? theme.colors.ruby[9]
+      : effectiveStatus === 'success'
+        ? theme.colors.green[9]
+        : undefined;
+  const accentLine = statusColor ?? accentColorScale['9'];
+  // Match the HTML mockup 1:1: 14px radius, translucent fills, soft focus ring.
+  // The HTML uses --radius: 14px. When the component's radius prop is explicitly set,
+  // use theme.radii[radius]; otherwise default to 14px to match the mockup.
+  const modernRadius = radius && radius !== 'medium' ? theme.radii[radius] : 14;
+  const modernFontSize = theme.typography.fontSizes[Number(size) === 1 ? 2 : Number(size) === 3 ? 4 : 3].fontSize;
+  const surfaceFill = isDark ? grayScale[1] : '#ffffff';
+  // HTML mockup uses translucent fills that feel premium:
+  // Light: --fill: rgba(120, 120, 128, 0.10) for filled, rgba(60, 60, 67, 0.16) for outline border
+  // Dark:  --fill: rgba(255,255,255,0.07) for filled, rgba(255,255,255,0.16) for outline border
+  const fieldFill = isUnderline
+    ? 'transparent'
+    : isFloating || variant === 'outline' || isFocused
+      ? surfaceFill
+      : variant === 'surface' || variant === 'soft'
+        ? variantColors.backgroundColor
+        : isDark
+          ? 'rgba(255,255,255,0.07)'
+          : 'rgba(120,120,128,0.10)';
+  // HTML mockup border: rgba(60, 60, 67, 0.16) light / rgba(255,255,255,0.16) dark
+  const fieldBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(60,60,67,0.16)';
+  // HTML mockup focus ring: rgba(0, 122, 255, 0.14) — a very soft, diffused accent ring
+  // Error/success rings use soft translucent colors, not solid theme colors:
+  // Error: rgba(255, 59, 48, 0.12) — matches web-native box-shadow
+  // Success: rgba(52, 199, 89, 0.12) — matches web-native box-shadow
+  const ringColor =
+    effectiveStatus === 'error'
+      ? 'rgba(255,59,48,0.12)'
+      : effectiveStatus === 'success'
+        ? 'rgba(52,199,89,0.12)'
+        : statusColor ?? (isDark ? 'rgba(10,132,255,0.18)' : 'rgba(0,122,255,0.14)');
 
   const inputContainerStyle: ViewStyle = {
     width: '100%',
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    borderWidth: variant === 'soft' ? 1.4 : 2,
-    borderColor: inputContainerBorderColor(),
-    backgroundColor: inputContainerBackgroundColor(),
-    borderRadius: selectedRadius === 'full' ? theme.radii.large : radii,
+    borderWidth: isModern ? 0 : variant === 'soft' ? 1.4 : 2,
+    borderColor: isModern ? 'transparent' : isFocused ? accentColorScale['8'] : 'transparent',
+    backgroundColor: isModern ? fieldFill : isDark ? grayAlpha['2'] : variantColors.backgroundColor,
+    borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : selectedRadius === 'full' ? theme.radii.large : radii,
     opacity: disabled ? 0.6 : 1,
   };
 
+  const ringStyle: ViewStyle = {
+    position: 'absolute',
+    top: -3,
+    left: -3,
+    right: -3,
+    bottom: -3,
+    borderWidth: isUnderline ? 0 : 3,
+    borderColor: ringColor,
+    borderRadius: modernRadius + 3,
+    opacity: isFocused || statusColor ? 1 : 0,
+    pointerEvents: 'none',
+  };
+
   const inputInnerContainerStyle = {
-    // Fills the row. Without this the box that draws the border shrinks to the
-    // text, so a short value renders a short field.
     flex: 1,
-    borderWidth: 1,
-    borderColor: inputBorderColor(),
-    borderRadius: selectedRadius === 'full' ? theme.radii.large : radii,
+    borderWidth: isUnderline ? undefined : 1,
+    borderColor: isFocused || statusColor
+      ? accentLine
+      : variant === 'outline' || variant === 'floating' || variant === 'surface' || variant === 'soft'
+        ? fieldBorder
+        : 'transparent',
+    // For underline variant, only the bottom border is visible;
+    // for other variants, all 4 borders are drawn (borderWidth: 1 above).
+    // Do NOT set borderBottomWidth to 0 for non-underline — that cuts off the bottom border.
+    ...(isUnderline
+      ? {
+          borderBottomWidth: 1,
+          borderBottomColor: isFocused || statusColor ? accentLine : fieldBorder,
+        }
+      : {}),
+    borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : radii,
+    paddingHorizontal: isModern ? (isUnderline ? 0 : 16) : undefined,
+    paddingVertical: isModern ? 0 : undefined,
   };
 
   const inputStyle = {
-    fontSize: sizeValues.fontSize,
-    color: color !== 'gray' ? variantColors.textColor : grayScale[12],
-    padding: sizeValues.padding,
+    fontSize: isModern ? modernFontSize : sizeValues.fontSize,
+    color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
+    padding: isModern ? 0 : sizeValues.padding,
+    paddingHorizontal: isModern ? (isUnderline ? 0 : isFloating ? 14 : 16) : undefined,
+    paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : 13) : undefined,
+    paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : 13) : undefined,
     textAlignVertical: 'top' as const,
-    minHeight: sizeValues.height,
-    maxHeight: sizeValues.height + (sizeValues.height / 2),
+    // HTML mockup textarea: min-height 116px
+    minHeight: isModern ? 116 : sizeValues.height,
+    maxHeight: isModern ? 220 : sizeValues.height + sizeValues.height / 2,
   };
 
+  // HTML mockup helper text: 12px, color #8e8e93 (tertiary gray)
+  const messageColor = statusColor ?? (isDark ? '#7d7d82' : '#8e8e93');
   const errorStyle = {
-    color: theme.colors.ruby[10],
-    fontSize: theme.typography.fontSizes[3].fontSize,
+    color: messageColor,
+    fontSize: 12,
+  };
+  const helperRowStyle: ViewStyle = {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.space[2],
+  };
+  const counterStyle = {
+    color: isDark ? '#7d7d82' : '#8e8e93',
+    fontSize: 12,
+  };
+  const floatingLabelStyle = {
+    position: 'absolute' as const,
+    // Match web-native floating label: left 15px, top 16px
+    left: isFloating ? 15 : 17,
+    top: isFloating ? 16 : 21,
+    color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
+    fontSize: modernFontSize,
+    fontWeight: '500' as const,
+    transform: [
+      // Match web-native: translateY(-11px) scale(0.75), no translateX
+      { translateY: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -11] }) },
+      { scale: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.75] }) },
+    ],
   };
 
   return (
     <View style={[styles.container, containerStyle, style]}>
-      {label && (
+      {label && !isFloating && (
         <PrimitiveText style={labelStyle} accessibilityLabel={accessibilityLabel}>
           {label}
         </PrimitiveText>
       )}
       <View style={inputContainerStyle}>
+        {isModern && !isUnderline && <View style={ringStyle} pointerEvents="none" />}
         <Flex align={'stretch'} direction={'row'} style={inputInnerContainerStyle}>
+          {label && isFloating && (
+            <AnimatedLabelText style={floatingLabelStyle} pointerEvents="none">
+              {label}
+            </AnimatedLabelText>
+          )}
           {/* Left Slots */}
           {leftSlots.length > 0 && (
             <View style={styles.leftSlots}>
@@ -379,11 +505,9 @@ const TextAreaRoot = React.forwardRef<
             <RadixTextInputPrimitive
               ref={ref}
               value={value}
-              onChangeText={onChangeText}
+              onChangeText={handleChangeText}
               placeholder={placeholder}
-              placeholderTextColor={
-                color !== 'gray' ? theme.colors[color][12] + '99' : theme.colors.gray[9]
-              }
+              placeholderTextColor={isModern ? (isDark ? '#7d7d82' : '#8e8e93') : neutralColor !== 'gray' ? theme.colors[neutralColor][12] + '99' : grayScale[9]}
               editable={!disabled}
               multiline={true}
               accessibilityLabel={accessibilityLabel || label}
@@ -411,7 +535,22 @@ const TextAreaRoot = React.forwardRef<
           )}
         </Flex>
       </View>
-      {error && <PrimitiveText style={errorStyle}>{error}</PrimitiveText>}
+      {(error || message || counter) && (
+        <View style={helperRowStyle}>
+          {error || message ? (
+            <PrimitiveText style={errorStyle} accessibilityRole={effectiveStatus === 'error' ? 'alert' : undefined}>
+              {error || message}
+            </PrimitiveText>
+          ) : (
+            <View />
+          )}
+          {counter && (
+            <PrimitiveText style={counterStyle}>
+              {`${textValue.length}${typeof rest.maxLength === 'number' ? ` / ${rest.maxLength}` : ''}`}
+            </PrimitiveText>
+          )}
+        </View>
+      )}
     </View>
   );
 });
