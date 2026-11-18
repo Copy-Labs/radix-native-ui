@@ -407,6 +407,7 @@ const TextAreaRoot = React.forwardRef<
 
   const inputInnerContainerStyle = {
     flex: 1,
+    overflow: 'hidden' as const,
     borderWidth: isUnderline ? undefined : 1,
     borderColor: isFocused || statusColor
       ? accentLine
@@ -423,7 +424,8 @@ const TextAreaRoot = React.forwardRef<
         }
       : {}),
     borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : radii,
-    paddingHorizontal: isModern ? (isUnderline ? 0 : 16) : undefined,
+    paddingLeft: isModern ? (isUnderline ? 0 : 12) : undefined,
+    paddingRight: isModern ? (isUnderline ? 0 : 20) : undefined,
     paddingVertical: isModern ? 0 : undefined,
   };
 
@@ -431,7 +433,8 @@ const TextAreaRoot = React.forwardRef<
     fontSize: isModern ? modernFontSize : sizeValues.fontSize,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
     padding: isModern ? 0 : sizeValues.padding,
-    paddingHorizontal: isModern ? (isUnderline ? 0 : isFloating ? 14 : 16) : undefined,
+    paddingLeft: isModern ? (isUnderline ? 0 : isFloating ? 12 : 12) : undefined,
+    paddingRight: isModern ? (isUnderline ? 0 : isFloating ? 20 : 20) : undefined,
     paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : 13) : undefined,
     paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : 13) : undefined,
     textAlignVertical: 'top' as const,

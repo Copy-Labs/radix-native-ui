@@ -488,6 +488,7 @@ const TextFieldRoot = React.forwardRef<
 
   const inputInnerContainerStyle = {
     flex: 1,
+    overflow: 'hidden' as const,
     borderWidth: isUnderline ? undefined : 1,
     borderColor: isFocused || statusColor
       ? accentLine
@@ -504,7 +505,8 @@ const TextFieldRoot = React.forwardRef<
         }
       : {}),
     borderRadius: isModern ? fieldRadius : sizeValues.borderRadius,
-    paddingHorizontal: isModern ? (isUnderline ? 2 : 16) : sizeValues.paddingHorizontal / 2,
+    paddingLeft: isModern ? (isUnderline ? 2 : 12) : sizeValues.paddingHorizontal / 4,
+    paddingRight: isModern ? (isUnderline ? 2 : 20) : sizeValues.paddingHorizontal / 2,
     paddingVertical: isModern ? 0 : sizeValues.paddingVertical / 4,
   };
 
@@ -513,7 +515,8 @@ const TextFieldRoot = React.forwardRef<
     fontWeight: largeText ? ('600' as const) : undefined,
     letterSpacing: isModern && largeText ? -0.9 : undefined,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
-    paddingHorizontal: isModern ? (isUnderline ? 2 : isFloating ? 14 : 16) : sizeValues.paddingHorizontal / 2,
+    paddingLeft: isModern ? (isUnderline ? 2 : isFloating ? 12 : 12) : sizeValues.paddingHorizontal / 4,
+    paddingRight: isModern ? (isUnderline ? 2 : isFloating ? 20 : 20) : sizeValues.paddingHorizontal / 2,
     paddingVertical: isModern ? (isUnderline ? 8 : isFloating ? 0 : 13) : sizeValues.paddingVertical / 4,
     paddingTop: isModern && isFloating ? 22 : isModern && isUnderline ? 8 : undefined,
     paddingBottom: isModern && isFloating ? 8 : undefined,
