@@ -545,13 +545,15 @@ const TextFieldRoot = React.forwardRef<
     position: 'absolute' as const,
     // Floating label left position matches the text's left padding (8px) so the label
     // sits where the text starts before focus, and stays aligned after focus.
-    left: 8,
+    left: 10,
     top: largeText ? 26 : (isFloating ? 16 : 21),
     color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
     fontSize: modernFontSize,
     fontWeight: '500' as const,
+    // Match web-native: transform-origin: left top — scales down from the top-left corner,
+    // keeping the left edge anchored, so no translateX compensation is needed.
+    transformOrigin: 'left top',
     transform: [
-      // Match web-native: translateY(-11px) scale(0.75), no translateX
       { translateY: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [0, largeText ? -28 : -11] }) },
       { scale: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.75] }) },
     ],
