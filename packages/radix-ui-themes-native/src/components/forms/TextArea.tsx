@@ -424,7 +424,7 @@ const TextAreaRoot = React.forwardRef<
         }
       : {}),
     borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : radii,
-    paddingLeft: isModern ? (isUnderline ? 0 : 12) : undefined,
+    paddingLeft: isModern ? (isUnderline ? 0 : 8) : undefined,
     paddingRight: isModern ? (isUnderline ? 0 : 20) : undefined,
     paddingVertical: isModern ? 0 : undefined,
   };
@@ -433,7 +433,7 @@ const TextAreaRoot = React.forwardRef<
     fontSize: isModern ? modernFontSize : sizeValues.fontSize,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
     padding: isModern ? 0 : sizeValues.padding,
-    paddingLeft: isModern ? (isUnderline ? 0 : isFloating ? 12 : 12) : undefined,
+    paddingLeft: isModern ? (isUnderline ? 0 : isFloating ? 8 : 8) : undefined,
     paddingRight: isModern ? (isUnderline ? 0 : isFloating ? 20 : 20) : undefined,
     paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : 13) : undefined,
     paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : 13) : undefined,
@@ -461,8 +461,9 @@ const TextAreaRoot = React.forwardRef<
   };
   const floatingLabelStyle = {
     position: 'absolute' as const,
-    // Match web-native floating label: left 15px, top 16px
-    left: isFloating ? 15 : 17,
+    // Floating label left position matches the text's left padding (8px) so the label
+    // sits where the text starts before focus, and stays aligned after focus.
+    left: 8,
     top: isFloating ? 16 : 21,
     color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
     fontSize: modernFontSize,

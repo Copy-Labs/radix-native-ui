@@ -7,14 +7,11 @@
  * It serves `dist/` with `astro preview`, drives headless Chromium over it, and
  * writes:
  *   public/og.png            1200x630 social preview (hero)
- *   public/shots/hero.png    the phone screen, light mode
- *   public/shots/hero-dark.png   the same after toggling the in-app switch
- *   public/shots/theme-lab.png   the live theme controls
- *   public/shots/compare.png     the Without / With pair
- *   public/shots/day-night.png   the pinned light + dark islands
- *   public/shots/faq.png         the accordion FAQ
- *   public/shots/cta.png         the closing band
- *   public/shots/<screen>.png    one per showcase screen
+ *   public/shots/hero.png    the workspace mockup, light mode
+ *   public/shots/hero-dark.png   the same with the page's dark scheme
+ *   public/shots/story-*.png     the three feature rows
+ *   public/shots/mini-grid.png   the details band
+ *   public/shots/closing.png     the closing call to action
  *
  * Requires the browser once: `pnpm --filter marketing exec playwright install chromium`
  * Run after `pnpm build:site`.
@@ -33,10 +30,17 @@ const base = `http://localhost:${port}`;
 const server = spawn('npx', ['astro', 'preview', '--port', String(port)], {
   cwd: root,
   stdio: 'ignore',
+  detached: true,
 });
 
 const stop = () => {
-  server.kill('SIGTERM');
+  // Kill the whole process group: npx spawns astro as a child, and leaving that
+  // child alive keeps the shell waiting on the command long after Node exits.
+  try {
+    process.kill(-server.pid, 'SIGTERM');
+  } catch {
+    server.kill('SIGTERM');
+  }
 };
 
 // `astro preview` gives no usable readiness signal, so poll until it answers.
@@ -53,13 +57,6 @@ async function waitForServer(timeoutMs = 30_000) {
   }
   throw new Error(`astro preview did not answer on ${base} within ${timeoutMs}ms`);
 }
-
-const slug = (text) =>
-  text
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
 
 try {
   await waitForServer();
@@ -132,42 +129,24 @@ try {
     written.push(file);
   };
 
-  /*
-    Shoot the wide sections one per row: in the responsive multi-column grid each
-    panel is narrow and stretched to its tallest sibling, which makes for a badly
-    proportioned image. The showcase columns collapse to a single frame, the theme
-    lab to one panel per row. This only affects the capture page, never the build.
-  */
-  await page.addStyleTag({
-    content: `
-      #theming .theming { grid-template-columns: minmax(0, 760px) !important; }
-      #showcase .showcase { grid-template-columns: minmax(0, 372px) !important; }
-      #theming .theming, #showcase .showcase { justify-content: center; }
-    `,
-  });
-  await page.waitForTimeout(400);
-
-  // Hero: the phone screen as the library renders it, then with dark mode
-  // switched from inside the component tree. `.device` is no longer unique — the
-  // showcase adds three more — so the hero is addressed through its own section.
-  const device = page.locator('.hero .device');
-  await shot(device, 'hero.png');
-  await page.locator('.hero [role="switch"]').first().click();
+  // The workspace mockup as the library renders it, then with the page's dark
+  // scheme switched from the nav (the mockup follows the page appearance).
+  const appWindow = page.locator('.hero .app-window');
+  await shot(appWindow, 'hero.png');
+  await page.locator('#theme-toggle').click();
   await page.waitForTimeout(600);
-  await shot(device, 'hero-dark.png');
-  await page.locator('.hero [role="switch"]').first().click();
+  await shot(appWindow, 'hero-dark.png');
+  await page.locator('#theme-toggle').click();
   await page.waitForTimeout(400);
 
-  await shot(page.locator('#theming .panel').first(), 'theme-lab.png');
-  await shot(page.locator('#compare .compare'), 'compare.png');
-  await shot(page.locator('#theming .pair'), 'day-night.png');
-  await shot(page.locator('#faq .faq'), 'faq.png');
-  await shot(page.locator('.cta'), 'cta.png');
-
-  for (const frame of await page.locator('#showcase .frame').all()) {
-    const heading = (await frame.locator('figcaption h3').textContent()) || 'screen';
-    await shot(frame, `${slug(heading.trim())}.png`);
+  // The scroll narrative: one image per feature row plus the details band.
+  for (const [index, id] of ['theming', 'product', 'feedback'].entries()) {
+    const row = page.locator('.story-row').nth(index);
+    if (await row.count()) await shot(row, `story-${id}.png`);
   }
+  await shot(page.locator('.details-grid'), 'details.png');
+  await shot(page.locator('.control-card'), 'privacy.png');
+  await shot(page.locator('.closing'), 'closing.png');
 
   // Social preview: 1200x630, the 1.91:1 ratio Open Graph wants. The nav is
   // noise in a share card, and the hero is taller than 630px, so measure it and

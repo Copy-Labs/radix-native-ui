@@ -640,15 +640,41 @@ import { TextField } from 'radix-native-ui';
   value={string}
   onChangeText={(text: string) => void}
   placeholder={string}
-  variant="classic" | "surface" | "soft"
+  variant="surface" | "soft" | "outline" | "filled" | "underline" | "floating" | "search"
   size={1 | 2 | 3}
   disabled={boolean}
+  label={string}
   error={string}
+  message={string}
+  status="error" | "success"
+  counter={boolean}
+  maxLength={number}
+  largeText={boolean}
   multiline={boolean}
   numberOfLines={number}
   accessibilityLabel={string}
   secureTextEntry={boolean}
   highContrast={boolean}
+/>
+```
+
+### TextArea
+
+Multi-line text input. Shares the TextField variants (including `underline`) and the `label`,
+`message`, `status`, `error`, `counter` and `maxLength` props.
+
+```tsx
+import { TextArea } from 'radix-native-ui';
+
+<TextArea
+  variant="underline"
+  label="Short bio"
+  value={string}
+  onChangeText={(text: string) => void}
+  rows={2}
+  maxLength={120}
+  counter
+  message="One rule, no box."
 />
 ```
 

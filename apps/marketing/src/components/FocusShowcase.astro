@@ -1,0 +1,96 @@
+---
+import { SunIcon } from '@solar-icons/react/linear/sun';
+import { SettingsIcon } from '@solar-icons/react/linear/settings';
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle';
+import { ClockCircleIcon } from '@solar-icons/react/linear/clock-circle';
+import { SparklesIcon } from '@solar-icons/react/linear/sparkles';
+import { BellIcon } from '@solar-icons/react/linear/bell';
+import { CalendarIcon } from '@solar-icons/react/linear/calendar';
+import { HomeIcon } from '@solar-icons/react/linear/home';
+import { UserIcon } from '@solar-icons/react/linear/user';
+
+const items = [
+  { title: 'Design review', note: 'Token story + overlay specs', time: '10:30', icon: SparklesIcon },
+  { title: 'Reply to Dana', note: 'SSO over Okta, 40 seats', time: '12:00', icon: BellIcon },
+  { title: 'Weekly planning', note: 'Pick the three that matter', time: '15:00', icon: CalendarIcon },
+];
+const tabs = [
+  { label: 'Today', icon: HomeIcon, active: true, badge: 0 },
+  { label: 'Calendar', icon: CalendarIcon, active: false, badge: 0 },
+  { label: 'Alerts', icon: BellIcon, active: false, badge: 3 },
+  { label: 'You', icon: UserIcon, active: false, badge: 0 },
+];
+---
+
+<div class="web-scope wf-stage">
+  <div class="wf">
+    <div class="wf-head">
+      <div class="wf-brand">
+        <div class="wf-logo"><SunIcon size={22} /></div>
+        <div>
+          <div class="wf-date">Wednesday, 18 November</div>
+          <h3 class="wf-title">Good morning, Junior</h3>
+        </div>
+      </div>
+      <div class="wf-quiet">
+        <SettingsIcon size={18} />
+        <span>Quiet hours</span>
+        <button class="wf-switch" type="button" role="switch" aria-checked="false" aria-label="Quiet hours"><i></i></button>
+      </div>
+    </div>
+
+    <div class="wf-focus">
+      <div class="wf-focus-top">
+        <span class="wf-badge">FOCUS</span>
+        <span>3 things need you</span>
+      </div>
+      <div class="wf-focus-row">
+        <div class="wf-number">03</div>
+        <div class="wf-focus-copy">
+          <h3>A clear day ahead.</h3>
+          <p>The first one starts in 12 minutes.</p>
+        </div>
+      </div>
+      <div class="wf-progress"><i></i></div>
+      <div class="wf-actions">
+        <button class="wf-btn primary" type="button"><CheckCircleIcon size={17} /> Start focus</button>
+        <button class="wf-btn secondary" type="button"><ClockCircleIcon size={17} /> Snooze 15m</button>
+      </div>
+    </div>
+
+    <div class="wf-section"><h3>Up next</h3><span>See all</span></div>
+    <div class="wf-list">
+      {items.map((item) => {
+        const Icon = item.icon;
+        return (
+          <div class="wf-item">
+            <div class="wf-item-icon"><Icon size={19} /></div>
+            <div class="wf-item-copy"><b>{item.title}</b><span>{item.note}</span></div>
+            <span class="wf-time">{item.time}</span>
+          </div>
+        );
+      })}
+    </div>
+
+    <div class="wf-tabs">
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        return (
+          <div class:list={['wf-tab', tab.active && 'active']}>
+            <Icon size={17} />
+            <span>{tab.label}</span>
+            {tab.badge > 0 && <i>{tab.badge}</i>}
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.wf-switch').forEach((button) => {
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-checked', button.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+    });
+  });
+</script>

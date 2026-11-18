@@ -40,6 +40,9 @@ importers:
       '@astrojs/react':
         specifier: ^4.2.0
         version: 4.4.2(@types/node@20.19.30)(@types/react-dom@19.0.2(@types/react@19.1.17))(@types/react@19.1.17)(jiti@1.21.7)(lightningcss@1.31.1)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)(terser@5.46.0)(yaml@2.8.2)
+      '@solar-icons/react':
+        specifier: ^2.6.0
+        version: 2.6.0(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       astro:
         specifier: ^5.10.0
         version: 5.18.2(@types/node@20.19.30)(jiti@1.21.7)(lightningcss@1.31.1)(rollup@4.65.1)(terser@5.46.0)(typescript@5.9.3)(yaml@2.8.2)
@@ -3005,6 +3008,17 @@ packages:
 
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
+
+  '@solar-icons/react@2.6.0':
+    resolution: {integrity: sha512-H6rHAoDef+uNsTPOiY3BHEOMrNlB/C7kb1ul1oHN695XRQjYOSDwglYP/RXELu0omXydL+yB7vaNjkHqlEwlig==}
+    engines: {node: '>=16'}
+    peerDependencies:
+      '@types/react': 19.1.17
+      react: '>= 16.8'
+      react-dom: '>= 16.8'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@stoplight/better-ajv-errors@1.0.3':
     resolution: {integrity: sha512-0p9uXkuB22qGdNfy3VeEhxkU5uwvp/KrBTAbrLBURv6ilxIVwanKwjMc41lQfIVgPGcOkmLbTolfFrSsueu7zA==}
@@ -12861,6 +12875,13 @@ snapshots:
       '@sinonjs/commons': 3.0.1
 
   '@socket.io/component-emitter@3.1.2': {}
+
+  '@solar-icons/react@2.6.0(@types/react@19.1.17)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)':
+    dependencies:
+      react: 19.1.0
+      react-dom: 19.1.0(react@19.1.0)
+    optionalDependencies:
+      '@types/react': 19.1.17
 
   '@stoplight/better-ajv-errors@1.0.3(ajv@8.18.0)':
     dependencies:

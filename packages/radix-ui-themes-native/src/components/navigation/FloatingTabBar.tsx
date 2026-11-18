@@ -102,6 +102,7 @@ interface FloatingTabBarContextValue {
   forgetLayout: (value: string) => void;
   disabled: boolean;
   hapticFeedback: boolean;
+  variant: FloatingTabBarVariant;
   size: FloatingTabBarSize;
   /** Icon edge, label font size and item vertical padding for the bar size. */
   metrics: { iconSize: number; fontSize: number; paddingVertical: number; pillSize: number };
@@ -130,8 +131,18 @@ function useFloatingTabBarContext(component: string) {
 // Root
 // ---------------------------------------------------------------------------
 
+export type FloatingTabBarVariant = 'dock' | 'icons' | 'pill';
+
 interface FloatingTabBarRootProps {
   children: ReactNode;
+  /**
+   * Visual direction. `dock` (default) is a glass bar with a neutral raised
+   * pill and a label revealed only on the active tab. `icons` hides labels for
+   * a compact rail; `pill` keeps every label visible with a soft-tinted active
+   * item. Drag, badges and sizing behave identically in all three.
+   * @default 'dock'
+   */
+  variant?: FloatingTabBarVariant;
   /**
    * Currently active item value. Omit (with no onValueChange) for an
    * uncontrolled bar.
@@ -210,6 +221,7 @@ const FloatingTabBarRoot = ({
   onValueChange,
   defaultValue,
   color,
+  variant = 'dock',
   size = 3,
   radius = 'full',
   elevation = 2,
@@ -269,6 +281,18 @@ const FloatingTabBarRoot = ({
   const layoutsRef = useRef(new Map<string, ItemLayout>());
   const [layoutTick, setLayoutTick] = useState(0);
   const [hoverValue, setHoverValue] = useState<string | null>(null);
+
+  // The `pill` variant paints a soft-tinted item the full width of a tab.
+  // Measure that width once the items report layout; other variants keep the
+  // icon-sized circular pill.
+  const [measuredPillWidth, setMeasuredPillWidth] = useState(metrics.pillSize);
+  useEffect(() => {
+    const zones = [...layoutsRef.current.values()]
+      .filter((l) => l.x !== undefined && l.width !== undefined)
+      .sort((a, b) => (a.x ?? 0) - (b.x ?? 0));
+    if (zones.length && zones[0].width) setMeasuredPillWidth(zones[0].width);
+  }, [layoutTick]);
+  const effectivePillWidth = variant === 'pill' ? measuredPillWidth : metrics.pillSize;
 
   // Latest values for the memoized responder without re-creating it.
   const activeRef = useRef(activeValue);
@@ -337,7 +361,7 @@ const FloatingTabBarRoot = ({
         Animated.timing(pillOpacity, { toValue: 0, duration: 120, useNativeDriver: true }).start();
         return;
       }
-      const translate = pillTranslateFor(center, metrics.pillSize);
+      const translate = pillTranslateFor(center, effectivePillWidth);
       pillY.setValue(entry.iconY);
       if (!opts.animate) {
         pillX.setValue(translate);
@@ -363,7 +387,7 @@ const FloatingTabBarRoot = ({
       }
       Animated.timing(pillOpacity, { toValue: 1, duration: 150, useNativeDriver: true }).start();
     },
-    [centerOf, metrics.pillSize, pillX, pillY, pillOpacity]
+    [centerOf, effectivePillWidth, pillX, pillY, pillOpacity]
   );
 
   // The pill follows the active tab whenever the finger is not driving it.
@@ -378,7 +402,7 @@ const FloatingTabBarRoot = ({
     positionPill(activeValue, { animate: pillMountedRef.current });
     pillMountedRef.current = true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeValue, layoutTick, metrics.pillSize]);
+  }, [activeValue, layoutTick, effectivePillWidth]);
 
   // -------------------------------------------------------------------------
   // Drag-to-select responder. Same model as Sidebar: horizontal-dominant
@@ -405,7 +429,7 @@ const FloatingTabBarRoot = ({
       // The finger owns the pill now: cancel any resting animation and keep
       // the authoritative JS record in sync with every setValue.
       pillAnimRef.current?.stop();
-      const translate = pillTranslateFor(clamped, metrics.pillSize);
+      const translate = pillTranslateFor(clamped, effectivePillWidth);
       pillX.setValue(translate);
       pillVisualRef.current = translate;
       // Smoothed velocity stretch: each event decays the previous magnitude
@@ -476,7 +500,7 @@ const FloatingTabBarRoot = ({
       onPanResponderTerminate: (_: any, g: any) => endDrag(g.locationX),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dragToSelect, disabled, globalHaptics, hapticFeedback, select, readyLayouts, centerOf, positionPill, metrics.pillSize]);
+  }, [dragToSelect, disabled, globalHaptics, hapticFeedback, select, readyLayouts, centerOf, positionPill, effectivePillWidth]);
 
   const contextValue = useMemo<FloatingTabBarContextValue>(
     () => ({
@@ -487,6 +511,7 @@ const FloatingTabBarRoot = ({
       forgetLayout,
       disabled,
       hapticFeedback,
+      variant,
       size,
       metrics,
       activePillColor: softColors.backgroundColor ?? grayScale['4'],
@@ -509,6 +534,7 @@ const FloatingTabBarRoot = ({
       forgetLayout,
       disabled,
       hapticFeedback,
+      variant,
       size,
       metrics,
       softColors,
@@ -521,12 +547,36 @@ const FloatingTabBarRoot = ({
     ]
   );
 
+  // A frosted-glass surface: a translucent fill plus a hairline light edge.
+  // react-native-web keeps the alpha, native gets the nearest surface token.
+  const glassColor = isDark ? 'rgba(32,32,35,0.82)' : 'rgba(255,255,255,0.82)';
+  const glassEdge = isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.85)';
   const surfaceStyle: ViewStyle = {
-    backgroundColor: surfaceColor,
+    backgroundColor: glassColor,
     borderRadius: radius === 'full' ? 9999 : radii,
     marginHorizontal: inset,
     flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: glassEdge,
     ...ELEVATION_SHADOWS[elevation],
+  };
+
+  const pillStyle: ViewStyle = {
+    backgroundColor: variant === 'dock' ? (isDark ? grayScale['3'] : '#FFFFFF') : softColors.backgroundColor,
+    borderWidth: variant === 'dock' ? 1 : 0,
+    borderColor: glassEdge,
+    width: effectivePillWidth,
+    height: variant === 'pill' ? metrics.pillSize + 12 : metrics.pillSize,
+    borderRadius: variant === 'pill' ? Math.min(18, radii) : metrics.pillSize / 2,
+    ...(variant === 'dock'
+      ? {
+          shadowColor: '#000',
+          shadowOpacity: isDark ? 0.3 : 0.14,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 2 },
+          elevation: 3,
+        }
+      : {}),
   };
 
   // Transform-derived pill scales, all native-driven. The stretch stretches
@@ -552,10 +602,7 @@ const FloatingTabBarRoot = ({
               position: 'absolute',
               left: 0,
               top: 0,
-              width: metrics.pillSize,
-              height: metrics.pillSize,
-              borderRadius: metrics.pillSize / 2,
-              backgroundColor: contextValue.activePillColor,
+              ...pillStyle,
               opacity: pillOpacity,
               transform: [
                 { translateX: pillX },
@@ -604,6 +651,7 @@ const FloatingTabBarItem = ({ value, label, icon, badge, disabled, style }: Floa
     reportLayout,
     forgetLayout,
     disabled: rootDisabled,
+    variant,
     metrics,
     activeTintColor,
     inactiveTintColor,
@@ -692,7 +740,8 @@ const FloatingTabBarItem = ({ value, label, icon, badge, disabled, style }: Floa
             fontSize: metrics.fontSize,
             marginTop: 4,
             fontWeight: isActive ? '600' : '400',
-            opacity: isDisabled ? 0.5 : 1,
+            opacity: isDisabled ? 0.5 : variant === 'dock' ? (isHot ? 1 : 0) : variant === 'icons' ? 0 : 1,
+            height: variant === 'icons' ? 0 : undefined,
           }}
           numberOfLines={1}
         >
@@ -723,6 +772,7 @@ export type {
   FloatingTabBarRootProps,
   FloatingTabBarItemProps,
   FloatingTabBarSize,
+  FloatingTabBarVariant,
 };
 
 const styles = StyleSheet.create({

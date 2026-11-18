@@ -74,6 +74,26 @@ export default function FloatingTabBarDemo() {
                 </Flex>
               </Card>
 
+              {/* Visual directions */}
+              <Card radius={'large'}>
+                <Flex direction={'column'} gap={16}>
+                  <Heading size={4}>Variants</Heading>
+                  {(['dock', 'icons', 'pill'] as const).map((variant) => (
+                    <Box key={variant}>
+                      <Text color={'gray'} size={2} style={{ marginBottom: 6 }}>
+                        {`variant="${variant}"`}
+                      </Text>
+                      <FloatingTabBar.Root defaultValue={'home'} variant={variant}>
+                        <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
+                        <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
+                        <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail" />} badge={4} />
+                        <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person" />} />
+                      </FloatingTabBar.Root>
+                    </Box>
+                  ))}
+                </Flex>
+              </Card>
+
               {/* Drag-to-select */}
               <Card radius={'large'}>
                 <Flex direction={'column'} gap={16}>

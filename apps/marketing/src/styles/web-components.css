@@ -1,0 +1,219 @@
+/*
+ * Web-native showcase styles. These are plain HTML/CSS demos for the marketing
+ * page — no react-native-web, no library runtime. They mirror the visual design
+ * of the native components without pretending to be them.
+ */
+
+.web-scope {
+  --wc-ink: #1d1d1f;
+  --wc-muted: #6e6e73;
+  --wc-faint: #8e8e93;
+  --wc-surface: #ffffff;
+  --wc-fill: rgba(120, 120, 128, 0.1);
+  --wc-border: rgba(60, 60, 67, 0.14);
+  --wc-accent: #3f4ed8;
+  --wc-accent-soft: rgba(63, 78, 216, 0.12);
+  --wc-success: #34a853;
+  color: var(--wc-ink);
+  font-family: inherit;
+}
+:global([data-theme='dark']) .web-scope {
+  --wc-ink: #fff;
+  --wc-muted: #a1a1a1;
+  --wc-faint: #7d7d82;
+  --wc-surface: #171717;
+  --wc-fill: rgba(255, 255, 255, 0.07);
+  --wc-border: rgba(255, 255, 255, 0.14);
+  --wc-accent: #9e9eff;
+  --wc-accent-soft: rgba(158, 158, 255, 0.14);
+}
+
+/* --------------------------------------------------------------- focus app */
+
+.wf {
+  width: 100%;
+  padding: 32px 32px 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.wf-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.wf-brand { display: flex; align-items: center; gap: 14px; }
+.wf-logo {
+  width: 44px; height: 44px; border-radius: 15px; background: var(--wc-accent);
+  display: grid; place-items: center; color: #fff; flex: none;
+}
+.wf-date { font-size: 13px; color: var(--wc-muted); }
+.wf-title { margin: 2px 0 0; font-size: 24px; font-weight: 600; letter-spacing: -0.03em; }
+.wf-quiet { display: flex; align-items: center; gap: 12px; color: var(--wc-muted); font-size: 14px; }
+.wf-switch {
+  width: 38px; height: 22px; border-radius: 999px; background: var(--wc-fill);
+  border: 1px solid var(--wc-border); padding: 2px; cursor: pointer;
+}
+.wf-switch i {
+  display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--wc-faint);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+}
+.wf-switch[aria-checked='true'] { background: var(--wc-accent); border-color: var(--wc-accent); }
+.wf-switch[aria-checked='true'] i { transform: translateX(16px); background: #fff; }
+
+.wf-focus {
+  margin-top: 32px; padding: 28px; border-radius: 18px;
+  background: var(--wc-fill); border: 1px solid var(--wc-border);
+  display: flex; flex-direction: column; gap: 20px;
+}
+.wf-focus-top { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--wc-muted); }
+.wf-badge {
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--wc-accent); background: var(--wc-accent-soft);
+}
+.wf-focus-row { display: flex; align-items: center; gap: 22px; }
+.wf-number { font-size: 60px; line-height: 1; font-weight: 600; letter-spacing: -0.05em; }
+.wf-focus-copy h3 { margin: 0 0 4px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.wf-focus-copy p { margin: 0; color: var(--wc-muted); font-size: 14px; }
+.wf-progress { height: 6px; border-radius: 999px; background: var(--wc-border); overflow: hidden; }
+.wf-progress i { display: block; width: 64%; height: 100%; border-radius: 999px; background: var(--wc-accent); }
+.wf-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+.wf-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 12px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.wf-btn.primary { background: var(--wc-accent); color: #fff; }
+.wf-btn.secondary { background: var(--wc-accent-soft); color: var(--wc-accent); }
+
+.wf-section { margin-top: 36px; display: flex; align-items: center; justify-content: space-between; }
+.wf-section h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.wf-section span { font-size: 13px; color: var(--wc-muted); }
+.wf-list { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.wf-item {
+  display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+  border: 1px solid var(--wc-border); border-radius: 14px; background: var(--wc-surface);
+}
+.wf-item-icon {
+  width: 44px; height: 44px; border-radius: 14px; background: var(--wc-accent-soft);
+  color: var(--wc-accent); display: grid; place-items: center; flex: none;
+}
+.wf-item-copy { flex: 1; min-width: 0; }
+.wf-item-copy b { display: block; font-size: 15px; font-weight: 600; }
+.wf-item-copy span { font-size: 13px; color: var(--wc-muted); }
+.wf-time {
+  padding: 5px 10px; border-radius: 999px; font-size: 12px;
+  background: var(--wc-fill); color: var(--wc-muted); white-space: nowrap;
+}
+.wf-tabs {
+  position: absolute; left: 24px; right: 24px; bottom: 12px;
+  display: flex; align-items: center; justify-content: space-around;
+  padding: 8px; border: 1px solid var(--wc-border); border-radius: 999px;
+  background: color-mix(in srgb, var(--wc-surface) 88%, transparent);
+  box-shadow: 0 16px 40px -20px rgba(20, 22, 28, 0.3);
+}
+.wf-tab {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  font-size: 11px; color: var(--wc-muted); position: relative; min-width: 62px;
+}
+.wf-tab.active { color: var(--wc-accent); font-weight: 600; }
+.wf-tab i {
+  position: absolute; top: -5px; right: 8px; min-width: 16px; height: 16px; border-radius: 999px;
+  background: var(--wc-accent); color: #fff; font-size: 10px; font-style: normal;
+  display: grid; place-items: center; padding: 0 4px;
+}
+.wf-stage { position: relative; }
+
+/* ------------------------------------------------------------------ tiles */
+
+.wt { position: absolute; inset: 0 -64px -28px; z-index: 3; pointer-events: none; }
+.wt > div {
+  position: absolute; width: 168px; padding: 10px 12px; border: 1px solid var(--wc-border);
+  border-radius: 12px; background: var(--wc-surface); box-shadow: 0 12px 24px rgba(20, 22, 28, 0.1);
+  display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
+}
+.wt > div svg { color: var(--wc-accent); flex: none; }
+.wt .a { top: 18px; left: -58px; }
+.wt .b { top: -6px; right: -42px; }
+.wt .c { top: 38%; left: -78px; }
+.wt .d { bottom: 84px; right: -70px; flex-direction: column; align-items: stretch; gap: 6px; }
+.wt .e { bottom: -8px; left: 26%; }
+.wt .mini-progress { height: 4px; border-radius: 999px; background: var(--wc-border); overflow: hidden; }
+.wt .mini-progress i { display: block; width: 68%; height: 100%; background: var(--wc-accent); border-radius: 999px; }
+.wt .mini-switch { width: 30px; height: 18px; border-radius: 999px; background: var(--wc-accent); position: relative; }
+.wt .mini-switch i { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.wt .mini-badge { padding: 3px 8px; border-radius: 999px; background: var(--wc-accent-soft); color: var(--wc-accent); font-size: 11px; }
+.wt .mini-avatar { width: 22px; height: 22px; border-radius: 50%; background: var(--wc-accent-soft); color: var(--wc-accent); display: grid; place-items: center; font-size: 10px; }
+
+/* ------------------------------------------------------------ theme studio */
+
+.ts { display: flex; width: 100%; min-height: 420px; overflow: hidden; border-radius: 12px; }
+.ts[data-dark='true'] {
+  --wc-ink: #fff; --wc-muted: #a1a1a1; --wc-faint: #7d7d82; --wc-surface: #141414;
+  --wc-fill: rgba(255, 255, 255, 0.08); --wc-border: rgba(255, 255, 255, 0.14);
+}
+.ts-rail { width: 232px; flex: none; padding: 18px; border-right: 1px solid var(--wc-border); }
+.ts-rail-title { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; font-size: 15px; font-weight: 600; }
+.ts-label { font-size: 13px; color: var(--wc-muted); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.ts-swatches { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 18px; }
+.ts-swatch {
+  width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent;
+  cursor: pointer; padding: 0; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ts-swatch:hover { transform: scale(1.12); }
+.ts-swatch[aria-pressed='true'] { border-color: var(--wc-surface); box-shadow: 0 0 0 1px var(--wc-accent); }
+.ts-seg { display: flex; padding: 3px; margin-bottom: 14px; border-radius: 10px; background: var(--wc-fill); }
+.ts-seg button {
+  flex: 1; min-height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--wc-muted);
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.ts-seg button[aria-pressed='true'] { background: var(--wc-surface); color: var(--wc-ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.ts-range { width: 100%; accent-color: var(--wc-accent); margin: 0 0 14px; }
+.ts-dark { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+
+.ts-preview {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; background: var(--wc-fill);
+}
+.ts-card {
+  width: 100%; max-width: 340px; padding: 18px; border: 1px solid var(--wc-border);
+  border-radius: var(--ts-radius, 12px); background: var(--wc-surface);
+  transform: scale(var(--ts-scale, 1)); transform-origin: center;
+  transition: border-radius 180ms ease, transform 180ms ease;
+}
+.ts-card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.ts-card-head h3 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.ts-card-head span { padding: 4px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--wc-accent); background: var(--wc-accent-soft); }
+.ts-card p { margin: 0 0 6px; font-size: 15px; }
+.ts-card small { color: var(--wc-muted); font-size: 13px; }
+.ts-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.ts-btn { min-height: 40px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--ts-radius, 12px); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ts-btn.primary { background: var(--ts-accent, #3f4ed8); color: #fff; }
+.ts-btn.soft { background: var(--wc-fill); color: var(--wc-ink); }
+.ts-btn.outline { border-color: var(--wc-border); background: transparent; color: var(--ts-accent, #3f4ed8); }
+.ts-notify { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+
+/* ---------------------------------------------------------------- feedback */
+
+.fb { width: 100%; max-width: 420px; margin: 0 auto; padding: 8px; }
+.fb-card { padding: 24px; border: 1px solid var(--wc-border); border-radius: 18px; background: var(--wc-surface); display: flex; flex-direction: column; gap: 16px; }
+.fb-head { display: flex; align-items: center; gap: 12px; }
+.fb-icon { width: 38px; height: 38px; border-radius: 12px; background: var(--wc-accent-soft); color: var(--wc-accent); display: grid; place-items: center; flex: none; }
+.fb-head b { display: block; font-size: 16px; }
+.fb-head span { font-size: 13px; color: var(--wc-muted); }
+.fb-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--wc-muted); }
+.fb-row strong { display: flex; align-items: center; gap: 6px; color: var(--wc-accent); font-weight: 600; }
+.fb-bar { height: 6px; border-radius: 999px; background: var(--wc-border); overflow: hidden; }
+.fb-bar i { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--wc-accent); }
+.fb.running .fb-bar i { animation: fb-fill 1.1s cubic-bezier(0.23, 1, 0.32, 1) forwards; }
+@keyframes fb-fill { from { width: 0; } to { width: 88%; } }
+.fb-replay { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; border: 0; border-radius: 12px; background: var(--wc-fill); color: var(--wc-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .wf { padding: 20px 16px 92px; }
+  .wf-number { font-size: 46px; }
+  .wf-focus { padding: 20px; }
+  .wt { display: none; }
+  .ts { flex-direction: column; }
+  .ts-rail { width: 100%; border-right: 0; border-bottom: 1px solid var(--wc-border); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wf-switch i, .ts-swatch, .ts-card { transition-duration: 120ms; }
+  .fb.running .fb-bar i { animation-duration: 300ms; }
+}

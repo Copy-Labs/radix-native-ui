@@ -22,6 +22,8 @@ import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
 
 export default function TextFields() {
   const [textValue, setTextValue] = useState<string>('text example text');
+  const [heroName, setHeroName] = useState<string>('');
+  const [counterValue, setCounterValue] = useState<string>('Hello');
 
   return (
     <ThemeProvider themeOptions={{ accentColor: 'blue', radius: 'medium', scaling: 1 }}>
@@ -251,6 +253,57 @@ export default function TextFields() {
                       <LucideSearch size={16} />
                     </TextField.Slot>
                   </TextField.Root>
+                </Flex>
+
+                {/* Modern Apple-inspired variants (new, additive API) */}
+                <Flex direction="column" gap={16}>
+                  <Heading>Modern Variants</Heading>
+                  <Text color="gray" size={2}>
+                    Filled, floating label, search capsule, large underline and status/counter.
+                  </Text>
+
+                  <TextField.Root
+                    variant="filled"
+                    label="Display name"
+                    placeholder="Junior"
+                    message="This is how people see you."
+                  />
+
+                  <TextField.Root
+                    variant="floating"
+                    label="Email"
+                    defaultValue="junior@example.com"
+                    status="success"
+                  />
+
+                  <TextField.Root variant="search" placeholder="Search components" />
+
+                  <TextField.Root
+                    variant="underline"
+                    label="What should we call you?"
+                    largeText
+                    placeholder="Your name"
+                    value={heroName}
+                    onChangeText={setHeroName}
+                    message="One question, one field."
+                  />
+
+                  <TextField.Root
+                    variant="outline"
+                    label="Username"
+                    defaultValue="junior@"
+                    error="Use letters, numbers and underscores only."
+                  />
+
+                  <TextField.Root
+                    variant="filled"
+                    label="Bio"
+                    value={counterValue}
+                    onChangeText={setCounterValue}
+                    maxLength={40}
+                    counter
+                    message="A short line about you."
+                  />
                 </Flex>
               </Flex>
             </View>

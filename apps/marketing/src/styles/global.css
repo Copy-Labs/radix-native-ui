@@ -1,200 +1,34 @@
 /*
-  Marketing site shell styles.
+  radix-native-ui — landing page.
 
-  Every color, radius, spacing and type value below is copied verbatim from the
-  library's own theme modules (src/theme/{colors,radii,spacing,typography}.ts)
-  for the default configuration: accentColor 'indigo', grayColor 'mauve',
-  radius 'medium', scaling 1. That keeps the page chrome and the rendered
-  components visually continuous — the component demos themselves are real
-  react-native-web output and bring their own styles.
+  One quiet canvas, one typeface, one accent. The accent is the library's own
+  default (`indigo`), so the page and the components share a colour language.
+  Everything inside `.device-screen` is styled by react-native-web, not here.
 */
 
 :root {
-  /* accent: indigo (light) */
-  --accent-1: #fdfdfe;
-  --accent-2: #f7f9ff;
-  --accent-3: #edf2fe;
-  --accent-4: #e1e9ff;
-  --accent-5: #d2deff;
-  --accent-6: #c1d0ff;
-  --accent-7: #abbdf9;
-  --accent-8: #8da4ef;
-  --accent-9: #3e63dd;
-  --accent-10: #3358d4;
-  --accent-11: #3a5bc7;
-  --accent-12: #1f2d5c;
+  --paper: #f5f5f5;
+  --surface: #ffffff;
+  --ink: #16181d;
+  --muted: #6b7079;
+  --line: #dedfda;
+  --signal: #3f4ed8;
 
-  /* gray: mauve (light) */
-  --gray-1: #fdfcfd;
-  --gray-2: #faf9fb;
-  --gray-3: #f2eff3;
-  --gray-4: #eae7ec;
-  --gray-5: #e3dfe6;
-  --gray-6: #dbd8e0;
-  --gray-7: #d0cdd7;
-  --gray-8: #bcbac7;
-  --gray-9: #8e8c99;
-  --gray-10: #84828e;
-  --gray-11: #65636d;
-  --gray-12: #211f26;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-hover: ease;
+  --enter-y: 12px;
 
-  /* semantic page tokens (light) */
-  /*
-    Three layers, not two. The canvas is a gray step from the ramp, cards sit on it
-    in near-white, and a band is between the two — so a panel reads as an object
-    instead of a white rectangle with a hairline drawn around it.
-  */
-  --page: var(--gray-3);
-  --panel: var(--gray-1);
-  --band: var(--gray-2);
-  --panel-raised: var(--gray-2);
-  --text: var(--gray-12);
-  --text-muted: var(--gray-11);
-  --border: var(--gray-6);
-  --border-soft: var(--gray-4);
-  --code-bg: #1a1b26;
-  --code-fg: #c0caf5;
-  --shadow: 0 1px 2px rgba(33, 31, 38, 0.06), 0 8px 24px rgba(33, 31, 38, 0.08);
-  --shadow-lg: 0 2px 4px rgba(33, 31, 38, 0.06), 0 24px 60px rgba(31, 45, 92, 0.16);
-
-  /* radius scale (medium factor = 1) */
-  --r-1: 3px;
-  --r-2: 5px;
-  --r-3: 6px;
-  --r-4: 8px;
-  --r-5: 10px;
-  --r-6: 12px;
-  --r-7: 14px;
-  --r-8: 16px;
-  --r-full: 9999px;
-
-  /* space scale */
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-5: 24px;
-  --s-6: 32px;
-  --s-7: 40px;
-  --s-8: 48px;
-  --s-9: 64px;
-
-  /* typography scale (size: line-height pairs) */
-  --t-1: 12px;
-  --t-1-lh: 16px;
-  --t-2: 14px;
-  --t-2-lh: 20px;
-  --t-3: 16px;
-  --t-3-lh: 24px;
-  --t-4: 18px;
-  --t-4-lh: 26px;
-  --t-5: 20px;
-  --t-5-lh: 28px;
-  --t-6: 24px;
-  --t-6-lh: 30px;
-  --t-7: 28px;
-  --t-7-lh: 36px;
-  --t-8: 35px;
-  --t-8-lh: 40px;
-  --t-9: 60px;
-  --t-9-lh: 60px;
-
-  /*
-    Two voices. Display and headings are set in Space Grotesk — a geometric
-    grotesque with enough character to carry a headline and quiet enough to set a
-    paragraph, which is what makes a launch page feel typeset rather than
-    defaulted. Prose is Manrope, the calmer half of the same geometric family, so
-    the two voices read as one system. Mono stays where it is load-bearing: code,
-    the install command, the scale tables, the component captions.
-
-    The components speak none of these. On device they ask React Native for
-    `fontFamily: 'System'`, and a screenshot that disagreed with the app would be a
-    worse claim than a plain one, so `--font` remains the native stack and is
-    re-applied inside demo boxes below.
-  */
-  --font:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji',
-    'Segoe UI Emoji';
-  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --font-display: 'Space Grotesk', var(--font);
-  --font-text: 'Manrope', var(--font);
-
-  /*
-    The twelve steps of the current accent, as hard stops. This is the page's
-    identity: not a brand color but the ramp itself, which is what the library
-    actually sells. Everything that wants a spectrum reads it from here, so it
-    follows `:root[data-theme]` and the accent tokens with no second source.
-  */
-  --ramp: linear-gradient(
-    90deg,
-    var(--accent-1) 0 8.3333%,
-    var(--accent-2) 8.3333% 16.6667%,
-    var(--accent-3) 16.6667% 25%,
-    var(--accent-4) 25% 33.3333%,
-    var(--accent-5) 33.3333% 41.6667%,
-    var(--accent-6) 41.6667% 50%,
-    var(--accent-7) 50% 58.3333%,
-    var(--accent-8) 58.3333% 66.6667%,
-    var(--accent-9) 66.6667% 75%,
-    var(--accent-10) 75% 83.3333%,
-    var(--accent-11) 83.3333% 91.6667%,
-    var(--accent-12) 91.6667% 100%
-  );
-
-  /*
-    Steps 1–3 of every ramp are near-white, and near-black in the dark table, so a
-    bare gradient bar loses its first quarter against the page and reads as a
-    broken element rather than a scale. Hairline divisions on the same 1/12 pitch
-    keep all twelve steps countable in either scheme.
-  */
-  --ramp-cells: repeating-linear-gradient(
-    90deg,
-    var(--border-soft) 0 1px,
-    transparent 1px 8.333333%
-  );
-
-  --wrap: 1180px;
   color-scheme: light;
 }
 
-/* Dark values: the library's dark ramps for the same default theme. */
 :root[data-theme='dark'] {
-  --accent-1: #11131f;
-  --accent-2: #141726;
-  --accent-3: #182449;
-  --accent-4: #1d2e62;
-  --accent-5: #253974;
-  --accent-6: #304384;
-  --accent-7: #3a4f97;
-  --accent-8: #435db1;
-  --accent-9: #3e63dd;
-  --accent-10: #5472e4;
-  --accent-11: #9eb1ff;
-  --accent-12: #d6e1ff;
+  --paper: #121212;
+  --surface: #171717;
+  --ink: #ffffff;
+  --muted: #a1a1a1;
+  --line: #2a2a2a;
+  --signal: #9e9eff;
 
-  --gray-1: #121113;
-  --gray-2: #1a191b;
-  --gray-3: #232225;
-  --gray-4: #2b292d;
-  --gray-5: #323035;
-  --gray-6: #3c393f;
-  --gray-7: #49474e;
-  --gray-8: #625f69;
-  --gray-9: #6f6d78;
-  --gray-10: #7c7a85;
-  --gray-11: #b5b2bc;
-  --gray-12: #eeeef0;
-
-  --page: #16151a;
-  --panel: var(--gray-2);
-  --band: var(--gray-1);
-  --panel-raised: var(--gray-3);
-  --text: var(--gray-12);
-  --text-muted: var(--gray-11);
-  --border: var(--gray-6);
-  --border-soft: var(--gray-4);
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.45), 0 24px 60px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
@@ -205,32 +39,17 @@
 }
 
 html {
-  scroll-behavior: smooth;
-  /* Sticky section headers need clearance below the fixed nav. */
-  scroll-padding-top: 84px;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background: var(--page);
-  color: var(--text);
-  font-family: var(--font-text);
-  font-size: var(--t-3);
-  line-height: var(--t-3-lh);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/*
-  The one place the page's own faces have to stand down: inside a demo box the text
-  is the library's, and the library asks for 'System' — which is not a valid CSS
-  family name, so react-native-web emits nothing and the browser inherits whatever
-  the body is set in. Left alone, the phone screens would render in Space Grotesk
-  while the app renders in SF Pro, and the screenshot would be a fiction.
-*/
-.device-screen,
-.panel-body {
-  font-family: var(--font);
 }
 
 a {
@@ -238,791 +57,746 @@ a {
   text-decoration: none;
 }
 
-code,
-pre {
-  font-family: var(--mono);
-}
-
 .wrap {
-  width: 100%;
-  max-width: var(--wrap);
+  width: min(100% - 48px, 1120px);
   margin-inline: auto;
-  padding-inline: var(--s-5);
 }
 
-/*
-  Heading scale. There is deliberately no accent treatment here: the previous
-  draft put a gradient on the second half of every headline, which is both the
-  commonest tell of a generated page and a legibility problem — the tail of the
-  ramp is close to the page color. Emphasis on this page comes from the ramp
-  graphic and from size, never from recoloring a word.
-*/
-.h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3.4vw, 38px);
-  line-height: 1.18;
-  letter-spacing: -0.025em;
-  font-weight: 700;
-  text-wrap: balance;
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 3px;
 }
 
-.h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.5vw, 28px);
-  line-height: 1.28;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-  text-wrap: balance;
-}
-
-.h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--t-4);
-  line-height: 1.4;
-  letter-spacing: -0.012em;
-  font-weight: 700;
-}
-
-/* Sub-heading for the groups inside the scale panel. It used to be an h3 with an
-   inline font-size fighting the class. */
-.h4 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: var(--t-2);
-  line-height: var(--t-2-lh);
-  font-weight: 600;
-}
-
-.lead {
-  margin: 0;
-  font-size: var(--t-4);
-  line-height: var(--t-4-lh);
-  color: var(--text-muted);
-  max-width: 60ch;
-}
-
-.muted {
-  color: var(--text-muted);
-}
-
-.faint {
-  color: var(--text-muted);
-  font-size: var(--t-2);
-  line-height: var(--t-2-lh);
-}
-
-/* An inline link inside a paragraph. The page's links are otherwise buttons or
-   nav items; prose needs a rule that survives `color: inherit` without turning
-   the sentence into a button. */
-.text-link {
-  color: var(--text);
-  border-bottom: 1px solid var(--border);
-}
-
-.text-link:hover {
-  border-bottom-color: var(--accent-9);
-  color: var(--accent-11);
-}
-
-/* ---------------------------------------------------------------- nav ---- */
+/* ------------------------------------------------------------------- nav */
 
 .nav {
   position: sticky;
   top: 0;
-  z-index: 50;
-  backdrop-filter: saturate(180%) blur(12px);
-  background: color-mix(in oklab, var(--page) 78%, transparent);
-  border-bottom: 1px solid var(--border-soft);
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
 }
 
 .nav-inner {
+  min-height: 68px;
   display: flex;
   align-items: center;
-  gap: var(--s-5);
-  height: 64px;
+  justify-content: space-between;
+  gap: 24px;
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: var(--t-3);
-  letter-spacing: -0.03em;
-}
-
-/* Wordmark and its companion pill are one object, but two links — an <a> inside
-   an <a> is not a thing. */
-.brand-group {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-}
-
-/* The small tinted pill beside the wordmark. Accent-3/accent-11 rather than a
-   literal color, so it is the same object in either scheme and it re-tints with
-   the theme the way everything else on the page does. */
-.brand-tag {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding-inline: var(--s-2);
-  border-radius: var(--r-full);
-  background: var(--accent-3);
-  color: var(--accent-11);
-  font-size: var(--t-1);
-  font-weight: 500;
-  letter-spacing: 0;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-/* The mark is the ramp, at nav scale — twelve steps of the active accent. */
 .brand-mark {
-  width: 40px;
-  height: 9px;
-  border-radius: var(--r-1);
-  background: var(--ramp);
-  box-shadow: inset 0 0 0 1px var(--border-soft);
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  background: var(--signal);
+  position: relative;
   flex: none;
+}
+
+.brand-mark::after {
+  content: '';
+  position: absolute;
+  inset: 4px 4px auto auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--surface);
 }
 
 .nav-links {
   display: flex;
-  gap: var(--s-4);
-  margin-inline-start: auto;
-  font-size: var(--t-2);
-  color: var(--text-muted);
+  align-items: center;
+  gap: 24px;
+  font-size: 14px;
 }
 
-.nav-links a:hover {
-  color: var(--text);
+.nav-links > a,
+.nav-cta {
+  transition: color 150ms var(--ease-hover);
 }
 
 .nav-cta {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
+  color: var(--signal);
+  font-weight: 600;
 }
 
-/* The repo mark, always the glyph — the words never fit next to the pill. */
-.nav-cta .icon {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-  flex: none;
-}
-
-.nav-cta .ghost {
-  padding-inline: var(--s-2);
-}
-
-@media (max-width: 900px) {
-  .nav-links {
-    display: none;
-  }
-}
-
-/* Ghost button used for non-demo page chrome (theme toggle, links). */
-.ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 32px;
-  padding-inline: var(--s-3);
-  border: 1px solid transparent;
-  border-radius: var(--r-full);
+.scheme {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
   background: transparent;
-  color: var(--text-muted);
-  font: inherit;
-  font-size: var(--t-2);
   cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition:
+    border-color 150ms var(--ease-hover),
+    transform 150ms var(--ease-out);
 }
 
-/* Mixed with the page: a bordered secondary button competes with the one pill that
-   is supposed to be the only saturated object, so the affordance is the hover fill
-   and the cursor. Tinted from `--text` rather than a surface token so it reads on
-   the canvas, on a panel and in the closing band alike. */
-.ghost:hover {
-  background: color-mix(in oklab, var(--text) 7%, transparent);
-  color: var(--text);
+.scheme span {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: inset -4px 0 0 0 var(--paper);
 }
 
-/* Ghost at the size of `.primary`, for action rows that mix the two. */
-.ghost.lg {
-  height: 38px;
-  padding-inline: var(--s-4);
-  font-size: var(--t-2);
-}
-
-/* The nav's copy of the primary pill: same object, one step shorter. */
-.primary.sm {
-  height: 32px;
-  padding-inline: var(--s-4);
-}
-
-/*
-  The page's own primary action, built from the same pair the library emits for a
-  solid `Button` (accent-9 with white) — measured off the rendered demos, so the
-  chrome and the components agree. Fully round: on this page the pill is the one
-  saturated object, so it should read as an object and not as another button.
-*/
-.primary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  height: 38px;
-  padding-inline: var(--s-4);
-  border: 1px solid var(--accent-10);
-  border-radius: var(--r-full);
-  background: var(--accent-9);
-  color: #fff;
-  font-size: var(--t-2);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.primary:hover {
-  background: var(--accent-10);
-}
-
-/* --------------------------------------------------------------- hero ---- */
+/* ------------------------------------------------------------------ hero */
 
 .hero {
-  position: relative;
-  overflow: hidden;
-  padding-block: clamp(56px, 9vw, 104px) var(--s-9);
-  background: var(--page);
+  padding: 56px 0;
 }
 
-/*
-  The hero's floor is the ramp. One graphic, made of the twelve steps the library
-  is built on, standing in for the blurred color washes every launch page reaches
-  for — and it re-colors with the scheme because it reads the same tokens.
-*/
-.hero::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 12px;
-  background: var(--ramp-cells), var(--ramp);
-  border-top: 1px solid var(--border-soft);
-}
-
-.hero-grid {
+.hero .wrap {
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-  gap: var(--s-8);
-  align-items: center;
-}
-
-@media (max-width: 1000px) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 44px;
 }
 
 .hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
+  width: 100%;
+  max-width: 860px;
 }
 
-/* The column's rhythm comes from the gap alone, so the paragraphs' default
-   margins are off: a `p` inside a flex row adds its margin-box on top of the
-   gap, which is why the peer line floated further from the command than the
-   headline did. */
-.hero-copy > * {
+.display {
   margin: 0;
+  font-size: clamp(3.25rem, 7vw, 6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.055em;
 }
 
-/*
-  Package facts as a manifest excerpt rather than a row of badges: ruled columns
-  of term/value that read in one glance. The minimum is under a fifth of the hero
-  column so all five fit on one row instead of parking "license" on its own.
-*/
-.spec {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
-  gap: var(--s-4);
-  margin: 0;
-  padding-block: var(--s-3);
-  border-block-start: 1px solid var(--border-soft);
-  border-block-end: 1px solid var(--border-soft);
+.muted-line {
+  color: var(--muted);
 }
 
-.spec > div {
+.lead {
+  margin: 20px 0 0;
+  max-width: 60ch;
+  font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.actions {
+  margin-top: 28px;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.spec dt {
-  font-size: var(--t-1);
-  line-height: var(--t-1-lh);
-  color: var(--text-muted);
-}
-
-.spec dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: var(--t-3);
-  letter-spacing: -0.03em;
-}
-
-.hero-actions {
-  display: flex;
+  align-items: center;
+  gap: 28px;
   flex-wrap: wrap;
-  gap: var(--s-3);
-  align-items: center;
 }
 
-/* Install command */
-.cmd {
-  display: flex;
+.button,
+.nav-cta {
+  font-weight: 600;
+}
+
+.button {
+  display: inline-flex;
   align-items: center;
-  gap: var(--s-3);
-  padding: var(--s-2) var(--s-3);
-  border-radius: var(--r-5);
-  background: var(--code-bg);
-  color: var(--code-fg);
-  font-family: var(--mono);
-  font-size: var(--t-2);
-  width: fit-content;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 150ms var(--ease-hover);
+}
+
+.link {
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+  transition:
+    color 150ms var(--ease-hover),
+    border-color 150ms var(--ease-hover);
+}
+
+.install {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
   max-width: 100%;
+  padding: 10px 12px 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 }
 
-.cmd .prompt {
-  color: #7aa2f7;
+.install code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+.prompt {
+  color: var(--signal);
   user-select: none;
 }
 
-.cmd button {
-  margin-left: auto;
+.install button {
+  margin-left: 8px;
   border: 0;
   background: transparent;
-  color: #9aa5ce;
-  cursor: pointer;
+  color: var(--muted);
   font: inherit;
-  padding: 2px 4px;
-  border-radius: var(--r-2);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 5px;
+  transition: color 150ms var(--ease-hover);
 }
 
-.cmd button:hover {
-  color: #fff;
-  background: rgba(255, 255, 255, 0.08);
+/* ---------------------------------------------------------------- device */
+
+.device-wrap {
+  position: relative;
+  width: 100%;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 44px;
 }
 
-/* The install command is the one string on the page that must not break: at 390px
-   the mono text plus the copy button is wider than the viewport, so the type step
-   comes down instead of the line wrapping mid-package-name. */
-@media (max-width: 480px) {
-  .cmd {
-    font-size: var(--t-1);
-  }
+/* A soft wash behind the screen, so the proof has a little depth without
+   turning the page into an illustration. */
+.device-wrap::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10% 10%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 60% 70% at 50% 45%,
+    rgba(103, 108, 180, 0.13),
+    rgba(180, 150, 190, 0.06) 45%,
+    transparent 72%
+  );
 }
-
-/* ------------------------------------------------------ device frames ---- */
 
 .device {
-  position: relative;
-  width: min(340px, 86vw);
-  margin-inline: auto;
+  width: min(100%, 412px);
+  padding: 9px;
+  border: 1px solid var(--line);
   border-radius: 44px;
-  padding: 10px;
-  background: linear-gradient(160deg, var(--gray-7), var(--gray-9) 45%, var(--gray-11));
-  box-shadow: var(--shadow-lg);
+  background: var(--surface);
+  box-shadow: 0 24px 64px -28px rgba(20, 22, 28, 0.24);
 }
 
 .device-screen {
-  position: relative;
-  border-radius: 34px;
+  border-radius: 36px;
   overflow: hidden;
-  background: var(--panel);
-  /* Real components at real sizes: one CSS px = one native px. */
-  min-height: 620px;
-  display: flex;
-  flex-direction: column;
+  background: var(--surface);
 }
 
-.device-notch {
+.device-note {
+  margin: 0;
+  max-width: 52ch;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------- app window */
+
+.hero-visual {
+  position: relative;
+  width: 100%;
+}
+
+.tiles-layer {
   position: absolute;
-  top: 8px;
-  left: 50%;
-  translate: -50% 0;
-  width: 108px;
-  height: 26px;
-  border-radius: var(--r-full);
-  background: #101014;
+  inset: 0 -64px -28px;
   z-index: 3;
+  pointer-events: none;
 }
 
-.device::after {
-  /* home indicator */
+.float-tile {
+  position: absolute !important;
+  display: block !important;
+  width: 168px !important;
+  max-width: 168px !important;
+  filter: drop-shadow(0 12px 24px rgba(20, 22, 28, 0.12));
+}
+
+.tile-a { top: 18px; left: -58px; }
+.tile-b { top: -6px; right: -42px; }
+.tile-c { top: 38%; left: -78px; }
+.tile-d { bottom: 84px; right: -70px; }
+.tile-e { bottom: -8px; left: 26%; }
+
+.stage {
+  position: relative;
+  width: 100%;
+  padding: 44px 0 0;
+  overflow: hidden;
+}
+
+.stage::before {
   content: '';
   position: absolute;
-  bottom: 16px;
-  left: 50%;
-  translate: -50% 0;
-  width: 120px;
-  height: 4px;
-  border-radius: var(--r-full);
-  background: rgba(0, 0, 0, 0.35);
-  z-index: 3;
+  inset: 0 -6% 8%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 62% 72% at 50% 44%,
+    rgba(103, 108, 180, 0.13),
+    rgba(180, 150, 190, 0.06) 45%,
+    transparent 72%
+  );
 }
 
-/* ------------------------------------------------------------- showcase -- */
-
-/*
-  The three phones the docs are not. Auto-fit keeps them on one row at full width
-  and drops them to a single column before they get cramped; the generous gap is
-  deliberate — the frames are the argument, so they should not touch.
-*/
-.showcase {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--s-8);
-  align-items: start;
+.app-window {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 32px 80px -40px rgba(20, 22, 28, 0.3);
 }
 
-.frame {
-  margin: 0;
+.window-bar,
+.demo-bar {
   display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-}
-
-/* The caption belongs to the screen above it, so it is the same width as the
-   shell and centred under it rather than running to the column edge. */
-.frame figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-1);
-  width: min(340px, 86vw);
-  margin-inline: auto;
-}
-
-/* The component list under each screen is a caption, not a claim: plain mono in
-   gray, no chip, no border. It is there to send readers to the docs, not to be a
-   second inventory. */
-.frame figcaption code {
-  font-family: var(--mono);
-  font-size: var(--t-1);
-  line-height: var(--t-1-lh);
-  color: var(--text-muted);
-}
-
-/* ------------------------------------------------------------- sections -- */
-
-section {
-  padding-block: clamp(56px, 8vw, 96px);
-}
-
-/* The closing note under a section's content, used by every section except the
-   hero (where it is part of the copy column). */
-.wrap > .faint {
-  margin-top: var(--s-5);
-}
-
-.section-head {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  margin-bottom: var(--s-7);
-  max-width: 72ch;
-}
-
-.band {
-  background: var(--band);
-  border-block: 1px solid var(--border-soft);
-}
-
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--s-6);
-}
-
-/*
-  Ruled entries rather than cards. Six claims of equal weight in identical rounded
-  boxes with an icon chip each is the shape every generated feature grid takes; a
-  hairline above each one says the same thing with the spacing scale. The rule is
-  deliberately not accent-colored — the pill is the only saturated object on a
-  screen of this page.
-*/
-.feature {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--border);
-}
-
-.feature p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--t-2);
-  line-height: var(--t-2-lh);
-}
-
-/* ------------------------------------------------------------- gallery -- */
-
-.panel {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  padding: var(--s-5);
-  border-radius: var(--r-7);
-  border: 1px solid var(--border-soft);
-  background: var(--panel);
-}
-
-.panel-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s-3);
-}
-
-.panel-title code {
-  font-size: var(--t-1);
-  color: var(--text-muted);
-}
-
-.panel-body {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
   align-items: center;
+  gap: 12px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 12px;
+  color: var(--muted);
 }
 
-.panel-body.column {
-  flex-direction: column;
-  align-items: stretch;
+.window-bar code,
+.demo-bar code {
+  margin-left: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--muted);
 }
 
-.panel-note {
-  margin: 0;
-  font-size: var(--t-1);
-  line-height: var(--t-1-lh);
-  color: var(--text-muted);
+.window-dots {
+  display: inline-flex;
+  gap: 5px;
 }
 
-/*
-  One heading plus the thing it labels, so the panel's gap only falls between
-  groups. Used by the scale panel, whose tables stacked in a single column left
-  the theme controls beside them stranded in a long strip of empty page.
-*/
-.scale-group {
+.window-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line);
+}
+
+.window-dots i:first-child {
+  background: var(--signal);
+}
+
+.window-body {
+  background: var(--surface);
+}
+
+/* ----------------------------------------------------------- compatibility */
+
+.compat {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.compat-inner {
+  min-height: 72px;
   display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  font-size: 13px;
+  color: var(--muted);
 }
 
-/* The two short tables share a row; typography needs all three columns. */
-.scale-pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--s-5);
-  align-items: start;
+.compat-version {
+  margin-left: auto;
 }
 
-/* ------------------------------------------------------------ theming --- */
+/* ----------------------------------------------------------- scroll story */
 
-.theming {
+.story {
+  padding: 40px 0 24px;
+}
+
+.story-row {
   display: grid;
   grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
-  gap: var(--s-6);
-  align-items: start;
-}
-
-@media (max-width: 1000px) {
-  .theming {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/*
-  The scale panel runs a few hundred pixels taller than the theme lab, and the
-  two are meant to be read against each other: the ramp strip redraws when the
-  controls move. Pinning the lab keeps a hand on the wheel for the whole read and
-  leaves no dead stretch of column beside it. Only while they are side by side.
-*/
-@media (min-width: 1001px) {
-  #theming .theming > .panel:first-child {
-    position: sticky;
-    top: 80px;
-  }
-}
-
-/* The install section's code/rendered-output pair: two equal columns rather than
-   the theme lab's narrow/wide split, and vertically centred against the code so
-   the shorter half reads as centred rather than stranded. Its own media block
-   because the modifier outranks the collapse above on specificity. */
-.theming.equal {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
+  gap: clamp(40px, 7vw, 96px);
+  padding: 72px 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 68px;
 }
 
-@media (max-width: 1000px) {
-  .theming.equal {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.story-row.reverse {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 360px);
 }
 
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-2);
+.story-row.reverse .story-copy {
+  order: 2;
 }
 
-.swatch {
-  width: 28px;
-  height: 28px;
-  border-radius: var(--r-3);
-  border: 1px solid var(--border-soft);
+.story-row.reverse .story-visual {
+  order: 1;
 }
 
-.ramp {
-  display: flex;
-  gap: 2px;
-  margin-block: var(--s-2);
+.step-label {
+  margin: 0 0 18px;
+  font-size: 14px;
+  color: var(--signal);
 }
 
-.ramp span {
-  height: 22px;
-  flex: 1;
-}
-
-.scale-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--t-2);
-}
-
-.scale-table th,
-.scale-table td {
-  text-align: left;
-  padding: var(--s-2) var(--s-3);
-  border-bottom: 1px solid var(--border-soft);
-  white-space: nowrap;
-}
-
-.scale-table th {
-  color: var(--text-muted);
-  font-weight: 600;
-  font-size: var(--t-1);
-  letter-spacing: 0.01em;
-}
-
-/* ---------------------------------------------------------- code block -- */
-
-.code {
+.story-title {
   margin: 0;
-  border-radius: var(--r-6);
-  background: var(--code-bg);
-  color: var(--code-fg);
-  padding: var(--s-4) var(--s-5);
-  overflow-x: auto;
-  font-size: var(--t-2);
-  line-height: 1.65;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: clamp(1.75rem, 2.8vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
 }
 
-.code .k {
-  color: #bb9af7;
-}
-.code .s {
-  color: #9ece6a;
-}
-.code .c {
-  color: #565f89;
-  font-style: italic;
-}
-.code .t {
-  color: #7aa2f7;
-}
-.code .p {
-  color: #e0af68;
+.story-body {
+  margin: 20px 0 0;
+  max-width: 46ch;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--muted);
 }
 
-/* -------------------------------------------------------------- footer -- */
+.story-visual {
+  min-width: 0;
+  padding: 20px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse 70% 70% at 50% 40%, rgba(103, 108, 180, 0.09), transparent 74%),
+    var(--paper);
+}
+
+.story-visual.centered {
+  display: flex;
+  justify-content: center;
+}
+
+.demo-frame {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 24px 56px -36px rgba(20, 22, 28, 0.28);
+}
+
+.demo-body {
+  padding: 18px;
+  background: var(--surface);
+}
+
+.demo-frame.phone-frame {
+  width: min(100%, 420px);
+}
+
+.phone-frame .demo-body {
+  display: flex;
+  justify-content: center;
+}
+
+.story-visual .device {
+  width: min(100%, 340px);
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------- the details */
+
+.details {
+  padding: 104px 0;
+}
+
+.details-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 48px;
+  margin-bottom: 56px;
+}
+
+.details-title {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.details-intro {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.details-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
+.detail {
+  min-height: 212px;
+  padding: 24px;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 44px;
+}
+
+.detail-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  color: var(--signal);
+}
+
+.detail-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.detail h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.detail p {
+  margin: 8px 0 0;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------- privacy / control */
+
+.control {
+  padding: 0 0 104px;
+}
+
+.control-card {
+  padding: clamp(32px, 5vw, 64px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 64px -44px rgba(20, 22, 28, 0.22);
+}
+
+.control-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 48px;
+  margin-bottom: 56px;
+}
+
+.control-title {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.25rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+.control-intro {
+  max-width: 40ch;
+}
+
+.control-intro p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+
+.control-icon {
+  display: inline-flex;
+  margin-bottom: 12px;
+  color: var(--signal);
+}
+
+.control-grid h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.control-grid p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* ----------------------------------------------------------------- closing */
+
+.closing {
+  border-top: 1px solid var(--line);
+  padding: 104px 0;
+}
+
+.closing-inner {
+  max-width: 760px;
+}
+
+.closing-title {
+  margin: 0;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.closing-copy {
+  margin: 20px 0 0;
+  max-width: 52ch;
+  color: var(--muted);
+}
+
+.closing .install {
+  margin-top: 32px;
+}
+
+.closing .actions {
+  gap: 24px;
+}
+
+/* ----------------------------------------------------------------- footer */
 
 .footer {
-  padding-block: var(--s-8);
-  border-top: 1px solid var(--border-soft);
-  background: var(--panel);
+  position: relative;
+  overflow: hidden;
+  padding: 56px 0 0;
+  isolation: isolate;
+}
+
+.footer-glow {
+  position: absolute;
+  left: 50%;
+  bottom: -220px;
+  width: min(1100px, 120vw);
+  height: 520px;
+  transform: translateX(-50%);
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(103, 108, 180, 0.28), rgba(180, 150, 190, 0.1) 45%, transparent 70%);
+  filter: blur(30px);
+}
+
+.footer-wordmark {
+  position: relative;
+  z-index: 1;
+  margin: 36px auto -0.28em;
+  width: max-content;
+  max-width: none;
+  font-size: clamp(5rem, 15.5vw, 15rem);
+  font-weight: 600;
+  line-height: 0.82;
+  letter-spacing: -0.075em;
+  white-space: nowrap;
+  color: var(--line);
+  opacity: 0.75;
+  user-select: none;
+}
+
+/* A faint paper grain and a soft dawn wash — texture without an image request. */
+.footer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 120% at 50% 120%, rgba(103, 108, 180, 0.16), transparent 72%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.32;
 }
 
 .footer-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-5);
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
 }
 
-.footer-links {
+.footer-inner p {
+  margin: 0;
+}
+
+.footer-inner nav {
   display: flex;
-  gap: var(--s-4);
-  font-size: var(--t-2);
-  color: var(--text-muted);
+  gap: 24px;
+  flex-wrap: wrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+.footer-inner a {
+  transition: color 150ms var(--ease-hover);
 }
 
-/* ============================================================ texture ===== */
+/* ------------------------------------------------------------------ motion */
 
-/*
-  The only surface treatment left on the page: a dot field, masked out before it
-  can read as a pattern. The three blurred accent glows that used to live here are
-  gone — the ramp in the hero's floor is the one graphic, and unlike a glow it is
-  made of the thing the page is selling.
-*/
-.grain {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(var(--gray-7) 1px, transparent 1px);
-  background-size: 22px 22px;
-  opacity: 0.25;
-  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
-  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 20%, transparent 75%);
-}
-
-:root[data-theme='dark'] .grain {
-  background-image: radial-gradient(var(--gray-6) 1px, transparent 1px);
-  opacity: 0.18;
-}
-
-/* ------------------------------------------------- one load sequence ------ */
-
-/*
-  Motion is spent once, on the hero: the copy rises in stages and the ramp draws
-  itself across the floor. Everything below the fold is static — fade-and-slide
-  entrances on every section are the surest way to make a page read as generated,
-  and they fight a page whose argument is "these are working components, look at
-  them".
-
-  The hidden start state lives inside `prefers-reduced-motion: no-preference`, so
-  someone who asked for no motion is never handed an element parked at opacity 0.
-  Nothing here waits on JavaScript, so a crawler or a script-blocked visitor gets
-  the finished page.
-*/
-@keyframes rise {
+/* One orchestrated page-load entrance. Nothing else moves on its own. */
+@keyframes enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translateY(var(--enter-y));
   }
   to {
     opacity: 1;
@@ -1030,282 +804,145 @@ section {
   }
 }
 
-@keyframes draw {
-  from {
-    transform: scaleX(0);
+.hero-copy > *,
+.device-wrap {
+  animation: enter 620ms var(--ease-out) both;
+}
+
+.hero-copy > :nth-child(1) {
+  animation-delay: 0ms;
+}
+.hero-copy > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.hero-copy > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.hero-copy > :nth-child(4) {
+  animation-delay: 210ms;
+}
+.device-wrap {
+  animation-delay: 280ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --enter-y: 0px;
   }
-  to {
-    transform: scaleX(1);
+
+  .hero-copy > *,
+  .device-wrap {
+    animation-duration: 200ms;
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hero-copy > * {
-    animation: rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+@media (hover: hover) and (pointer: fine) {
+  .button:hover {
+    transform: translateY(-1px);
+    background: var(--signal);
   }
-  .hero-copy > :nth-child(2) {
-    animation-delay: 60ms;
+
+  .nav-links > a:hover,
+  .link:hover,
+  .footer-inner a:hover {
+    color: var(--signal);
   }
-  .hero-copy > :nth-child(3) {
-    animation-delay: 120ms;
+
+  .link:hover {
+    border-color: var(--signal);
   }
-  .hero-copy > :nth-child(4) {
-    animation-delay: 180ms;
+
+  .scheme:hover {
+    border-color: var(--ink);
+    transform: rotate(24deg);
   }
-  .hero-copy > :nth-child(5) {
-    animation-delay: 240ms;
+
+  .install button:hover {
+    color: var(--ink);
   }
-  .hero-copy > :nth-child(6) {
-    animation-delay: 300ms;
+}
+
+/* --------------------------------------------------------------- responsive */
+
+@media (max-width: 640px) {
+  .wrap {
+    width: min(100% - 32px, 1120px);
   }
+
+  .nav-links {
+    gap: 14px;
+  }
+
+  .nav-secondary {
+    display: none;
+  }
+
+  .tiles-layer {
+    display: none;
+  }
+
+  .display {
+    letter-spacing: -0.045em;
+  }
+
+  .install {
+    width: 100%;
+  }
+
+  .install code {
+    flex: 1;
+  }
+
   .device {
-    animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 160ms both;
+    border-radius: 36px;
   }
-  .hero::after {
-    transform-origin: 0 50%;
-    animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 320ms both;
+
+  .device-screen {
+    border-radius: 28px;
   }
-}
 
-/* --------------------------------------------------------------- headings -- */
+  .compat-version {
+    margin-left: 0;
+  }
 
-/*
-  Section heads are left-aligned throughout, including the ones that used to be
-  centered: the page reads as documentation rather than as a landing-page template,
-  and the nav already tells you which section you are in.
-*/
-.section-head .h2 {
-  max-width: 34ch;
-}
+  .story-row,
+  .story-row.reverse {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 48px 0;
+  }
 
-/* ------------------------------------------------------------- comparison -- */
+  .story-row.reverse .story-copy,
+  .story-row.reverse .story-visual {
+    order: initial;
+  }
 
-.compare {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: var(--s-5);
-  /* start, not stretch: the two columns carry different amounts of prose, and
-     stretching the shorter one parks a long strip of empty panel under it. */
-  align-items: start;
-}
+  .details {
+    padding: 72px 0;
+  }
 
-@media (max-width: 900px) {
-  .compare {
+  .details-head,
+  .control-head {
+    flex-direction: column;
+    align-items: start;
+    gap: 18px;
+    margin-bottom: 36px;
+  }
+
+  .details-grid,
+  .control-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-}
 
-.compare-col {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-4);
-  padding: var(--s-5);
-  border-radius: var(--r-7);
-  border: 1px solid var(--border-soft);
-  background: var(--page);
-}
+  .detail {
+    min-height: 0;
+  }
 
-.compare-col.after {
-  border-color: color-mix(in oklab, var(--accent-8) 55%, var(--border-soft));
-  box-shadow:
-    var(--shadow),
-    0 0 0 4px color-mix(in oklab, var(--accent-5) 45%, transparent);
-}
+  .control {
+    padding-bottom: 72px;
+  }
 
-.compare-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: var(--r-full);
-  font-size: var(--t-1);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  border: 1px solid var(--border-soft);
-  color: var(--text-muted);
-  background: var(--panel-raised);
-}
-
-.compare-tag.good {
-  color: var(--accent-11);
-  background: color-mix(in oklab, var(--accent-4) 70%, transparent);
-  border-color: color-mix(in oklab, var(--accent-7) 60%, transparent);
-}
-
-.compare-col pre {
-  margin: 0;
-  font-size: var(--t-1);
-  line-height: 1.6;
-}
-
-/* -------------------------------------------------------------- step list -- */
-
-.steps {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: var(--s-5);
-  /* the three steps carry different amounts of payload; stretching them parks
-     empty space in the shorter cards */
-  align-items: start;
-}
-
-.step {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-3);
-  padding: var(--s-5);
-  border-radius: var(--r-7);
-  border: 1px solid var(--border-soft);
-  background: var(--page);
-}
-
-/* The step number sits in the heading it belongs to, not as a display numeral. */
-.step-num {
-  color: var(--accent-11);
-  font-variant-numeric: tabular-nums;
-  margin-inline-end: var(--s-2);
-}
-
-.step p {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--t-2);
-  line-height: var(--t-2-lh);
-}
-
-/* ------------------------------------------------------------------- faq -- */
-
-.faq {
-  max-width: 880px;
-}
-
-/* --------------------------------------------------------------- cta band -- */
-
-.cta {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: var(--r-8);
-  border: 1px solid var(--border-soft);
-  padding: clamp(40px, 6vw, 72px) var(--s-5);
-  text-align: center;
-  background: var(--panel);
-}
-
-/*
-  The ramp returns as the closing edge: the page opens on it and ends on it.
-  Deliberately the only two places it appears as a full-width bar — the same
-  graphic on every section divider would turn the identity into ornament.
-*/
-.cta::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  top: 0;
-  height: 12px;
-  background: var(--ramp-cells), var(--ramp);
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.cta-inner {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s-4);
-}
-
-.cta .lead,
-.cta .cmd {
-  margin-inline: auto;
-}
-
-.cta .hero-actions {
-  justify-content: center;
-}
-
-.cta-inner > .faint {
-  margin: 0;
-}
-
-/* ------------------------------------------------------- layering floor ---- */
-
-/* Content sits above the grain and the ramp edges inside a decorated section. */
-section > .wrap {
-  position: relative;
-  z-index: 1;
-}
-
-/* ------------------------------------------------- comparison copy helpers -- */
-
-.compare-points {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-}
-
-.compare-points li {
-  position: relative;
-  padding-inline-start: var(--s-5);
-  font-size: var(--t-2);
-  line-height: var(--t-2-lh);
-  color: var(--text-muted);
-}
-
-.compare-points li::before {
-  content: '·';
-  position: absolute;
-  inset-inline-start: 0;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
-.compare-points li code {
-  background: var(--panel-raised);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--r-2);
-  padding: 1px 5px;
-  font-size: 0.88em;
-}
-
-.compare-col.after .compare-points li::before {
-  content: '✓';
-  font-size: 0.85em;
-  color: var(--accent-11);
-}
-
-/* ------------------------------------------- pinned light / dark day-night -- */
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: var(--s-5);
-  align-items: stretch;
-  margin-block-start: var(--s-6);
-}
-
-.pair .panel-body.column {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-/* Both columns get an inset backdrop. The light island paints its own surface
-   white, which would vanish against the panel and leave only the dark column
-   reading as a screen — a lopsided pair. */
-.pair .panel-body {
-  background: var(--panel-raised);
-  border: 1px solid var(--border-soft);
-  border-radius: var(--r-5);
-  padding: var(--s-4);
-}
-
-/* The steps section hosts a live island per step. */
-.step .panel-body {
-  margin-top: auto;
+  .closing {
+    padding: 72px 0;
+  }
 }

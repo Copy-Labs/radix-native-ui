@@ -37,8 +37,17 @@ import { TextArea } from 'radix-native-ui';
   <Prop name="placeholder" type="string">
     Placeholder text.
   </Prop>
-  <Prop name="variant" type="'surface' | 'soft' | 'outline'" default="'outline'">
-    Visual style variant.
+  <Prop name="variant" type="'surface' | 'soft' | 'outline' | 'filled' | 'underline' | 'floating'" default="'outline'">
+    Visual style. `underline` is a single bottom rule — useful for a large, single-input screen.
+  </Prop>
+  <Prop name="status" type="'error' | 'success'">
+    Semantic state. `error` takes precedence when set.
+  </Prop>
+  <Prop name="message" type="string">
+    Helper / supporting text below the field.
+  </Prop>
+  <Prop name="counter" type="boolean" default="false">
+    Show `length / maxLength` beside the helper text.
   </Prop>
   <Prop name="size" type="SizeInput<1 | 2 | 3>" default="2">
     Size of the input.
@@ -151,6 +160,24 @@ import { SearchIcon } from './icons';
     <SearchIcon />
   </TextArea.Slot>
 </TextArea.Root>
+```
+
+## Modern variants
+
+TextArea shares the TextField visual language, including the underline variant — useful for a
+large, single-input screen such as a notes prompt.
+
+```tsx
+<TextArea variant="filled" label="Bio" placeholder="A line about you"
+  message="Shown on your public profile." />
+
+<TextArea variant="floating" label="Feedback" placeholder="Tell us what you think…" />
+
+<TextArea variant="underline" label="Short bio" rows={2}
+  value={bio} onChangeText={setBio} maxLength={120} counter
+  message="One rule, no box." />
+
+<TextArea variant="outline" label="Description" status="success" message="Looks good." />
 ```
 
 ## Related

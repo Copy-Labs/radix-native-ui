@@ -1,0 +1,30 @@
+---
+import { CheckCircleIcon } from '@solar-icons/react/linear/check-circle';
+import { BoltIcon } from '@solar-icons/react/linear/bolt';
+import { RotateClockwiseIcon } from '@solar-icons/react/linear/rotate-clockwise';
+---
+
+<div class="web-scope fb running" id="feedback-demo">
+  <div class="fb-card">
+    <div class="fb-head">
+      <div class="fb-icon"><CheckCircleIcon size={20} /></div>
+      <div><b>Changes saved</b><span>Your theme is live on every device.</span></div>
+    </div>
+    <div>
+      <div class="fb-row"><strong><BoltIcon size={14} /> Syncing</strong><span id="fb-percent">72%</span></div>
+      <div class="fb-bar"><i></i></div>
+    </div>
+    <button class="fb-replay" type="button" id="fb-replay"><RotateClockwiseIcon size={15} /> Run again</button>
+  </div>
+</div>
+
+<script>
+  const demo = document.getElementById('feedback-demo');
+  const replay = document.getElementById('fb-replay');
+  replay?.addEventListener('click', () => {
+    demo?.classList.remove('running');
+    // Force a reflow so the animation restarts from zero.
+    void (demo as HTMLElement | null)?.offsetWidth;
+    demo?.classList.add('running');
+  });
+</script>

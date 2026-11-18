@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/react": "^4.2.0",
+    "@solar-icons/react": "^2.6.0",
     "astro": "^5.10.0",
     "radix-native-ui": "workspace:*",
     "react": "19.1.0",

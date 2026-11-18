@@ -505,7 +505,7 @@ const TextFieldRoot = React.forwardRef<
         }
       : {}),
     borderRadius: isModern ? fieldRadius : sizeValues.borderRadius,
-    paddingLeft: isModern ? (isUnderline ? 2 : 12) : sizeValues.paddingHorizontal / 4,
+    paddingLeft: isModern ? (isUnderline ? 2 : 8) : sizeValues.paddingHorizontal / 4,
     paddingRight: isModern ? (isUnderline ? 2 : 20) : sizeValues.paddingHorizontal / 2,
     paddingVertical: isModern ? 0 : sizeValues.paddingVertical / 4,
   };
@@ -515,7 +515,7 @@ const TextFieldRoot = React.forwardRef<
     fontWeight: largeText ? ('600' as const) : undefined,
     letterSpacing: isModern && largeText ? -0.9 : undefined,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
-    paddingLeft: isModern ? (isUnderline ? 2 : isFloating ? 12 : 12) : sizeValues.paddingHorizontal / 4,
+    paddingLeft: isModern ? (isUnderline ? 2 : isFloating ? 8 : 8) : sizeValues.paddingHorizontal / 4,
     paddingRight: isModern ? (isUnderline ? 2 : isFloating ? 20 : 20) : sizeValues.paddingHorizontal / 2,
     paddingVertical: isModern ? (isUnderline ? 8 : isFloating ? 0 : 13) : sizeValues.paddingVertical / 4,
     paddingTop: isModern && isFloating ? 22 : isModern && isUnderline ? 8 : undefined,
@@ -543,8 +543,9 @@ const TextFieldRoot = React.forwardRef<
   };
   const floatingLabelStyle = {
     position: 'absolute' as const,
-    // Match web-native floating label: left 15px, top 16px
-    left: isFloating ? 15 : 17,
+    // Floating label left position matches the text's left padding (8px) so the label
+    // sits where the text starts before focus, and stays aligned after focus.
+    left: 8,
     top: largeText ? 26 : (isFloating ? 16 : 21),
     color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
     fontSize: modernFontSize,

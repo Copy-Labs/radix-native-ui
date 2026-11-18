@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FloatingTabBar — design directions</title>
+<style>
+  :root {
+    --bg:#f5f5f6; --ink:#16181d; --muted:#6e6e73; --faint:#929298;
+    --line:rgba(60,60,67,.12); --glass:rgba(255,255,255,.74);
+    --glass-line:rgba(255,255,255,.75); --pill:rgba(255,255,255,.94);
+    --accent:#2f6bff; --accent-soft:rgba(47,107,255,.12);
+    --shadow:0 18px 44px -18px rgba(20,22,28,.38), 0 2px 8px -3px rgba(20,22,28,.12), inset 0 1px 0 rgba(255,255,255,.55);
+    --ease:cubic-bezier(.23,1,.32,1);
+  }
+  @media (prefers-color-scheme:dark) {
+    :root { --bg:#111113; --ink:#fff; --muted:#a1a1a6; --faint:#6f6f76;
+      --line:rgba(255,255,255,.1); --glass:rgba(32,32,35,.76);
+      --glass-line:rgba(255,255,255,.1); --pill:rgba(48,48,52,.9);
+      --accent:#7ea2ff; --accent-soft:rgba(126,162,255,.16);
+      --shadow:0 20px 50px -18px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06); }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:72px 24px 120px; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,sans-serif; -webkit-font-smoothing:antialiased; }
+  .page { max-width:1080px; margin:0 auto; }
+  h1 { font-size:42px; letter-spacing:-.045em; margin:0 0 12px; }
+  .intro { color:var(--muted); font-size:17px; line-height:1.55; max-width:72ch; margin:0; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.1em; color:var(--faint); margin:60px 0 20px; }
+  .note { color:var(--muted); font-size:14px; line-height:1.6; max-width:76ch; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:.9em; color:var(--accent); }
+
+  /* ---- shared scene ---- */
+  .scene { display:flex; justify-content:center; align-items:center; min-height:320px; padding:36px;
+    border:1px solid var(--line); border-radius:24px; background:var(--surface-card, var(--bg)); }
+  .directions { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+  .direction { display:flex; flex-direction:column; gap:14px; padding:24px 18px; border:1px solid var(--line);
+    border-radius:20px; background:var(--bg); }
+  .direction b { font-size:14px; }
+  .direction span { font-size:12px; color:var(--muted); line-height:1.5; }
+  .direction .scene { min-height:150px; padding:20px 8px; border-radius:16px; }
+
+  /* ---- dock (direction A) ---- */
+  .dock {
+    position:relative; display:flex; align-items:center; gap:4px; padding:7px;
+    border-radius:26px; background:var(--glass); border:1px solid var(--glass-line);
+    box-shadow:var(--shadow); backdrop-filter:blur(24px) saturate(180%);
+  }
+  .dock .indicator {
+    position:absolute; left:7px; top:7px; bottom:7px; width:76px; border-radius:20px;
+    background:var(--pill); box-shadow:0 2px 10px -3px rgba(20,22,28,.28), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform 420ms var(--ease); pointer-events:none;
+  }
+  .ditem { position:relative; z-index:1; width:76px; height:62px; border:0; background:transparent;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+    color:var(--muted); font:inherit; cursor:pointer; border-radius:20px; }
+  .ditem svg { width:21px; height:21px; }
+  .ditem .lbl { font-size:11px; font-weight:500; opacity:0; transform:translateY(3px);
+    transition:opacity 220ms var(--ease), transform 220ms var(--ease); }
+  .ditem.on { color:var(--accent); }
+  .ditem.on .lbl { opacity:1; transform:none; font-weight:600; }
+  .ditem .dot { position:absolute; bottom:6px; width:4px; height:4px; border-radius:50%; background:var(--accent); opacity:0; transition:opacity 180ms ease; }
+  .ditem.on .dot { opacity:1; }
+  .ditem .badge { position:absolute; top:8px; right:16px; min-width:15px; height:15px; padding:0 4px;
+    border-radius:999px; background:#e5484d; color:#fff; font-size:9px; font-weight:700; display:grid; place-items:center;
+    border:2px solid var(--glass); }
+  .ditem .badge.dot { min-width:7px; width:7px; height:7px; padding:0; top:11px; right:21px; }
+  .ditem:disabled { opacity:.35; cursor:not-allowed; }
+
+  /* ---- minimal icon dock (direction B) ---- */
+  .icon-dock { display:flex; align-items:center; gap:6px; padding:8px; border-radius:24px;
+    background:var(--glass); border:1px solid var(--glass-line); box-shadow:var(--shadow); backdrop-filter:blur(20px) saturate(180%); }
+  .iitem { position:relative; width:46px; height:46px; border:0; border-radius:16px; background:transparent;
+    color:var(--muted); display:grid; place-items:center; cursor:pointer; transition:background 200ms var(--ease), color 200ms ease; }
+  .iitem svg { width:20px; height:20px; }
+  .iitem.on { background:var(--accent-soft); color:var(--accent); }
+  .iitem .badge { position:absolute; top:5px; right:5px; width:7px; height:7px; border-radius:50%; background:#e5484d; border:2px solid var(--glass); }
+
+  /* ---- refined pill (direction C) ---- */
+  .pillbar { display:flex; align-items:center; gap:2px; padding:6px; border-radius:22px;
+    background:var(--glass); border:1px solid var(--glass-line); box-shadow:var(--shadow); backdrop-filter:blur(20px) saturate(180%); }
+  .pitem { position:relative; z-index:1; display:flex; align-items:center; gap:7px; min-height:40px; padding:0 14px;
+    border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px; font-weight:500;
+    border-radius:17px; cursor:pointer; transition:color 200ms ease; }
+  .pitem svg { width:18px; height:18px; }
+  .pitem.on { background:var(--accent-soft); color:var(--accent); font-weight:600; }
+
+  /* ---- phone ---- */
+  .phone { width:318px; height:500px; border-radius:42px; border:1px solid var(--line); background:var(--glass);
+    box-shadow:var(--shadow); position:relative; overflow:hidden; padding:28px 20px 0; }
+  .sk { height:11px; border-radius:6px; background:var(--line); margin-bottom:11px; }
+  .sk-card { height:82px; border-radius:16px; background:var(--line); margin-bottom:12px; }
+  .phone .dock { position:absolute; left:18px; right:18px; bottom:18px; justify-content:space-between; }
+  .phone .dock .indicator { width:calc((100% - 14px) / 4); }
+  .phone .ditem { width:calc((100% - 14px) / 4); }
+
+  /* ---- generic pieces ---- */
+  .row { display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:center; }
+  .swatch { width:26px; height:26px; border-radius:50%; border:2px solid transparent; cursor:pointer; }
+  .swatch.on { border-color:var(--ink); transform:scale(1.08); }
+  .sizes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .sizecard { display:flex; flex-direction:column; align-items:center; gap:16px; padding:30px 12px;
+    border:1px solid var(--line); border-radius:20px; }
+  .sizecard b { font-size:13px; }
+  .s1 .ditem { width:58px; height:52px; } .s1 .ditem svg { width:16px; height:16px; }
+  .s2 .ditem { width:66px; height:58px; } .s2 .ditem svg { width:18px; height:18px; }
+  .s3 .ditem { width:76px; height:62px; }
+  .s4 .ditem { width:86px; height:70px; } .s4 .ditem svg { width:24px; height:24px; }
+  .elev { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+  .elevcard { display:flex; flex-direction:column; align-items:center; gap:18px; padding:32px 12px;
+    border:1px solid var(--line); border-radius:20px; }
+  .elevcard b { font-size:13px; }
+  .e0 { box-shadow:none; } .e1 { box-shadow:0 6px 16px -10px rgba(20,22,28,.3); }
+  .e2 { box-shadow:var(--shadow); } .e3 { box-shadow:0 26px 60px -20px rgba(20,22,28,.6); }
+  .glass-0 { background:var(--surface-card, #fff); backdrop-filter:none; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--faint); font-weight:500; }
+  @media (max-width:760px) { .directions,.sizes,.elev { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>FloatingTabBar</h1>
+  <p class="intro">
+    A floating bar should feel like a piece of glass resting on the screen — not a plastic capsule.
+    The active state is expressed with light, depth and a small tint, never a large saturated block.
+    Here are three directions; the glass dock is the recommended default.
+  </p>
+
+  <h2>01 — Recommended · glass dock</h2>
+  <div class="scene">
+    <div class="phone">
+      <div class="sk" style="width:38%"></div><div class="sk" style="width:60%"></div>
+      <div class="sk-card"></div><div class="sk-card" style="height:56px"></div><div class="sk-card"></div>
+      <div class="dock" data-dock>
+        <div class="indicator"></div>
+        <button class="ditem on" data-i="0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg>
+          <span class="lbl">Home</span><i class="dot"></i>
+        </button>
+        <button class="ditem" data-i="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+          <span class="lbl">Tasks</span><span class="badge">4</span>
+        </button>
+        <button class="ditem" data-i="2">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+          <span class="lbl">Alerts</span><i class="dot"></i>
+        </button>
+        <button class="ditem" data-i="3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+          <span class="lbl">You</span><i class="dot"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <h2>02 — Three directions</h2>
+  <div class="directions">
+    <div class="direction">
+      <b>A · Glass dock</b><span>Recommended. Frosted surface, raised neutral pill, active icon tinted and label revealed. Quiet and premium.</span>
+      <div class="scene">
+        <div class="dock" data-dock>
+          <div class="indicator"></div>
+          <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span><i class="dot"></i></button>
+          <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button>
+          <button class="ditem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg><span class="lbl">Alerts</span></button>
+          <button class="ditem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg><span class="lbl">You</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="direction">
+      <b>B · Icon rail</b><span>Compact, no labels. Active tab gets a soft tinted tile. Best for dense apps and tablets.</span>
+      <div class="scene">
+        <div class="icon-dock" data-dock>
+          <button class="iitem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg></button>
+          <button class="iitem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="badge"></span></button>
+          <button class="iitem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg></button>
+          <button class="iitem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="direction">
+      <b>C · Refined pill</b><span>All labels visible, active item tinted softly — never a saturated block. Familiar but modern.</span>
+      <div class="scene">
+        <div class="pillbar" data-dock>
+          <button class="pitem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg>Home</button>
+          <button class="pitem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg>Tasks</button>
+          <button class="pitem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg>Alerts</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h2>03 — Sizes (1–4)</h2>
+  <div class="sizes">
+    <div class="sizecard s1"><b>1 · 16px icon / 10px label</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button>
+      <button class="ditem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg><span class="lbl">Alerts</span></button>
+      <button class="ditem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg><span class="lbl">You</span></button>
+    </div></div>
+    <div class="sizecard s2"><b>2 · 18px / 11px</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button>
+      <button class="ditem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg><span class="lbl">Alerts</span></button>
+      <button class="ditem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg><span class="lbl">You</span></button>
+    </div></div>
+    <div class="sizecard s3"><b>3 · 21px / 12px (default)</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button>
+      <button class="ditem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg><span class="lbl">Alerts</span></button>
+      <button class="ditem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg><span class="lbl">You</span></button>
+    </div></div>
+    <div class="sizecard s4"><b>4 · 24px / 13px</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button>
+      <button class="ditem" data-i="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 1 0-12 0"/></svg><span class="lbl">Alerts</span></button>
+      <button class="ditem" data-i="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/></svg><span class="lbl">You</span></button>
+    </div></div>
+  </div>
+
+  <h2>04 — Elevation &amp; accent</h2>
+  <div class="elev">
+    <div class="elevcard e0"><b>elevation 0 · flat</b><div class="dock glass-0" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button></div></div>
+    <div class="elevcard e1"><b>elevation 1</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button></div></div>
+    <div class="elevcard e2"><b>elevation 2 · default</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button></div></div>
+    <div class="elevcard e3"><b>elevation 3</b><div class="dock" data-dock><div class="indicator"></div>
+      <button class="ditem on" data-i="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 11 12 4l9 7v9H3z"/></svg><span class="lbl">Home</span></button>
+      <button class="ditem" data-i="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="3"/></svg><span class="lbl">Tasks</span></button></div></div>
+  </div>
+
+  <h2>05 — Motion &amp; contract</h2>
+  <p class="note">
+    The pill glides with a 420ms ease-out spring on tap; under a drag it tracks the finger 1:1 with a
+    subtle horizontal stretch (max 1.2×) that relaxes on release. Haptics tick once per zone crossing,
+    never on touch-down. Labels fade/slide in over 220ms. Reduced motion keeps the state change but
+    removes the stretch and shortens the glide.
+  </p>
+  <table style="margin-top:24px">
+    <tr><th>Prop</th><th>Default</th><th>Notes</th></tr>
+    <tr><td><code>variant</code></td><td>dock</td><td>New: <code>dock</code> | <code>icons</code> | <code>pill</code> — the three directions above</td></tr>
+    <tr><td><code>size</code></td><td>3</td><td>1–4; icon 16/18/21/24, label 10/11/12/13</td></tr>
+    <tr><td><code>radius</code></td><td>full</td><td>Surface rounding; pill follows</td></tr>
+    <tr><td><code>elevation</code></td><td>2</td><td>0–3; system shadow, never a coloured glow</td></tr>
+    <tr><td><code>inset</code></td><td>16</td><td>Horizontal margin from the screen edge</td></tr>
+    <tr><td><code>dragToSelect</code></td><td>true</td><td>Pill tracks the finger, ticks with haptics, commits on release</td></tr>
+    <tr><td><code>color</code></td><td>theme accent</td><td>Tints the active icon and indicator only — the pill stays neutral</td></tr>
+  </table>
+</div>
+
+<script>
+  document.querySelectorAll('[data-dock]').forEach((dock) => {
+    const indicator = dock.querySelector('.indicator');
+    const items = [...dock.querySelectorAll('.ditem,.iitem,.pitem')];
+    items.forEach((item, i) => item.addEventListener('click', () => {
+      items.forEach((el, n) => el.classList.toggle('on', n === i));
+      if (indicator) indicator.style.transform = `translateX(${i * 100}%)`;
+    }));
+  });
+</script>
+</body>
+</html>

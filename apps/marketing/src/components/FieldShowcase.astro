@@ -1,0 +1,164 @@
+---
+/**
+ * Web-native version of the field design from mockups/text-field-mockup.html.
+ * The marketing page uses real HTML inputs here so the demo matches the web
+ * platform's own behaviour (focus rings, floating labels, caret) exactly.
+ */
+---
+
+<div class="fields">
+  <div class="fields-grid">
+    <div class="field">
+      <span class="label">Display name</span>
+      <input class="input" placeholder="Junior" aria-label="Display name" />
+      <span class="helper">This is how people see you.</span>
+    </div>
+    <div class="field">
+      <span class="label">Email</span>
+      <input class="input" value="junior@example.com" aria-label="Email" />
+      <span class="helper">We'll only use this for account mail.</span>
+    </div>
+    <div class="field">
+      <div class="float">
+        <input placeholder=" " aria-label="Project name" />
+        <label>Project name</label>
+      </div>
+      <span class="caption">The label lifts and tints on focus or when filled.</span>
+    </div>
+    <div class="field">
+      <div class="float">
+        <input placeholder=" " value="Design system" aria-label="Filled project name" />
+        <label>Project name</label>
+      </div>
+      <span class="caption">The same field, filled.</span>
+    </div>
+  </div>
+
+  <div class="fields-grid states">
+    <div class="field error">
+      <span class="label">Email</span>
+      <input class="input outline" value="not-an-email" aria-label="Invalid email" />
+      <span class="helper"><span class="dot"></span>Enter a valid email address.</span>
+    </div>
+    <div class="field success">
+      <span class="label">Username</span>
+      <input class="input outline" value="junior" aria-label="Available username" />
+      <span class="helper"><span class="dot"></span>That username is available.</span>
+    </div>
+  </div>
+
+  <div class="field underline-field">
+    <span class="label">What should we call you?</span>
+    <input class="underline-input large" placeholder="Your name" aria-label="Your name" />
+    <span class="helper">One question, one field. You can change it later.</span>
+  </div>
+
+  <div class="fields-grid">
+    <div class="field search">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5 14 14" stroke-linecap="round" />
+      </svg>
+      <input class="input" placeholder="Search components" aria-label="Search components" />
+    </div>
+    <div class="field">
+      <span class="label">Bio</span>
+      <textarea class="textarea" placeholder="Write a short bio…" aria-label="Bio"></textarea>
+      <div class="ta-foot"><span class="helper">Shown on your profile.</span><span class="count"><b>0</b> / 280</span></div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .fields {
+    --field-label: #1d1d1f;
+    --field-secondary: #6e6e73;
+    --field-tertiary: #8e8e93;
+    --field-fill: rgba(120, 120, 128, 0.1);
+    --field-border: rgba(60, 60, 67, 0.16);
+    --field-accent: #007aff;
+    --field-accent-soft: rgba(0, 122, 255, 0.14);
+    --field-error: #ff3b30;
+    --field-success: #34c759;
+    --field-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    padding: 6px 2px;
+    color: var(--field-label);
+  }
+  :global([data-theme='dark']) .fields {
+    --field-label: #fff;
+    --field-secondary: #a1a1a1;
+    --field-tertiary: #7d7d82;
+    --field-fill: rgba(255, 255, 255, 0.07);
+    --field-border: rgba(255, 255, 255, 0.16);
+    --field-accent: #0a84ff;
+    --field-accent-soft: rgba(10, 132, 255, 0.2);
+  }
+  .fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .label { font-size: 13px; font-weight: 600; color: var(--field-secondary); }
+  .input, .textarea {
+    width: 100%; min-height: 44px; padding: 11px 14px;
+    border: 1px solid transparent; border-radius: 14px;
+    background: var(--field-fill); color: var(--field-label);
+    font: inherit; font-size: 16px; line-height: 1.4; outline: none;
+    transition: background-color 180ms var(--field-ease), box-shadow 180ms var(--field-ease), border-color 180ms var(--field-ease);
+  }
+  .input::placeholder, .textarea::placeholder { color: var(--field-tertiary); }
+  .input:focus, .textarea:focus { background: transparent; border-color: var(--field-accent); box-shadow: 0 0 0 3px var(--field-accent-soft); }
+  .textarea { min-height: 92px; resize: vertical; }
+  .outline { background: transparent; border-color: var(--field-border); }
+  .helper, .caption { font-size: 12px; color: var(--field-secondary); line-height: 1.45; }
+  .caption { color: var(--field-tertiary); }
+  .error input { border-color: var(--field-error); box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.12); }
+  .error .helper { color: var(--field-error); }
+  .success input { border-color: var(--field-success); box-shadow: 0 0 0 3px rgba(52, 199, 89, 0.12); }
+  .success .helper { color: var(--field-success); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .helper:has(.dot) { display: inline-flex; align-items: center; gap: 6px; }
+
+  .float { position: relative; }
+  .float input {
+    width: 100%; min-height: 48px; padding: 22px 14px 8px;
+    border: 1px solid var(--field-border); border-radius: 14px;
+    background: transparent; color: var(--field-label);
+    font: inherit; font-size: 16px; outline: none;
+    transition: border-color 180ms var(--field-ease), box-shadow 180ms var(--field-ease);
+  }
+  .float label {
+    position: absolute; left: 15px; top: 16px; font-size: 16px; color: var(--field-tertiary);
+    pointer-events: none; transform-origin: left top;
+    transition: transform 180ms var(--field-ease), color 180ms var(--field-ease);
+  }
+  .float input:focus { border-color: var(--field-accent); box-shadow: 0 0 0 3px var(--field-accent-soft); }
+  .float input:focus + label,
+  .float input:not(:placeholder-shown) + label { transform: translateY(-11px) scale(0.75); color: var(--field-accent); }
+
+  .underline-field { gap: 10px; padding-top: 2px; }
+  .underline-input {
+    width: 100%; border: 0; border-bottom: 1px solid var(--field-border); border-radius: 0;
+    background: transparent; color: var(--field-label); font: inherit; font-size: 16px;
+    padding: 8px 2px 12px; outline: none;
+    transition: box-shadow 180ms var(--field-ease), border-color 180ms var(--field-ease);
+  }
+  .underline-input::placeholder { color: var(--field-tertiary); }
+  .underline-input.large { font-size: 38px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.1; padding: 10px 2px 16px; }
+  .underline-input:focus { box-shadow: 0 1px 0 0 var(--field-accent); }
+
+  .search { position: relative; }
+  .search input { padding-left: 40px; border-radius: 999px; }
+  .search svg { position: absolute; left: 14px; top: 14px; color: var(--field-tertiary); }
+  .ta-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .count { font-size: 12px; color: var(--field-tertiary); white-space: nowrap; }
+  .count b { color: var(--field-secondary); font-weight: 500; }
+
+  @media (max-width: 640px) {
+    .fields-grid { grid-template-columns: minmax(0, 1fr); }
+    .underline-input.large { font-size: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .input, .textarea, .float input, .float label { transition-duration: 120ms; }
+  }
+</style>

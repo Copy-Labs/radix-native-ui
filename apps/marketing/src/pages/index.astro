@@ -1,632 +1,272 @@
 ---
 import Site from '../layouts/site.astro';
-import Demo from '../components/react/demo.tsx';
-import RawPanel from '../components/react/raw-panel.tsx';
+import FocusShowcase from '../components/FocusShowcase.astro';
+import TilesShowcase from '../components/TilesShowcase.astro';
+import FieldShowcase from '../components/FieldShowcase.astro';
+import FeedbackShowcase from '../components/FeedbackShowcase.astro';
 import ThemeLab from '../components/react/theme-lab.tsx';
-import HeroScreen from '../components/react/hero-screen.tsx';
-import RampStrip from '../components/react/ramp-strip.tsx';
+import { LayersIcon } from '@solar-icons/react/linear/layers';
+import { PaletteIcon } from '@solar-icons/react/linear/palette';
+import { BoltIcon } from '@solar-icons/react/linear/bolt';
+import { RocketIcon } from '@solar-icons/react/linear/rocket';
+import { AccessibilityIcon } from '@solar-icons/react/linear/accessibility';
+import { CodeIcon } from '@solar-icons/react/linear/code';
+import { ShieldIcon } from '@solar-icons/react/linear/shield';
+import { LockIcon } from '@solar-icons/react/linear/lock';
+import { BookIcon } from '@solar-icons/react/linear/book';
 
-const title = 'radix-native-ui — the Radix Themes design system for React Native';
+const title = 'radix-native-ui — native components for React Native and Expo';
 const description =
-  'Open-source React Native and Expo component library inspired by Radix Themes: 50+ native-first components, a Radix-compatible theme system, zero runtime dependencies.';
+  'Radix-style compound components, a complete theme system, and haptics tuned for iOS and Android. Built for React Native and Expo.';
 
 // Verified against the published manifest (npm view radix-native-ui).
 const facts = {
-  version: '0.1.11',
+  version: '0.1.12',
   license: 'MIT',
-  dependencies: 0,
-  components: '50+',
-  tests: 95,
-  peers: 'react ≥ 18, react-native ≥ 0.70, expo ≥ 48',
+  install: 'npm install radix-native-ui',
 };
 
-const spaceScale = [
-  ['1', '4'],
-  ['2', '8'],
-  ['3', '12'],
-  ['4', '16'],
-  ['5', '24'],
-  ['6', '32'],
-  ['7', '40'],
-  ['8', '48'],
-  ['9', '64'],
+const details = [
+  {
+    icon: LayersIcon,
+    name: 'Compound by default',
+    text: 'Select.Trigger, Accordion.Item and asChild — state handled where it belongs.',
+    tag: 'API',
+  },
+  {
+    icon: PaletteIcon,
+    name: 'Tokens in context',
+    text: 'Accent, radius and scale live in ThemeProvider. Change once, everything follows.',
+    tag: 'THEMES',
+  },
+  {
+    icon: BoltIcon,
+    name: 'Feedback on commit',
+    text: 'One haptic when the action lands, from the native engine on iOS and Android.',
+    tag: 'HAPTICS',
+  },
+  {
+    icon: RocketIcon,
+    name: 'Native-driver motion',
+    text: 'Transforms and opacity run off the JS thread, even while a gesture is in progress.',
+    tag: 'MOTION',
+  },
+  {
+    icon: AccessibilityIcon,
+    name: 'Roles and states included',
+    text: 'switch, tab and menuitem, with checked and expanded wired through for you.',
+    tag: 'A11Y',
+  },
+  {
+    icon: CodeIcon,
+    name: 'No runtime dependencies',
+    text: 'Only peers. Bring your own navigation, lists and animation libraries.',
+    tag: 'ZERO DEPS',
+  },
 ];
 
-const typeScale = [
-  ['1', '12 / 16', 'caption'],
-  ['2', '14 / 20', 'body small'],
-  ['3', '16 / 24', 'body'],
-  ['4', '18 / 26', 'lead'],
-  ['5', '20 / 28', 'title'],
-  ['6', '24 / 30', 'heading'],
-  ['7', '28 / 36', 'heading'],
-  ['8', '35 / 40', 'display'],
-  ['9', '60 / 60', 'hero'],
+const control = [
+  {
+    icon: ShieldIcon,
+    name: 'No runtime dependencies',
+    text: 'The manifest declares only peers — React, React Native, Expo and optional expo-haptics.',
+  },
+  {
+    icon: LockIcon,
+    name: 'No telemetry, no account',
+    text: 'No analytics, no network calls, no license checks. Install it and work offline.',
+  },
+  {
+    icon: PaletteIcon,
+    name: 'You own the tokens',
+    text: 'ThemeProvider resolves colors and scales locally. Nothing is injected globally.',
+  },
+  {
+    icon: BookIcon,
+    name: 'MIT — read every line',
+    text: 'Open source and forkable. Change what you need and ship it in your own app.',
+  },
 ];
-
-const radii = [
-  ['none', '0'],
-  ['small', '×0.5'],
-  ['medium', '×1'],
-  ['large', '×1.5'],
-  ['full', '×9999'],
-];
-
-/*
-  The quickstart sample lives here as a string rather than inline markup: Astro
-  treats `{` in a template as the start of an expression, and this snippet is
-  full of JSX braces. `set:html` renders it verbatim.
-*/
-const quickstart = `<span class="c">// app/_layout.tsx</span>
-<span class="k">import</span> {
-  <span class="t">ThemeProvider</span>, <span class="t">Card</span>, <span class="t">Flex</span>, <span class="t">Text</span>, <span class="t">Button</span>,
-} <span class="k">from</span> <span class="s">'radix-native-ui'</span>;
-
-<span class="k">export default function</span> <span class="p">App</span>() {
-  <span class="k">return</span> (
-    &lt;<span class="t">ThemeProvider</span> <span class="p">accentColor</span>=<span class="s">"indigo"</span> <span class="p">grayColor</span>=<span class="s">"mauve"</span>
-      <span class="p">radius</span>=<span class="s">"medium"</span> <span class="p">scaling</span>={<span class="s">1</span>} <span class="p">appearance</span>=<span class="s">"inherit"</span>&gt;
-      &lt;<span class="t">Card</span> <span class="p">size</span>={<span class="s">3</span>}&gt;
-        &lt;<span class="t">Flex</span> <span class="p">direction</span>=<span class="s">"column"</span> <span class="p">gap</span>={<span class="s">12</span>}&gt;
-          &lt;<span class="t">Text</span> <span class="p">size</span>={<span class="s">2</span>} <span class="p">color</span>=<span class="s">"gray"</span>&gt;
-            Design tokens that travel from web to native.
-          &lt;/<span class="t">Text</span>&gt;
-          &lt;<span class="t">Button</span> <span class="p">color</span>=<span class="s">"indigo"</span>&gt;Get started&lt;/<span class="t">Button</span>&gt;
-        &lt;/<span class="t">Flex</span>&gt;
-      &lt;/<span class="t">Card</span>&gt;
-    &lt;/<span class="t">ThemeProvider</span>&gt;
-  );
-}`;
-
-/*
-  Step 01 of "how it works", same frontmatter rule as above.
-*/
-const wrapSnippet = `<span class="c">// app/_layout.tsx</span>
-&lt;<span class="t">ThemeProvider</span>
-  <span class="p">accentColor</span>=<span class="s">"indigo"</span>
-  <span class="p">grayColor</span>=<span class="s">"mauve"</span>
-  <span class="p">radius</span>=<span class="s">"medium"</span>
-  <span class="p">appearance</span>=<span class="s">"inherit"</span>&gt;
-  &lt;<span class="t">YourApp</span> /&gt;
-&lt;/<span class="t">ThemeProvider</span>&gt;`;
 ---
 
 <Site title={title} description={description}>
-  <!-- ------------------------------------------------------------ hero -- -->
-  <section class="hero">
-    <span class="grain" aria-hidden="true"></span>
-
-    <div class="wrap hero-grid">
+  <section class="hero" id="install">
+    <div class="wrap">
       <div class="hero-copy">
-        <h1 class="h1">
-          The Radix Themes look,<br />
-          built for native.
+        <h1 class="display">
+          Components<br /><span class="muted-line">that feel native.</span>
         </h1>
         <p class="lead">
-          A component library for React Native and Expo with a native-first API: compound components,
-          controlled and uncontrolled state, numeric sizes, and a theme system that stays compatible
-          with web Radix Themes — accent colors, gray scales, radius, and scaling.
+          Radix-style compound APIs, a complete theme system, and haptics tuned for iOS and Android.
+          Built for React Native and Expo.
         </p>
-
-        <dl class="spec">
-          <div>
-            <dt>version</dt>
-            <dd>{facts.version}</dd>
-          </div>
-          <div>
-            <dt>components</dt>
-            <dd>{facts.components}</dd>
-          </div>
-          <div>
-            <dt>runtime deps</dt>
-            <dd>{facts.dependencies}</dd>
-          </div>
-          <div>
-            <dt>unit tests</dt>
-            <dd>{facts.tests}</dd>
-          </div>
-          <div>
-            <dt>license</dt>
-            <dd>{facts.license}</dd>
-          </div>
-        </dl>
-
-        <div class="hero-actions">
-          <a class="primary" href="#install">Install it</a>
-          <a class="ghost lg" href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener">
-            Star on GitHub
+        <div class="actions">
+          <a class="button" href="#product">See what it does</a>
+          <a class="link" href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener">
+            View the source
           </a>
         </div>
-
-        <div class="cmd">
-          <span class="prompt">$</span>
-          <span>npm install radix-native-ui</span>
-          <button type="button" data-copy="npm install radix-native-ui">copy</button>
-        </div>
-        <p class="faint">{facts.peers}</p>
-      </div>
-
-      <div class="device">
-        <div class="device-notch" aria-hidden="true"></div>
-        <div class="device-screen">
-          <HeroScreen client:load />
+        <div class="install">
+          <span class="prompt" aria-hidden="true">$</span>
+          <code>{facts.install}</code>
+          <button type="button" data-copy={facts.install}>Copy</button>
         </div>
       </div>
-    </div>
-  </section>
 
-  <!-- --------------------------------------------------------- compare -- -->
-  <section id="compare">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">The same screen, two ways</h2>
-        <p class="lead">
-          Both halves below are live <code>react-native-web</code>, building the same account card.
-          The left one is hand-assembled the way most React Native screens are written: literal
-          colors, literal spacing, a switch made of two Views. Press <strong>Theme</strong> in the
-          nav and watch which half of this page notices.
-        </p>
-      </div>
-
-      <div class="compare">
-        <div class="compare-col">
-          <span class="compare-tag">Without radix-native-ui</span>
-          <!--
-            `client:load`, not `client:visible`: `StyleSheet.create` styles ship as
-            atomic class names whose stylesheet react-native-web only injects at
-            hydration, so the hand-rolled column would be unstyled until it scrolled
-            into view. Loading it eagerly keeps both halves of the comparison honest
-            at the same moment.
-          -->
-          <RawPanel client:load />
-          <ul class="compare-points">
-            <li>
-              Every value is a literal — <code>#6366f1</code>, <code>padding: 17</code>,
-              <code>borderRadius: 8</code>, <code>fontSize: 12.5</code>.
-            </li>
-            <li>No dark scheme exists to switch to: the card stays white on a dark page.</li>
-            <li>
-              The switch is two Views with no role and no state, so assistive tech sees an
-              unlabeled box.
-            </li>
-            <li>Change the accent or radius of your app and none of this follows.</li>
-          </ul>
-        </div>
-
-        <div class="compare-col after">
-          <span class="compare-tag good">With radix-native-ui</span>
-          <div class="panel-body column">
-            <Demo kind="account" client:load />
+      <div class="hero-visual">
+        <div class="tiles-layer"><TilesShowcase /></div>
+        <div class="stage">
+        <div class="app-window">
+          <div class="window-bar">
+            <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>Focus</span>
+            <code>radix-native-ui</code>
           </div>
-          <ul class="compare-points">
-            <li>
-              One <code>ThemeProvider</code> supplies the colors, spacing, radius and type this card
-              reads from context.
-            </li>
-            <li>
-              <code>appearance</code> flips the entire card — the same dark ramps your app gets on
-              device.
-            </li>
-            <li>
-              <code>Switch</code> carries the <code>switch</code> role, checked state and haptics;
-              <code>TextField</code> labels its own input.
-            </li>
-            <li>Accent, gray scale, radius and scaling are props, not find-and-replace.</li>
-          </ul>
+          <div class="window-body"><FocusShowcase /></div>
         </div>
-      </div>
-
-      <p class="faint">
-        The left column is real code on this page, not a mock-up: <code>raw-panel.tsx</code> is the
-        hand-rolled version, <code>demo.tsx</code> builds the right one from the published package.
-      </p>
-    </div>
-  </section>
-
-  <!-- -------------------------------------------------- what you get -- -->
-  <section id="why">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">Native by default, not ported by compromise</h2>
-        <p class="lead">
-          The theme tokens match web Radix Themes so designs transfer, but the components are
-          designed for React Native's runtime: no web shims, no heavy dependencies, no JS-thread
-          animations.
-        </p>
-      </div>
-
-      <div class="grid-3">
-        <div class="feature">
-          <h3 class="h3">Zero runtime dependencies</h3>
-          <p>
-            The published manifest declares no <code>dependencies</code> at all — only peers for
-            React, React Native, Expo and (optionally) expo-haptics. Reanimated, Gesture Handler and
-            list libraries stay your choice, and <code>sideEffects: false</code> keeps web bundles
-            tree-shaken.
-          </p>
-        </div>
-        <div class="feature">
-          <h3 class="h3">Native-first API</h3>
-          <p>
-            Compound components (<code>Select.Trigger</code>, <code>Accordion.Item</code>),
-            controlled + uncontrolled state, <code>asChild</code> composition, numeric sizes, and
-            per-item colors — the patterns you already use in React Native.
-          </p>
-        </div>
-        <div class="feature">
-          <h3 class="h3">Radix-compatible theming</h3>
-          <p>
-            One <code>ThemeProvider</code> switches 24 accent colors, 6 gray scales, radius,
-            scaling, panel background, light/dark/inherit appearance and a global haptics switch,
-            with helpers for foreground contrast and variant palettes.
-          </p>
-        </div>
-        <div class="feature">
-          <h3 class="h3">Animations on the native driver</h3>
-          <p>
-            Sidebar drawers, BottomSheet snap points, FloatingTabBar's drag-to-select pill and
-            Toast exits are driven by <code>Animated</code> transforms on the native thread, with
-            gesture-scrubbed progress rather than fixed durations.
-          </p>
-        </div>
-        <div class="feature">
-          <h3 class="h3">Accessibility is not an afterthought</h3>
-          <p>
-            Roles and states are wired through (<code>tab</code>, <code>switch</code>,
-            <code>menuitem</code>, <code>aria-expanded</code>), text scales with the theme, and
-            haptics use each platform's native engine — falling back to a short
-            <code>Vibration</code> only when <code>expo-haptics</code> is absent.
-          </p>
-        </div>
-        <div class="feature">
-          <h3 class="h3">Documented, tested, shipped weekly</h3>
-          <p>
-            {facts.tests} unit tests over the theme math, geometry and stack logic; a full
-            playground app; per-component docs with live examples; and a changelog that tracks every
-            PR from {facts.version} backwards.
-          </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ------------------------------------------------------ showcase -- -->
-  <section id="showcase" class="band">
+  <section class="compat" aria-label="Compatibility">
+    <div class="wrap compat-inner">
+      <span>React Native</span>
+      <span>Expo</span>
+      <span>iOS</span>
+      <span>Android</span>
+      <span>Web</span>
+      <span class="compat-version">v{facts.version} · {facts.license}</span>
+    </div>
+  </section>
+
+  <!-- Short copy on the left, the real product on the right. -->
+  <section id="product" class="story">
     <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">Three screens, assembled from the package</h2>
-        <p class="lead">
-          This is not a component list — the docs already hold that, and the playground runs every
-          primitive. What belongs on a launch page is evidence of what the library looks like once it
-          is <em>assembled</em>: one theme context, real touch targets, live state, one CSS pixel per
-          layout pixel.
-        </p>
+      <div class="story-row" id="theming">
+        <div class="story-copy">
+          <p class="step-label">01 / Theming</p>
+          <h2 class="story-title">One provider. Every colour follows.</h2>
+          <p class="story-body">
+            Accent, gray scale, radius and scaling live in context. Change them once and every
+            control recomputes — including its contrast-aware text. No stylesheet to regenerate.
+          </p>
+        </div>
+        <div class="story-visual">
+          <div class="demo-frame">
+            <div class="demo-bar"><span>Theme studio</span><code>ThemeProvider</code></div>
+            <div class="demo-body"><ThemeLab client:visible /></div>
+          </div>
+        </div>
       </div>
 
-      <div class="showcase">
-        <figure class="frame">
-          <div class="device">
-            <div class="device-notch" aria-hidden="true"></div>
-            <div class="device-screen">
-              <Demo kind="settings" client:visible />
+      <div class="story-row reverse">
+        <div class="story-copy">
+          <p class="step-label">02 / Inputs</p>
+          <h2 class="story-title">Fields that know what they are.</h2>
+          <p class="story-body">
+            Filled, outline, floating label, search capsule and a large underline field for the one
+            question on a whole screen. Labels, helper text, status and counters are built in — no
+            wrapper components to assemble.
+          </p>
+        </div>
+        <div class="story-visual centered">
+          <div class="demo-frame">
+            <div class="demo-bar"><span>Inputs</span><code>TextField · TextArea · variants</code></div>
+            <div class="demo-body"><FieldShowcase /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="story-row">
+        <div class="story-copy">
+          <p class="step-label">03 / Feedback</p>
+          <h2 class="story-title">Motion that answers you.</h2>
+          <p class="story-body">
+            Drawers and sheets scrub with your gesture. Presses confirm once, on commit. Nothing
+            animates just because it can — and haptics use the platform's own engine.
+          </p>
+        </div>
+        <div class="story-visual">
+          <div class="demo-frame">
+            <div class="demo-bar"><span>Live state</span><code>Toast · Progress</code></div>
+            <div class="demo-body"><FeedbackShowcase /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="components" class="details">
+    <div class="wrap">
+      <p class="step-label">The details</p>
+      <div class="details-head">
+        <h2 class="details-title">Small things, <span class="muted-line">made fast.</span></h2>
+        <p class="details-intro">
+          The parts you reach for a hundred times a day, each one doing its own job. Nothing waits
+          on a spinner or a configuration file.
+        </p>
+      </div>
+      <div class="details-grid">
+        {details.map((item) => (
+          <article class="detail">
+            <div class="detail-top">
+              <span class="detail-icon" aria-hidden="true"><item.icon size={18} /></span>
+              <span class="detail-tag">{item.tag}</span>
             </div>
-          </div>
-          <figcaption>
-            <h3 class="h3">Settings</h3>
-            <code>TextField · TextArea · Select · Switch · Slider</code>
-            <p class="panel-note">
-              Every field on one label rhythm, every control at the height its size step defines.
+            <h3>{item.name}</h3>
+            <p>{item.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" class="control">
+    <div class="wrap">
+      <div class="control-card">
+        <p class="step-label">Privacy and control</p>
+        <div class="control-head">
+          <h2 class="control-title">Your app stays <span class="muted-line">yours.</span></h2>
+          <div class="control-intro">
+            <p>
+              The library ships source, not a service. It reads your theme from context, calls the
+              platform's haptic engine, and never sends anything anywhere.
             </p>
-          </figcaption>
-        </figure>
-
-        <figure class="frame">
-          <div class="device">
-            <div class="device-notch" aria-hidden="true"></div>
-            <div class="device-screen">
-              <Demo kind="insights" client:visible />
-            </div>
-          </div>
-          <figcaption>
-            <h3 class="h3">Insights</h3>
-            <code>Card · SegmentedControl · Progress · DataList · Table · Skeleton</code>
-            <p class="panel-note">The numbers are this package's own, read off the published manifest.</p>
-          </figcaption>
-        </figure>
-
-        <figure class="frame">
-          <div class="device">
-            <div class="device-notch" aria-hidden="true"></div>
-            <div class="device-screen">
-              <Demo kind="profile" client:visible />
-            </div>
-          </div>
-          <figcaption>
-            <h3 class="h3">Profile</h3>
-            <code>Avatar · Tabs · Badge · Callout · Button</code>
-            <p class="panel-note">
-              Compound tabs with an animated indicator, and avatars that tint from the theme.
-            </p>
-          </figcaption>
-        </figure>
-      </div>
-
-      <p class="faint">
-        Rendered in a browser, so two things differ from your app: gestures use pointer events
-        instead of native responders, and haptic calls fall back to silence. Layout, color,
-        typography, radius, state and animation logic are the library's own. The remaining
-        primitives — dialogs, sheets, the sidebar drawer, menus, toasts, tab bars — are documented
-        one component at a time in
-        <a class="text-link" href="https://github.com/Copy-Labs/radix-native-ui/tree/main/docs" rel="noopener">docs/</a>
-        and runnable in
-        <a class="text-link" href="https://github.com/Copy-Labs/radix-native-ui/tree/main/apps/playground-native" rel="noopener">the playground app</a>.
-      </p>
-    </div>
-  </section>
-
-  <!-- ------------------------------------------------------------ how -- -->
-  <section id="how">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">Three steps, no configuration</h2>
-        <p class="lead">
-          There is no plugin, no tailwind config, no style dictionary to regenerate. Install, wrap
-          the root, compose — the third step below runs itself, because every part of it is a real
-          component responding to real state.
-        </p>
-      </div>
-
-      <div class="steps">
-        <div class="step">
-          <h3 class="h3"><span class="step-num">01</span>Wrap the root</h3>
-          <p>
-            One <code>ThemeProvider</code> at the top of the tree. Everything under it reads the same
-            accent, gray scale, radius and scaling from context.
-          </p>
-          <pre class="code"><code set:html={wrapSnippet} /></pre>
-        </div>
-
-        <div class="step">
-          <h3 class="h3"><span class="step-num">02</span>Compose from parts</h3>
-          <p>
-            Compound components with the state handling already settled: <code>value</code> and
-            <code>defaultValue</code>, <code>asChild</code>, per-item colors.
-          </p>
-          <div class="panel-body column">
-            <Demo kind="selection" client:visible />
-          </div>
-        </div>
-
-        <div class="step">
-          <h3 class="h3"><span class="step-num">03</span>Ship to both platforms</h3>
-          <p>
-            Same tree on iOS and Android. Watch a screen finish itself: the bar animates, the pill
-            slides, the switch flips, the toast fires and expires.
-          </p>
-          <div class="panel-body column">
-            <Demo kind="auto" client:visible />
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ------------------------------------------------------ theming -- -->
-  <section id="theming">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">One provider, whole-app retheme</h2>
-        <p class="lead">
-          Pick an accent, a gray scale, a radius and a scale factor — the screens above and the
-          samples below recompute from the same tokens. Contrast-aware foregrounds come free: a
-          solid chip in <code>sky</code> gets dark text, one in <code>indigo</code> gets white.
-        </p>
-      </div>
-
-      <div class="theming">
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">Live theme controls</h3>
-            <code>ThemeProvider</code>
-          </div>
-          <div class="panel-body column">
-            <ThemeLab client:visible />
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">The scale</h3>
-            <code>color, space, typography, radii</code>
-          </div>
-
-          <div class="scale-group">
-            <h4 class="h4">Color (twelve steps of the accent)</h4>
-            <!--
-              Drawn from `theme.colors` inside a live ThemeProvider rather than from
-              this page's CSS custom properties, so the strip is the table the
-              package ships — and it is the same graphic the hero's floor is made of.
-            -->
-            <RampStrip client:visible />
-          </div>
-
-          <div class="scale-pair">
-            <div class="scale-group">
-              <h4 class="h4">Space (px)</h4>
-              <table class="scale-table">
-                <thead><tr><th>Index</th><th>px</th></tr></thead>
-                <tbody>
-                  {spaceScale.map(([i, px]) => <tr><td><code>{i}</code></td><td>{px}</td></tr>)}
-                </tbody>
-              </table>
-            </div>
-
-            <div class="scale-group">
-              <h4 class="h4">Radius</h4>
-              <table class="scale-table">
-                <thead><tr><th>Value</th><th>Factor</th></tr></thead>
-                <tbody>
-                  {radii.map(([r, f]) => <tr><td><code>{r}</code></td><td>{f}</td></tr>)}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="scale-group">
-            <h4 class="h4">Typography (px / line-height)</h4>
-            <table class="scale-table">
-              <thead><tr><th>Size</th><th>px / lh</th><th>Typical use</th></tr></thead>
-              <tbody>
-                {typeScale.map(([s, px, use]) => <tr><td><code>{s}</code></td><td>{px}</td><td class="muted">{use}</td></tr>)}
-              </tbody>
-            </table>
-          </div>
-
-          <p class="panel-note">
-            Base radii are 3, 5, 6, 8, 10, 12, 14, 16 px; every color exposes steps 1–12 in light and
-            dark, plus alpha variants. Docs, playground and changelog live in the repo:
-            <code>docs/</code>, <code>apps/playground-native</code> and the package CHANGELOG.
-          </p>
-        </div>
-      </div>
-
-      <!--
-        The day/night pair. Other launch pages ship two JPEGs here; these are the
-        same island mounted twice with `appearance` pinned, so the pair can never
-        drift out of sync with the package and stays legible at any zoom.
-      -->
-      <div class="pair">
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">appearance="light"</h3>
-            <code>pinned</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="typography" appearance="light" surface client:visible />
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title">
-            <h3 class="h3">appearance="dark"</h3>
-            <code>pinned</code>
-          </div>
-          <div class="panel-body column">
-            <Demo kind="typography" appearance="dark" surface client:visible />
-          </div>
-        </div>
-      </div>
-
-      <p class="faint">
-        Every other demo on this page reads the nav's Theme button through its own
-        <code>ThemeProvider</code>; these two are pinned to opposite schemes so you can see both at
-        once without flipping anything.
-      </p>
-    </div>
-  </section>
-
-  <!-- -------------------------------------------------------------- faq -- -->
-  <section id="faq">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">Answered by the components themselves</h2>
-        <p class="lead">
-          There is no bespoke disclosure widget on this page: the answers below are
-          <code>Accordion.Root</code> from the published package — single mode, collapsible, the
-          chevron rotating on an animated value.
-        </p>
-      </div>
-
-      <div class="faq panel">
-        <div class="panel-body column">
-          <Demo kind="faq" client:visible />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ------------------------------------------------------ install -- -->
-  <section id="install" class="band">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 class="h2">Two minutes to a themed screen</h2>
-        <p class="lead">
-          Works with React Native 0.70+ and Expo SDK 48+. Wrap your root in
-          <code>ThemeProvider</code> and start composing.
-        </p>
-      </div>
-
-      <div class="theming equal">
-        <div>
-          <pre class="code"><code set:html={quickstart} /></pre>
-        </div>
-        <div>
-          <div class="panel">
-            <div class="panel-title">
-              <h3 class="h3">Rendered output</h3>
-              <code>Card, Flex, Text, Button</code>
-            </div>
-            <div class="panel-body column">
-              <Demo kind="snippet" client:visible />
-            </div>
-            <p class="panel-note">
-              The tree the snippet above describes, rendered by the same package — the panel you are
-              reading and the output beside it are one rendered tree.
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ------------------------------------------------------------- cta -- -->
-  <section id="get-started">
-    <div class="wrap">
-      <div class="cta">
-        <div class="cta-inner">
-          <h2 class="h2">
-            Start with one provider.<br />
-            Finish with a design system.
-          </h2>
-          <p class="lead">
-            Everything you have scrolled past is the npm package, still running. Install it beside
-            your own code and the first themed screen is three components deep.
-          </p>
-
-          <div class="cmd">
-            <span class="prompt">$</span>
-            <span>npm install radix-native-ui</span>
-            <button type="button" data-copy="npm install radix-native-ui">copy</button>
-          </div>
-
-          <div class="hero-actions">
-            <a
-              class="ghost lg"
-              href="https://github.com/Copy-Labs/radix-native-ui"
-              rel="noopener"
-            >
-              Star on GitHub
-            </a>
-            <a class="ghost lg" href="https://www.npmjs.com/package/radix-native-ui" rel="noopener">
-              View on npm
+            <a class="link" href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener">
+              Read the source
             </a>
           </div>
-
-          <p class="faint">{facts.peers}. {facts.license} licensed, tree-shakeable, types included.</p>
         </div>
+        <div class="control-grid">
+          {control.map((item) => (
+            <article>
+              <span class="control-icon" aria-hidden="true"><item.icon size={18} /></span>
+              <h3>{item.name}</h3>
+              <p>{item.text}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap closing-inner">
+      <h2 class="closing-title">Get ahead of your day.</h2>
+      <p class="closing-copy">
+        Install the package, wrap your root, and the first themed screen is three components deep.
+      </p>
+      <div class="install">
+        <span class="prompt" aria-hidden="true">$</span>
+        <code>{facts.install}</code>
+        <button type="button" data-copy={facts.install}>Copy</button>
+      </div>
+      <div class="actions">
+        <a class="link" href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener">GitHub</a>
+        <a class="link" href="https://www.npmjs.com/package/radix-native-ui" rel="noopener">npm</a>
+        <a class="link" href="/docs">Documentation</a>
       </div>
     </div>
   </section>
 </Site>
-
-<style is:global>
-  .feature code,
-  .lead code,
-  .panel-note code,
-  .section-head code {
-    background: var(--panel-raised);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--r-2);
-    padding: 1px 5px;
-    font-size: 0.88em;
-  }
-</style>

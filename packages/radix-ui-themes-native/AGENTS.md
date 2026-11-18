@@ -320,6 +320,25 @@ export default function ProfileScreen() {
 
 # Code Generation Rules
 
+## Web-to-native pixel identity (standing rule)
+
+Every component must aim for **1:1 pixel identity** between its web-native rendering and its
+React Native rendering. The web design is the reference: when a component exists on both
+platforms, the native version must use the same dimensions, spacing, typography, radii, colors
+and state transitions as the web version, read from the same theme tokens.
+
+Concretely:
+- Use theme tokens (`theme.space`, `theme.radii`, `theme.typography`, mode-aware gray/accent
+  scales) rather than hardcoded pixel values, so `appearance`, `radius`, `scaling`, `accentColor`
+  and `grayColor` change web and native identically.
+- Match the web's geometry: field heights, paddings, font sizes, border widths and focus rings
+  must be the same numbers on both platforms. Draw focus rings as overlays so focus never shifts
+  layout.
+- Dark mode is not optional: every surface, border, label and helper color must resolve from the
+  current mode. Verify both schemes before considering a component done.
+- The marketing page keeps an HTML/CSS reference for each showcase plus a `/fields` comparison
+  page. Use them to check identity whenever a component's visuals change.
+
 When generating UI code:
 
 1. Use functional React components
