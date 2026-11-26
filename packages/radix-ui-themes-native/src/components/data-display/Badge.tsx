@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, type StyleProp, ViewStyle, TextStyle } from 'react-native';
 import { View } from '../primitives';
 import { Text } from '../typography';
@@ -70,43 +70,42 @@ const Badge = React.forwardRef<any, BadgeProps>(
 
     const activeColor = color || theme.accentColor;
 
-    // Get size values
-    const getSizeValues = () => {
-      // const radii = theme.radii;
-      switch (size) {
-        case 1:
-          return {
-            paddingVertical: 0.5,
-            paddingHorizontal: 6,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 2:
-          return {
-            paddingVertical: 1,
-            paddingHorizontal: 6,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 4:
-          return {
-            paddingVertical: 6,
-            paddingHorizontal: 12,
-            fontSize: theme.typography.fontSizes[3].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 3:
-        default:
-          return {
-            paddingVertical: 3,
-            paddingHorizontal: 8,
-            fontSize: theme.typography.fontSizes[2].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-      }
-    };
-
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (size) {
+          case 1:
+            return {
+              paddingVertical: 0.5,
+              paddingHorizontal: 6,
+              fontSize: theme.typography.fontSizes[1].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 2:
+            return {
+              paddingVertical: 1,
+              paddingHorizontal: 6,
+              fontSize: theme.typography.fontSizes[1].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 3:
+          default:
+            return {
+              paddingVertical: 3,
+              paddingHorizontal: 8,
+              fontSize: theme.typography.fontSizes[2].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 4:
+            return {
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              fontSize: theme.typography.fontSizes[3].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+        }
+      },
+      [size, theme.typography.fontSizes, selectedRadius, radii]
+    );
 
     // Get colors based on variant and mode using the helper function
     const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
@@ -114,7 +113,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
     const badgeStyle: ViewStyle = {
       backgroundColor: variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
-      borderWidth: variant === 'outline' || 'surface' ? 1 : 0,
+      borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
       borderRadius: sizeValues.borderRadius,
       paddingVertical: sizeValues.paddingVertical,
       paddingHorizontal: sizeValues.paddingHorizontal,

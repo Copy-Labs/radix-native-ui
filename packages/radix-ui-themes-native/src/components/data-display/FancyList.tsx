@@ -96,7 +96,7 @@ const FancyList = <T extends unknown>({
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   // Use alpha colors for subtle dividers
   const dividerColor = isDark ? grayAlpha['6'] : grayAlpha['5'];

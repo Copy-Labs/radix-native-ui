@@ -167,6 +167,18 @@ import { SearchIcon } from './icons';
 TextArea shares the TextField visual language, including the underline variant — useful for a
 large, single-input screen such as a notes prompt.
 
+### Visual design
+
+The modern variants use Apple-inspired design principles matching TextField:
+
+- **Translucent fills** — `rgba(120,120,128,0.10)` in light mode and `rgba(255,255,255,0.07)` in dark mode create a frosted-glass surface feel.
+- **Soft focus rings** — `rgba(0,122,255,0.14)` accent ring that blends smoothly instead of a harsh overlay.
+- **Error & success rings** — soft translucent colors (`rgba(255,59,48,0.12)` for error, `rgba(52,199,89,0.12)` for success) instead of solid theme colors.
+- **Asymmetric padding** — 8px left padding brings text closer to the edge, while 20px right padding provides a visual "stop" for balanced readability.
+- **Floating label animation** — the label scales down from `transformOrigin: 'left top'` with a smooth `translateY(-11px)` lift, keeping the left edge anchored.
+- **Smooth transitions** — on web, state changes (focus, hover, status) animate with `180ms cubic-bezier(0.23, 1, 0.32, 1)` easing.
+- **Min-height** — 116px minimum height with vertical scrolling support up to 220px max height.
+
 ```tsx
 <TextArea variant="filled" label="Bio" placeholder="A line about you"
   message="Shown on your public profile." />

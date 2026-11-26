@@ -16,6 +16,7 @@ import { Text } from '../typography';
 import { type ButtonProps, Heading } from '../../components';
 import { Button } from '../../components';
 import { getGrayAlpha } from '../../theme/color-helpers';
+import { XIcon } from '../utilities/icons';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import type { HeadingProps } from '../typography/Heading';
@@ -71,7 +72,7 @@ export const DialogRoot = ({
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
   return (
@@ -147,7 +148,7 @@ interface DialogOverlayProps {
 }
 
 export const DialogOverlay = ({ style }: DialogOverlayProps) => {
-  const { grayAlpha } = useDialog();
+  const { onOpenChange } = useDialog();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
@@ -156,7 +157,7 @@ export const DialogOverlay = ({ style }: DialogOverlayProps) => {
   const overlayColor = isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(10, 10, 10, 0.6)';
 
   return (
-    <TouchableWithoutFeedback>
+    <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
       <View
         style={[
           styles.overlay,
@@ -278,15 +279,11 @@ export const DialogContent = ({
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         >
-          <Text
-            style={{
-              color: isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12],
-              fontSize: 16,
-              fontWeight: '600',
-            }}
-          >
-            ✕
-          </Text>
+          <XIcon
+            width={14}
+            height={14}
+            color={isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12]}
+          />
         </Pressable>
       )}
     </View>

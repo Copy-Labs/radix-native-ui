@@ -1,6 +1,5 @@
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, useMemo } from 'react';
 import { StyleSheet, type StyleProp, ViewStyle } from 'react-native';
-import { Slot } from '../utilities/Slot';
 import { View } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
@@ -12,7 +11,7 @@ interface CardProps {
    */
   asChild?: boolean;
   /**
-   * Color scheme for the badge
+   * Color scheme for the card
    * @default undefined (uses theme's accentColor)
    */
   color?: Color;
@@ -78,28 +77,26 @@ const Card = React.forwardRef<any, CardProps>(
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
-    // const radii = theme.radii;
     const radii = theme.radii[radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
     const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
 
-    // Get size values
-    const getSizeValues = () => {
-      switch (size) {
-        case 1:
-          return { padding: theme.space[3] };
-        case 2:
-          return { padding: theme.space[4] };
-        case 3:
-          return { padding: theme.space[5] };
-        case 4:
-          return { padding: theme.space[6] };
-        default:
-          return { padding: theme.space[4] };
-      }
-    };
-
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (size) {
+          case 1:
+            return { padding: theme.space[3] };
+          case 2:
+          default:
+            return { padding: theme.space[4] };
+          case 3:
+            return { padding: theme.space[5] };
+          case 4:
+            return { padding: theme.space[6] };
+        }
+      },
+      [size, theme.space]
+    );
 
     // Get variant styles - using alpha colors for better transparency
     const getVariantStyles = () => {
@@ -140,27 +137,21 @@ const Card = React.forwardRef<any, CardProps>(
 
     const variantStyles = getVariantStyles();
 
-    // Get shadow from theme based on mode
-    const shadows = isDark ? theme.shadows.dark : theme.shadows.light;
-    const shadowStyle = shadows?.[2]?.[0] || {};
-
     const cardStyle: ViewStyle = {
       backgroundColor: variantStyles.backgroundColor,
       borderColor: variantStyles.borderColor,
       borderWidth: variantStyles.borderWidth,
-      borderRadius: selectedRadius === 'full' ? 9999 : radii, // radii.medium,
+      borderRadius: selectedRadius === 'full' ? 9999 : radii,
       padding: sizeValues.padding,
-      // ...shadowStyle,
     };
 
     if (asChild) {
-      return (
-        <Slot ref={ref} style={style as any} {...rest}>
-          <View style={[styles.card, cardStyle]}>
-            {children}
-          </View>
-        </Slot>
-      );
+      const firstChild = React.Children.only(children);
+      return React.cloneElement(firstChild, {
+        style: [firstChild.props.style, styles.card, cardStyle, style],
+        ref,
+        ...rest,
+      });
     }
 
     return (
@@ -182,7 +173,7 @@ const CardFooter = ({ children, separate = true }: CardFooterProps) => {
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   return (
     <View

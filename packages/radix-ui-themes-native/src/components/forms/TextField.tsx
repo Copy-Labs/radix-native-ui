@@ -26,7 +26,7 @@ const AnimatedLabelText = Animated.createAnimatedComponent(PrimitiveText);
 
 interface TextFieldProps extends TextInputProps {
   /**
-   * Color scheme for the badge
+   * Color scheme for the text field
    * @default undefined (uses theme's accentColor)
    */
   color?: Color;
@@ -246,7 +246,7 @@ const TextFieldRoot = React.forwardRef<
     highContrast = false,
     radius = 'medium',
     size = '2',
-    variant = 'outline',
+    variant = 'soft',
     status,
     message,
     counter = false,
@@ -290,41 +290,41 @@ const TextFieldRoot = React.forwardRef<
     onChangeText?.(text);
   };
 
-  // Get size values
-  const getSizeValues = () => {
-    switch (Number(size)) {
-      case 1:
-        return {
-          fontSize: theme.typography.fontSizes[4].fontSize,
-          paddingVertical: theme.space[2],
-          paddingHorizontal: theme.space[3],
-          borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          height: multiline ? undefined : 36,
-          slotPadding: theme.space[1],
-        };
-      case 3:
-        return {
-          fontSize: theme.typography.fontSizes[6].fontSize,
-          paddingVertical: theme.space[4],
-          paddingHorizontal: theme.space[4],
-          borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          height: multiline ? undefined : 56,
-          slotPadding: theme.space[3],
-        };
-      case 2:
-      default:
-        return {
-          fontSize: theme.typography.fontSizes[5].fontSize,
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[3],
-          borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          height: multiline ? undefined : 44,
-          slotPadding: theme.space[2],
-        };
-    }
-  };
-
-  const sizeValues = getSizeValues();
+  const sizeValues = useMemo(
+    () => {
+      switch (Number(size)) {
+        case 1:
+          return {
+            fontSize: theme.typography.fontSizes[4].fontSize,
+            paddingVertical: theme.space[2],
+            paddingHorizontal: theme.space[3],
+            borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            height: multiline ? undefined : 36,
+            slotPadding: theme.space[1],
+          };
+        case 3:
+          return {
+            fontSize: theme.typography.fontSizes[6].fontSize,
+            paddingVertical: theme.space[4],
+            paddingHorizontal: theme.space[4],
+            borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            height: multiline ? undefined : 56,
+            slotPadding: theme.space[3],
+          };
+        case 2:
+        default:
+          return {
+            fontSize: theme.typography.fontSizes[5].fontSize,
+            paddingVertical: theme.space[3],
+            paddingHorizontal: theme.space[3],
+            borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            height: multiline ? undefined : 44,
+            slotPadding: theme.space[2],
+          };
+      }
+    },
+    [size, theme.typography.fontSizes, theme.space, selectedRadius, radii, multiline]
+  );
   const defaultSlotPadding = sizeValues.slotPadding;
 
   // Process children to separate slots from text input
@@ -402,7 +402,6 @@ const TextFieldRoot = React.forwardRef<
   // ring (drawn as an overlay so focus never shifts layout).
   // All variants share the web-native geometry; only surface/border semantics
   // differ. Keeping one geometry is what makes web and native pixel-identical.
-  const isModern = true;
   const isUnderline = variant === 'underline';
   const isFloating = variant === 'floating';
   const isSearch = variant === 'search';
@@ -450,8 +449,7 @@ const TextFieldRoot = React.forwardRef<
         : statusColor ?? (isDark ? 'rgba(10,132,255,0.18)' : 'rgba(0,122,255,0.14)');
 
   const inputContainerBorderColor = () => {
-    if (isModern) return 'transparent';
-    return isFocused ? theme.colors[activeColor]['8'] : 'transparent';
+    return 'transparent';
   };
 
   const inputContainerStyle: ViewStyle = {
@@ -460,16 +458,10 @@ const TextFieldRoot = React.forwardRef<
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: isModern ? 0 : 2,
+    borderWidth: 0,
     borderColor: inputContainerBorderColor(),
-    backgroundColor: isModern
-      ? fieldFill
-      : disabled
-        ? isDark
-          ? grayAlpha['3']
-          : grayAlpha['2']
-        : variantColors.backgroundColor,
-    borderRadius: isModern ? fieldRadius : sizeValues.borderRadius,
+    backgroundColor: fieldFill,
+    borderRadius: fieldRadius,
     opacity: disabled ? 0.6 : 1,
   };
 
@@ -504,25 +496,25 @@ const TextFieldRoot = React.forwardRef<
           borderBottomColor: isFocused || statusColor ? accentLine : fieldBorder,
         }
       : {}),
-    borderRadius: isModern ? fieldRadius : sizeValues.borderRadius,
-    paddingLeft: isModern ? (isUnderline ? 2 : 8) : sizeValues.paddingHorizontal / 4,
-    paddingRight: isModern ? (isUnderline ? 2 : 20) : sizeValues.paddingHorizontal / 2,
-    paddingVertical: isModern ? 0 : sizeValues.paddingVertical / 4,
+    borderRadius: fieldRadius,
+    paddingLeft: isUnderline ? 2 : 8,
+    paddingRight: isUnderline ? 2 : 20,
+    paddingVertical: 0,
   };
 
   const inputStyle = {
-    fontSize: isModern ? modernFontSize : sizeValues.fontSize,
+    fontSize: modernFontSize,
     fontWeight: largeText ? ('600' as const) : undefined,
-    letterSpacing: isModern && largeText ? -0.9 : undefined,
-    color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
-    paddingLeft: isModern ? (isUnderline ? 2 : isFloating ? 8 : 8) : sizeValues.paddingHorizontal / 4,
-    paddingRight: isModern ? (isUnderline ? 2 : isFloating ? 20 : 20) : sizeValues.paddingHorizontal / 2,
-    paddingVertical: isModern ? (isUnderline ? 8 : isFloating ? 0 : 13) : sizeValues.paddingVertical / 4,
-    paddingTop: isModern && isFloating ? 22 : isModern && isUnderline ? 8 : undefined,
-    paddingBottom: isModern && isFloating ? 8 : undefined,
-    height: isModern ? modernHeight + (isFloating ? 8 : 0) : sizeValues.height,
+    letterSpacing: largeText ? -0.9 : undefined,
+    color: grayScale[12],
+    paddingLeft: isUnderline ? 2 : 8,
+    paddingRight: isUnderline ? 2 : 20,
+    paddingVertical: isUnderline ? 8 : isFloating ? 0 : 13,
+    paddingTop: isFloating ? 22 : isUnderline ? 8 : undefined,
+    paddingBottom: isFloating ? 8 : undefined,
+    height: modernHeight + (isFloating ? 8 : 0),
     textAlignVertical: 'center' as const,
-    borderRadius: isModern ? fieldRadius : sizeValues.borderRadius,
+    borderRadius: fieldRadius,
   };
 
   // HTML mockup helper text: 12px, color #8e8e93 (tertiary gray)
@@ -545,7 +537,7 @@ const TextFieldRoot = React.forwardRef<
     position: 'absolute' as const,
     // Floating label left position matches the text's left padding (8px) so the label
     // sits where the text starts before focus, and stays aligned after focus.
-    left: 10,
+    left: 16,
     top: largeText ? 26 : (isFloating ? 16 : 21),
     color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
     fontSize: modernFontSize,
@@ -572,7 +564,7 @@ const TextFieldRoot = React.forwardRef<
     defaultValue,
     onChangeText: handleChangeText,
     placeholder,
-    placeholderTextColor: isModern ? (isDark ? '#7d7d82' : '#8e8e93') : neutralColor !== 'gray' ? theme.colors[neutralColor][12] + '99' : grayScale[9],
+    placeholderTextColor: isDark ? '#7d7d82' : '#8e8e93',
     editable: !disabled,
     secureTextEntry,
     keyboardType,
@@ -593,7 +585,7 @@ const TextFieldRoot = React.forwardRef<
         </PrimitiveText>
       )}
       <View style={inputContainerStyle}>
-        {isModern && !isUnderline && <View style={ringStyle} pointerEvents="none" />}
+        {!isUnderline && <View style={ringStyle} pointerEvents="none" />}
         <Flex align={'center'} direction={'row'} style={inputInnerContainerStyle}>
           {label && isFloating && (
             <AnimatedLabelText style={floatingLabelStyle} pointerEvents="none">

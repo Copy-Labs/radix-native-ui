@@ -356,7 +356,7 @@ const SegmentedControlRoot = ({
   const globalHaptics = useHaptics();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const activeColor = color || theme.accentColor;
   const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
   const selectedRadius = radius || theme.radius;

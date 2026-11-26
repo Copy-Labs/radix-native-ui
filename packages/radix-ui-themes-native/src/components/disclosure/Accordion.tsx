@@ -217,7 +217,7 @@ const AccordionItem = React.forwardRef<
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   const isOpen = context.type === 'single'
     ? context.value === value
@@ -503,7 +503,7 @@ const AccordionContent = React.forwardRef<
   const { open } = itemContext;
   const { size } = accordionContext;
 
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   // Track content height
   const [contentHeight, setContentHeight] = useState(0);

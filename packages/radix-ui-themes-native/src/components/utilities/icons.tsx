@@ -218,8 +218,70 @@ const styles = StyleSheet.create({
     height: 2,
     borderRadius: 1,
   },
+  xContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  xArm: {
+    position: 'absolute',
+    borderRadius: 1,
+  },
 });
 
-export { ChevronDownIcon, ThickCheckIcon, ThickChevronRightIcon, ThickDividerHorizontalIcon };
+/**
+ * XIcon - A close/cross icon using React Native View
+ */
+const XIcon = React.forwardRef<View, IconProps>(
+  ({ width = 12, height = 12, style, color = 'currentColor' }, _forwardedRef) => {
+    const armWidth = width * 0.85;
+    const armHeight = 1.5;
+
+    return (
+      <View
+        style={[
+          styles.xContainer,
+          {
+            width,
+            height,
+          },
+          style,
+        ]}
+      >
+        <View
+          style={[
+            styles.xArm,
+            {
+              width: armWidth,
+              height: armHeight,
+              backgroundColor: color,
+              transform: [{ rotate: '45deg' }],
+            },
+          ]}
+        />
+        <View
+          style={[
+            styles.xArm,
+            {
+              width: armWidth,
+              height: armHeight,
+              backgroundColor: color,
+              transform: [{ rotate: '-45deg' }],
+            },
+          ]}
+        />
+      </View>
+    );
+  }
+);
+
+XIcon.displayName = 'XIcon';
+
+export {
+  ChevronDownIcon,
+  ThickCheckIcon,
+  ThickChevronRightIcon,
+  ThickDividerHorizontalIcon,
+  XIcon,
+};
 
 export type { IconProps };

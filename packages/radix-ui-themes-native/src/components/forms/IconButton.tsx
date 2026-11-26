@@ -104,7 +104,7 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
     const mode = useThemeMode();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
     const accentAlpha = getAccentAlpha(theme);
     // const radii = theme.radii;

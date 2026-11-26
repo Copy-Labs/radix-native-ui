@@ -49,12 +49,14 @@ export const AnimatedPressable = React.memo(
       // Animated values for press feedback
       const scaleAnim = useRef(new Animated.Value(1)).current;
       const opacityAnim = useRef(new Animated.Value(1)).current;
+      const animationRef = useRef<Animated.CompositeAnimation | null>(null);
 
       // Animation function for press in
       const animatePressIn = useCallback(() => {
         if (disabled) return;
-
-        Animated.parallel([
+        // Cancel any in-flight animation before starting a new one
+        animationRef.current?.stop();
+        animationRef.current = Animated.parallel([
           Animated.timing(scaleAnim, {
             toValue: pressedScale,
             duration: animationDuration,
@@ -70,7 +72,9 @@ export const AnimatedPressable = React.memo(
 
       // Animation function for press out
       const animatePressOut = useCallback(() => {
-        Animated.parallel([
+        // Cancel any in-flight animation before starting a new one
+        animationRef.current?.stop();
+        animationRef.current = Animated.parallel([
           Animated.timing(scaleAnim, {
             toValue: 1,
             duration: animationDuration,

@@ -16,12 +16,12 @@ export interface AvatarProps {
    */
   alt?: string;
   /**
-   * Color scheme for the badge
+   * Color scheme for the avatar
    * @default undefined (uses theme's accentColor)
    */
   color?: Color;
   /**
-   * Button variant
+   * Avatar variant
    * @default 'solid'
    */
   variant?: 'solid' | 'soft';
@@ -90,40 +90,40 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
     const mode = useThemeMode();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
-    const radii = theme.radii[radius!] ?? theme.radii.medium;
+    const radii = radius ? theme.radii[radius] : theme.radii.medium;
     const selectedRadius = radius || theme.radius;
     const [imageError, setImageError] = useState(false);
     const variantColors = useMemo(() => getVariantColors(theme, activeColor, mode, variant, highContrast), [getVariantColors, color, variant, highContrast, isDark, theme]);
 
-    // Size values based on theme
-    const getSizeValues = () => {
-      switch (size) {
-        case 1:
-          return { size: 24, fontSize: 10, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 2:
-          return { size: 32, fontSize: 12, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 3:
-          return { size: 48, fontSize: 18, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 4:
-          return { size: 64, fontSize: 24, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 5:
-          return { size: 80, fontSize: 32, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 6:
-          return { size: 96, fontSize: 48, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 7:
-          return { size: 128, fontSize: 60, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 8:
-          return { size: 144, fontSize: 72, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        case 9:
-          return { size: 160, fontSize: 88, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-        default:
-          return { size: 32, fontSize: 12, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii, };
-      }
-    };
-
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (size) {
+          case 1:
+            return { size: 24, fontSize: 10, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 2:
+            return { size: 32, fontSize: 12, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 3:
+            return { size: 48, fontSize: 18, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 4:
+            return { size: 64, fontSize: 24, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 5:
+            return { size: 80, fontSize: 32, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 6:
+            return { size: 96, fontSize: 48, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 7:
+            return { size: 128, fontSize: 60, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 8:
+            return { size: 144, fontSize: 72, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          case 9:
+            return { size: 160, fontSize: 88, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+          default:
+            return { size: 32, fontSize: 12, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
+        }
+      },
+      [size, selectedRadius, radii]
+    );
     // Use alpha colors for border and background
     const borderColor = grayAlpha['6'];
     const backgroundColor = grayAlpha['3'];
@@ -157,7 +157,7 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
           {
             width: sizeValues.size,
             height: sizeValues.size,
-            borderRadius: sizeValues.borderRadius, // sizeValues.size / 2,
+            borderRadius: sizeValues.borderRadius,
             borderColor: variantColors.borderColor,
             borderWidth: sizeValues.borderWidth,
             backgroundColor: 'transparent',
@@ -174,7 +174,7 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
             style={{
               width: '100%',
               height: '100%',
-              borderRadius: sizeValues.borderRadius, // sizeValues.size / 2,
+              borderRadius: sizeValues.borderRadius,
             }}
             resizeMode="cover"
             onError={() => setImageError(true)}

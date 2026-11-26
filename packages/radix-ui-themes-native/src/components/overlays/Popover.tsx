@@ -77,7 +77,7 @@ export const PopoverRoot = ({
   const theme = useTheme();
   const mode = useThemeMode();
   const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const accentColor = getAccentColor(theme, mode)[9];
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();

@@ -544,7 +544,7 @@ export const SidebarRoot = ({
   const theme = useTheme();
   const mode = useThemeMode();
   const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
   // The Modal is unmounted while the overlay is closed, so the page itself

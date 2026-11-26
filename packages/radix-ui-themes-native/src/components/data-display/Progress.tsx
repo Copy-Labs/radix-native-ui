@@ -98,7 +98,7 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
     const theme = useTheme();
     const mode = useThemeMode();
     const isDark = mode === 'dark';
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
     const colorScale = getColorScale(theme, activeColor, mode);
     const colorAlpha = getColorAlpha(theme, activeColor);

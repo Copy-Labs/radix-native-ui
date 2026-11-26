@@ -95,7 +95,7 @@ const TooltipRoot = ({
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 

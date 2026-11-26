@@ -219,8 +219,17 @@ export const SelectRoot = ({
       if (typeof node === 'number') return String(node);
       if (!node) return '';
       if (Array.isArray(node)) return node.map(extractText).join('');
-      if (React.isValidElement(node) && node.props.children) {
-        return extractText(node.props.children);
+      if (React.isValidElement(node)) {
+        // Handle React.Fragment
+        if (node.type === React.Fragment) {
+          const childNodes = Array.isArray(node.props.children)
+            ? node.props.children
+            : [node.props.children];
+          return childNodes.map(extractText).join('');
+        }
+        if (node.props.children) {
+          return extractText(node.props.children);
+        }
       }
       return '';
     };
@@ -233,6 +242,11 @@ export const SelectRoot = ({
         return;
       }
       if (React.isValidElement(node)) {
+        // Handle React.Fragment — walk its children without trying to register it
+        if (node.type === React.Fragment && node.props.children) {
+          walkChildren(node.props.children);
+          return;
+        }
         // Check if this is a SelectItem (has value prop and children)
         if (node.props && 'value' in node.props && node.props.children) {
           const itemValue = node.props.value;
@@ -701,41 +715,41 @@ export const SelectItem = ({ children, value: itemValue, disabled = false, style
     }
   }, [size, theme.space]);
 
-  // Get size values
-  const getSizeValues = () => {
-    switch (size) {
-      case 1:
-        return {
-          boxSize: 20,
-          iconSize: 11,
-          fontSize: theme.typography.fontSizes[1].fontSize,
-          gap: theme.space[1],
-          borderWidth: 1,
-          height: 2.5,
-        };
-      case 3:
-        return {
-          boxSize: 28,
-          iconSize: 16,
-          fontSize: theme.typography.fontSizes[3].fontSize,
-          gap: theme.space[3],
-          borderWidth: 1,
-          height: 3,
-        };
-      case 2:
-      default:
-        return {
-          boxSize: 24,
-          iconSize: 12,
-          fontSize: theme.typography.fontSizes[2].fontSize,
-          gap: theme.space[2],
-          borderWidth: 1,
-          height: 2.7,
-        };
-    }
-  };
-
-  const sizeValues = getSizeValues();
+  const sizeValues = useMemo(
+    () => {
+      switch (size) {
+        case 1:
+          return {
+            boxSize: 20,
+            iconSize: 11,
+            fontSize: theme.typography.fontSizes[1].fontSize,
+            gap: theme.space[1],
+            borderWidth: 1,
+            height: 2.5,
+          };
+        case 3:
+          return {
+            boxSize: 28,
+            iconSize: 16,
+            fontSize: theme.typography.fontSizes[3].fontSize,
+            gap: theme.space[3],
+            borderWidth: 1,
+            height: 3,
+          };
+        case 2:
+        default:
+          return {
+            boxSize: 24,
+            iconSize: 12,
+            fontSize: theme.typography.fontSizes[2].fontSize,
+            gap: theme.space[2],
+            borderWidth: 1,
+            height: 2.7,
+          };
+      }
+    },
+    [size, theme.typography.fontSizes, theme.space]
+  );
 
   const handlePress = () => {
     if (!disabled) {
@@ -930,7 +944,7 @@ export const SelectLabel = ({ children, style = {} }: SelectLabelProps) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.01)',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   content: {
     shadowColor: '#000',

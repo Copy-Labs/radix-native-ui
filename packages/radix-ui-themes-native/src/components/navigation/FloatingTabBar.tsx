@@ -93,10 +93,8 @@ interface ItemLayout {
   iconY?: number;
 }
 
-interface FloatingTabBarContextValue {
-  activeValue: string;
-  /** Item under the finger mid-drag (the pill hover preview), or null. */
-  hoverValue: string | null;
+/** Stable context values that don't change on every hover. */
+interface FloatingTabBarStableContext {
   select: (value: string) => void;
   reportLayout: (value: string, patch: ItemLayout) => void;
   forgetLayout: (value: string) => void;
@@ -117,10 +115,26 @@ interface FloatingTabBarContextValue {
   radii: number;
 }
 
-const FloatingTabBarContext = createContext<FloatingTabBarContextValue | null>(null);
+/** Unstable context values that change frequently during drag. */
+interface FloatingTabBarUnstableContext {
+  activeValue: string;
+  /** Item under the finger mid-drag (the pill hover preview), or null. */
+  hoverValue: string | null;
+}
 
-function useFloatingTabBarContext(component: string) {
-  const context = useContext(FloatingTabBarContext);
+const FloatingTabBarStableContext = createContext<FloatingTabBarStableContext | null>(null);
+const FloatingTabBarUnstableContext = createContext<FloatingTabBarUnstableContext | null>(null);
+
+function useFloatingTabBarStableContext(component: string) {
+  const context = useContext(FloatingTabBarStableContext);
+  if (!context) {
+    throw new Error(`FloatingTabBar.${component} must be used within FloatingTabBar.Root`);
+  }
+  return context;
+}
+
+function useFloatingTabBarUnstableContext(component: string) {
+  const context = useContext(FloatingTabBarUnstableContext);
   if (!context) {
     throw new Error(`FloatingTabBar.${component} must be used within FloatingTabBar.Root`);
   }
@@ -265,7 +279,7 @@ const FloatingTabBarRoot = ({
 
   const metrics = SIZE_METRICS[size];
   const radii = theme.radii[radius] ?? theme.radii.medium;
-  const surfaceColor = isDark ? grayScale['2'] : '#FFFFFF';
+  const surfaceColor = isDark ? grayScale['2'] : grayScale['1'];
 
   // -------------------------------------------------------------------------
   // Shared pill state. `pillX` is the pill's translateX (surface coords);
@@ -502,10 +516,9 @@ const FloatingTabBarRoot = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dragToSelect, disabled, globalHaptics, hapticFeedback, select, readyLayouts, centerOf, positionPill, effectivePillWidth]);
 
-  const contextValue = useMemo<FloatingTabBarContextValue>(
+  // Stable context — doesn't change on every hover
+  const stableContextValue = useMemo<FloatingTabBarStableContext>(
     () => ({
-      activeValue,
-      hoverValue,
       select,
       reportLayout: reportLayoutImpl,
       forgetLayout,
@@ -522,13 +535,11 @@ const FloatingTabBarRoot = ({
       disabledTintColor: grayScale['7'],
       // Solid accent for the count bubble; gray bars get a dark neutral dot.
       badgeBackgroundColor: activeColor === 'gray' ? grayScale['11'] : solidColors.backgroundColor,
-      badgeTextColor: '#FFFFFF',
+      badgeTextColor: grayScale['1'],
       surfaceColor,
       radii: radius === 'full' ? 9999 : radii,
     }),
     [
-      activeValue,
-      hoverValue,
       select,
       reportLayoutImpl,
       forgetLayout,
@@ -547,6 +558,12 @@ const FloatingTabBarRoot = ({
     ]
   );
 
+  // Unstable context — changes on every hover/active change
+  const unstableContextValue = useMemo<FloatingTabBarUnstableContext>(
+    () => ({ activeValue, hoverValue }),
+    [activeValue, hoverValue]
+  );
+
   // A frosted-glass surface: a translucent fill plus a hairline light edge.
   // react-native-web keeps the alpha, native gets the nearest surface token.
   const glassColor = isDark ? 'rgba(32,32,35,0.82)' : 'rgba(255,255,255,0.82)';
@@ -562,7 +579,7 @@ const FloatingTabBarRoot = ({
   };
 
   const pillStyle: ViewStyle = {
-    backgroundColor: variant === 'dock' ? (isDark ? grayScale['3'] : '#FFFFFF') : softColors.backgroundColor,
+    backgroundColor: variant === 'dock' ? (isDark ? grayScale['3'] : grayScale['1']) : softColors.backgroundColor,
     borderWidth: variant === 'dock' ? 1 : 0,
     borderColor: glassEdge,
     width: effectivePillWidth,
@@ -591,7 +608,8 @@ const FloatingTabBarRoot = ({
   });
 
   return (
-    <FloatingTabBarContext.Provider value={contextValue}>
+    <FloatingTabBarStableContext.Provider value={stableContextValue}>
+      <FloatingTabBarUnstableContext.Provider value={unstableContextValue}>
       <View style={[surfaceStyle, style]} {...panResponder.panHandlers}>
         {/* One shared pill, painted beneath every item (iOS paints in DOM
             order); pointer Events are off so touches reach the items. */}
@@ -615,7 +633,8 @@ const FloatingTabBarRoot = ({
         />
         {children}
       </View>
-    </FloatingTabBarContext.Provider>
+    </FloatingTabBarUnstableContext.Provider>
+    </FloatingTabBarStableContext.Provider>
   );
 };
 
@@ -644,9 +663,9 @@ interface FloatingTabBarItemProps {
 }
 
 const FloatingTabBarItem = ({ value, label, icon, badge, disabled, style }: FloatingTabBarItemProps) => {
+  const stable = useFloatingTabBarStableContext('Item');
+  const { activeValue, hoverValue } = useFloatingTabBarUnstableContext('Item');
   const {
-    activeValue,
-    hoverValue,
     select,
     reportLayout,
     forgetLayout,
@@ -659,7 +678,7 @@ const FloatingTabBarItem = ({ value, label, icon, badge, disabled, style }: Floa
     badgeBackgroundColor,
     badgeTextColor,
     surfaceColor,
-  } = useFloatingTabBarContext('Item');
+  } = stable;
 
   const isDisabled = rootDisabled || !!disabled;
   const isActive = activeValue === value;

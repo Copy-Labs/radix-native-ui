@@ -25,7 +25,7 @@ import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 
 interface ButtonProps {
   /**
-   * Color scheme for the badge
+   * Color scheme for the button
    * @default undefined (uses theme's accentColor)
    */
   color?: Color;
@@ -311,7 +311,7 @@ const Button = React.memo(
         () => ({
           backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
           borderColor: variantColors.borderColor,
-          borderWidth: variant === 'outline' || 'surface' ? 1 : 0,
+          borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
           borderRadius: sizeValues.borderRadius,
           paddingVertical: sizeValues.paddingVertical,
           paddingHorizontal: sizeValues.paddingHorizontal,
@@ -331,7 +331,6 @@ const Button = React.memo(
           color: disabled ? grayAlpha['8'] : variantColors.textColor,
           fontSize: sizeValues.fontSize,
           fontWeight: '500' as const,
-          // lineHeight: sizeValues.fontSize * 1.4,
         }),
         [disabled, grayAlpha, variantColors, sizeValues]
       );

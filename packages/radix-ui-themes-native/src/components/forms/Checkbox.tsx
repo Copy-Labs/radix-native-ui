@@ -1,5 +1,5 @@
 import type { SizeInput } from '../../utils/size';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, type ViewStyle, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
@@ -37,7 +37,7 @@ interface CheckboxProps {
    */
   size?: SizeInput<1 | 2 | 3>;
   /**
-   * Badge variant
+   * Checkbox variant
    * @default 'soft'
    */
   variant?: 'solid' | 'soft' | 'surface' | 'outline';
@@ -106,7 +106,7 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
     const globalHaptics = useHaptics();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
     const checkboxColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
@@ -114,41 +114,41 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
     // Get colors based on variant and mode using the helper function
     const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
 
-    // Get size values
-    const getSizeValues = () => {
-      switch (Number(size)) {
-        case 1:
-          return {
-            boxSize: 20,
-            iconSize: 11,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            gap: theme.space[1],
-            borderWidth: 1,
-            height: 2.5,
-          };
-        case 3:
-          return {
-            boxSize: 28,
-            iconSize: 16,
-            fontSize: theme.typography.fontSizes[3].fontSize,
-            gap: theme.space[3],
-            borderWidth: 1,
-            height: 3,
-          };
-        case 2:
-        default:
-          return {
-            boxSize: 24,
-            iconSize: 12,
-            fontSize: theme.typography.fontSizes[2].fontSize,
-            gap: theme.space[2],
-            borderWidth: 1,
-            height: 2.7,
-          };
-      }
-    };
-
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (Number(size)) {
+          case 1:
+            return {
+              boxSize: 20,
+              iconSize: 11,
+              fontSize: theme.typography.fontSizes[1].fontSize,
+              gap: theme.space[1],
+              borderWidth: 1,
+              height: 2.5,
+            };
+          case 3:
+            return {
+              boxSize: 28,
+              iconSize: 16,
+              fontSize: theme.typography.fontSizes[3].fontSize,
+              gap: theme.space[3],
+              borderWidth: 1,
+              height: 3,
+            };
+          case 2:
+          default:
+            return {
+              boxSize: 24,
+              iconSize: 12,
+              fontSize: theme.typography.fontSizes[2].fontSize,
+              gap: theme.space[2],
+              borderWidth: 1,
+              height: 2.7,
+            };
+        }
+      },
+      [size, theme.typography.fontSizes, theme.space]
+    );
 
     const handlePress = () => {
       if (!disabled) {
@@ -257,7 +257,7 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
             </View>
           )}
         </View>
-        {label && <Text style={[styles.label, labelStyle]}>{label}</Text>}
+        {label && <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>}
       </AnimatedPressable>
     );
   }
@@ -278,9 +278,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  label: {
-    marginLeft: 8,
-  },
+  label: {},
 });
 
 export { Checkbox };

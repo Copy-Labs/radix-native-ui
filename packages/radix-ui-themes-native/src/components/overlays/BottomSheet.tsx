@@ -258,7 +258,7 @@ export const BottomSheetRoot = ({
   const globalHaptics = useHaptics();
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
   // Animate to a specific snap point

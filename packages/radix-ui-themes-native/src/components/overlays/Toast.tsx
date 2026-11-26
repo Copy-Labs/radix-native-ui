@@ -39,7 +39,8 @@ import {
   type ToastActionProps,
   DEFAULT_TOAST_CONFIG,
 } from './Toast.types';
-import { Button, Text } from '../../components';
+import { Text } from '../../components';
+import { XIcon } from '../utilities/icons';
 
 // ============================================================================
 // Toast Context - Uses ThemeContext from ThemeProvider
@@ -431,17 +432,18 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
 
           {/* Close button */}
           {toast.showClose && (
-            <Button color={getVariantColorName(toast.variant)} radius={'large'} size={1} onPress={() => dismiss(true)}>Close</Button>
-            /*<Pressable
-              onPress={() => handleDismiss(true)}
+            <Pressable
+              onPress={() => dismiss(true)}
               style={({ pressed }) => [
                 styles.closeButton,
                 { opacity: pressed ? 0.7 : 1 },
               ]}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
             >
-              <Text style={{ color: colors.textColor, fontSize: 14 }}>✕</Text>
-            </Pressable>*/
+              <XIcon width={14} height={14} color={colors.textColor} />
+            </Pressable>
           )}
         </View>
       </Animated.View>
