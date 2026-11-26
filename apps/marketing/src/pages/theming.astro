@@ -1,0 +1,241 @@
+---
+import Site from '../layouts/site.astro';
+
+const title = 'Theming — Radix Themes Native';
+const description = 'Change a setting and every component follows. Explore the theme system live.';
+---
+
+<Site title={title} description={description} forceLight>
+  <main class="theming-v0">
+<div class="st" style="font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#1A2238;background:#F6F7FB;line-height:1.5;overflow-x:hidden">
+
+<header style="max-width:1560px;margin:0 auto;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-sizing:border-box">
+<a href="#" class="disp" style="font-weight:800;font-size:22px">Radix Themes Native</a>
+<nav style="display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500;flex-wrap:wrap">
+<a href="/components">Components</a>
+<a href="#" style="border-bottom:2px solid #6E56CF">Theming</a>
+<a href="/docs">Docs</a>
+<a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a>
+</nav>
+</header>
+
+<div class="app">
+<aside class="side" aria-label="Theme settings">
+<div><h1 class="disp" style="margin:0 0 6px;font-size:34px;line-height:1;font-weight:800">Theming</h1>
+<p style="margin:0;font-size:14px;color:#4A5268">Change a setting and every component on the right follows.</p></div>
+<fieldset class="ctl"><legend>Accent color</legend><div class="row"><span><input class="sr" type="radio" name="accent" id="a1" checked=""><label class="sw" for="a1" style="background:#6E56CF"><span class="sr">Violet</span></label></span><span><input class="sr" type="radio" name="accent" id="a2"><label class="sw" for="a2" style="background:#3E63DD"><span class="sr">Indigo</span></label></span><span><input class="sr" type="radio" name="accent" id="a3"><label class="sw" for="a3" style="background:#0D74CE"><span class="sr">Blue</span></label></span><span><input class="sr" type="radio" name="accent" id="a4"><label class="sw" for="a4" style="background:#00749E"><span class="sr">Cyan</span></label></span><span><input class="sr" type="radio" name="accent" id="a5"><label class="sw" for="a5" style="background:#0B7A6C"><span class="sr">Teal</span></label></span><span><input class="sr" type="radio" name="accent" id="a6"><label class="sw" for="a6" style="background:#218358"><span class="sr">Green</span></label></span><span><input class="sr" type="radio" name="accent" id="a7"><label class="sw" for="a7" style="background:#BD4B00"><span class="sr">Orange</span></label></span><span><input class="sr" type="radio" name="accent" id="a8"><label class="sw" for="a8" style="background:#CA3214"><span class="sr">Tomato</span></label></span><span><input class="sr" type="radio" name="accent" id="a9"><label class="sw" for="a9" style="background:#CB1D63"><span class="sr">Crimson</span></label></span><span><input class="sr" type="radio" name="accent" id="a10"><label class="sw" for="a10" style="background:#A144AF"><span class="sr">Plum</span></label></span><span><input class="sr" type="radio" name="accent" id="a11"><label class="sw" for="a11" style="background:#7C6A5B"><span class="sr">Bronze</span></label></span><span><input class="sr" type="radio" name="accent" id="a12"><label class="sw" for="a12" style="background:#3C4458"><span class="sr">Slate</span></label></span></div></fieldset><fieldset class="ctl"><legend>Gray scale</legend><div class="row"><span><input class="sr" type="radio" name="gray" id="g1" checked=""><label class="sw" for="g1" style="background:#F5F5F5;border:2px solid #E3E3E3"><span class="sr">Gray</span></label></span><span><input class="sr" type="radio" name="gray" id="g2"><label class="sw" for="g2" style="background:#F3F5F9;border:2px solid #DFE4EE"><span class="sr">Cool</span></label></span><span><input class="sr" type="radio" name="gray" id="g3"><label class="sw" for="g3" style="background:#F2F5F8;border:2px solid #DCE3EB"><span class="sr">Slate</span></label></span><span><input class="sr" type="radio" name="gray" id="g4"><label class="sw" for="g4" style="background:#F2F6F4;border:2px solid #DCE6E0"><span class="sr">Sage</span></label></span><span><input class="sr" type="radio" name="gray" id="g5"><label class="sw" for="g5" style="background:#F4F6F1;border:2px solid #E1E6DA"><span class="sr">Olive</span></label></span><span><input class="sr" type="radio" name="gray" id="g6"><label class="sw" for="g6" style="background:#F7F5F0;border:2px solid #E8E3D8"><span class="sr">Sand</span></label></span></div></fieldset><fieldset class="ctl"><legend>Radius</legend><div class="seg"><span><input class="sr" type="radio" name="radius" id="r1"><label class="sl" for="r1">Sharp</label></span><span><input class="sr" type="radio" name="radius" id="r2" checked=""><label class="sl" for="r2">Soft</label></span><span><input class="sr" type="radio" name="radius" id="r3"><label class="sl" for="r3">Round</label></span><span><input class="sr" type="radio" name="radius" id="r4"><label class="sl" for="r4">Pill</label></span></div></fieldset><fieldset class="ctl"><legend>Scaling</legend><div class="seg"><span><input class="sr" type="radio" name="scale" id="s1"><label class="sl" for="s1">90%</label></span><span><input class="sr" type="radio" name="scale" id="s2" checked=""><label class="sl" for="s2">100%</label></span><span><input class="sr" type="radio" name="scale" id="s3"><label class="sl" for="s3">110%</label></span></div></fieldset><fieldset class="ctl"><legend>Appearance</legend><div class="seg"><span><input class="sr" type="radio" name="mode" id="m1" checked=""><label class="sl" for="m1">Light</label></span><span><input class="sr" type="radio" name="mode" id="m2"><label class="sl" for="m2">Dark</label></span></div></fieldset>
+<a href="https://github.com/Copy-Labs/radix-native-ui/blob/main/docs/api-reference/theme-provider.mdx" style="font-size:14px;font-weight:600;color:#4B3BA0;text-decoration:underline;text-underline-offset:3px">ThemeProvider reference</a>
+</aside>
+
+<main class="cv">
+
+<section class="pc" aria-label="Settings card">
+<div class="fl sb"><h2 class="h" style="font-size:1.7em">Account settings</h2><span class="bd">Pro</span></div>
+<p class="mu" style="margin:.5em 0 1.1em">Manage how you sign in and what we email you.</p>
+<div class="col">
+<div><div style="font-weight:600;margin-bottom:.4em">Email</div><div class="fd">ada@example.com</div></div>
+<div class="fl sb"><span>Product updates</span><span class="tg" style="background:var(--accent)"><i style="right:.2em"></i></span></div>
+<div class="fl sb"><span>Two-step sign in</span><span class="tg" style="background:var(--line)"><i style="left:.2em"></i></span></div>
+<div><div class="fl sb mu" style="font-size:.85em;font-weight:600;margin-bottom:.4em"><span>Profile</span><span>72%</span></div><div class="pg"><i style="width:72%"></i></div></div>
+<div class="fl"><span class="bt" style="flex:1">Save changes</span><span class="bt o" style="flex:1">Cancel</span></div>
+</div>
+<p class="cap">Card · Heading · Text · TextField · Switch · Progress · Button</p>
+</section>
+
+<section class="pc" aria-label="Typography">
+<h2 class="h" style="font-size:2em">Build beautiful apps</h2>
+<p style="margin:.6em 0">Body text sits in a calm scale. <strong>Strong</strong> and <em>Em</em> add emphasis, and <code style="font-family:'JetBrains Mono',monospace;font-size:.9em;background:var(--tint);color:var(--acct);padding:.1em .4em;border-radius:min(var(--rb),.4em)">Code</code> sits inline.</p>
+<div class="fl"><kbd style="font-family:'JetBrains Mono',monospace;font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:min(var(--rb),.4em);padding:.1em .6em;background:var(--surface)">Cmd</kbd><kbd style="font-family:'JetBrains Mono',monospace;font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:min(var(--rb),.4em);padding:.1em .6em;background:var(--surface)">K</kbd><a href="#" style="color:var(--acct);text-decoration:underline;text-underline-offset:3px;font-weight:500">Read the docs</a></div>
+<p class="cap">Heading · Text · Strong · Em · Code · Kbd · Link</p>
+</section>
+
+<section class="pc" aria-label="Buttons">
+<div class="fl"><span class="bt">Solid</span><span class="bt s">Soft</span><span class="bt o">Outline</span><span class="bt g">Ghost</span></div>
+<p class="cap">Button</p>
+</section>
+
+<section class="pc" aria-label="Form controls">
+<div class="col">
+<div><div style="font-weight:600;margin-bottom:.4em">Name</div><div class="fd">Ada Kone</div></div>
+<div><div style="font-weight:600;margin-bottom:.4em">Plan</div><div class="fd fl sb" style="color:var(--text)">Team<span class="mu">▾</span></div></div>
+<div class="fl" style="gap:1.4em"><span class="fl" style="gap:.5em"><span class="ck" style="background:var(--accent)">✓</span>Done</span><span class="fl" style="gap:.5em"><span class="ck" style="border:1.5px solid var(--line)"></span>To do</span></div>
+<div class="fl" style="gap:1.4em"><span class="fl" style="gap:.5em"><span class="rd" style="border:.4em solid var(--accent)"></span>Monthly</span><span class="fl" style="gap:.5em"><span class="rd" style="border:1.5px solid var(--line)"></span>Yearly</span></div>
+<div class="fl" style="gap:1.4em"><span class="tg" style="background:var(--accent)"><i style="right:.2em"></i></span><span class="tg" style="background:var(--line)"><i style="left:.2em"></i></span></div>
+</div>
+<p class="cap">TextField · Select · Checkbox · Radio · Switch</p>
+</section>
+
+<section class="pc" aria-label="Avatar and badge">
+<div class="fl" style="margin-bottom:1em"><span class="av">AK</span><span class="av" style="background:var(--tint);color:var(--acct)">JO</span><span class="av" style="background:var(--surface);color:var(--text)">TB</span></div>
+<div class="fl"><span class="bd">New</span><span class="bd" style="background:var(--surface);color:var(--text)">Draft</span><span class="bd" style="background:transparent;border:1px solid var(--accent)">Beta</span></div>
+<p class="cap">Avatar · Badge</p>
+</section>
+
+<section class="pc" aria-label="Progress and spinner">
+<div class="col"><div><div class="fl sb mu" style="font-size:.85em;font-weight:600;margin-bottom:.4em"><span>Upload</span><span>48%</span></div><div class="pg"><i style="width:48%"></i></div></div>
+<div class="fl"><div class="sp" role="status" aria-label="Loading"></div><span class="mu">Syncing…</span></div></div>
+<p class="cap">Progress · Spinner</p>
+</section>
+
+<section class="pc" aria-label="Table">
+<div class="tb" style="font-weight:600;border-bottom:1.5px solid var(--text)"><span>Name</span><span>Role</span><span>Status</span></div>
+<div class="tb"><span>Ada K.</span><span>Design</span><span>Active</span></div>
+<div class="tb" style="border-bottom:0"><span>Jo O.</span><span>Mobile</span><span>Away</span></div>
+<p class="cap">Table</p>
+</section>
+
+<section class="pc" aria-label="Navigation">
+<div class="col" style="gap:1.2em">
+<div class="fl" style="gap:1.4em;font-weight:600;border-bottom:1px solid var(--line)"><span style="padding-bottom:.6em;border-bottom:.2em solid var(--accent);margin-bottom:-1px">Account</span><span class="mu" style="padding-bottom:.6em">Billing</span><span class="mu" style="padding-bottom:.6em">Team</span></div>
+<div style="display:flex;gap:.3em;padding:.3em;border-radius:var(--rb);background:var(--surface);font-weight:600;text-align:center"><span style="flex:1;padding:.5em 0;border-radius:var(--rb);background:var(--accent);color:#fff">Day</span><span class="mu" style="flex:1;padding:.5em 0">Week</span><span class="mu" style="flex:1;padding:.5em 0">Month</span></div>
+<div style="display:flex;gap:.3em;padding:.35em;border-radius:max(var(--rb),var(--r) / 2);background:var(--text);color:var(--screen);font-weight:600;justify-content:space-around"><span style="padding:.55em 1.1em;border-radius:var(--rb);background:var(--accent);color:#fff">Home</span><span style="padding:.55em .8em;opacity:.8">Search</span><span style="padding:.55em .8em;opacity:.8">Me</span></div>
+</div>
+<p class="cap">Tabs · TabNav · SegmentedControl · FloatingTabBar</p>
+</section>
+
+<section class="pc" aria-label="Dialog">
+<div style="background:color-mix(in srgb,var(--text) 14%,var(--screen));border-radius:var(--rb);padding:1.2em">
+<div style="background:var(--screen);border-radius:var(--r);padding:1.2em;box-shadow:0 18px 30px -16px rgba(26,34,56,.5)">
+<div style="font-weight:600;margin-bottom:.3em">Delete project?</div><div class="mu" style="margin-bottom:1em">This cannot be undone.</div>
+<div class="fl" style="justify-content:flex-end"><span class="bt s">Cancel</span><span class="bt">Delete</span></div></div></div>
+<p class="cap">Dialog</p>
+</section>
+
+<section class="pc" aria-label="Overlays">
+<div class="col" style="gap:1.1em;align-items:flex-start">
+<div class="mn" style="width:11em"><div class="on">Edit</div><div>Duplicate</div><div>Delete</div></div>
+<div style="max-width:100%"><span class="dk" style="display:inline-block;font-size:.85em;padding:.45em .8em;border-radius:var(--rb)">Add to favorites</span></div>
+<div style="border:1px solid var(--line);border-radius:var(--r);padding:1em;box-shadow:0 14px 26px -16px rgba(26,34,56,.45)"><div style="font-weight:600;margin-bottom:.2em">Share this theme</div><div class="mu" style="font-size:.9em;margin-bottom:.8em">Anyone with the link can view.</div><span class="bt" style="min-height:2.2em">Copy link</span></div>
+</div>
+<p class="cap">DropdownMenu · Tooltip · Popover</p>
+</section>
+
+<section class="pc" aria-label="Toast">
+<div class="dk fl sb" style="border-radius:var(--r);padding:.9em 1.1em"><span>Changes saved</span><span style="font-weight:600;opacity:.85">Undo</span></div>
+<p class="cap">Toast</p>
+</section>
+
+<section class="pc" aria-label="Accordion">
+<div class="fl sb" style="padding:.8em 0;border-bottom:1px solid var(--line);font-weight:600">What is Radix Themes Native?<span>−</span></div>
+<div class="mu" style="padding:.7em 0 1em;border-bottom:1px solid var(--line)">A React Native component library inspired by Radix Themes.</div>
+<div class="fl sb" style="padding:.8em 0;border-bottom:1px solid var(--line);font-weight:600">Does it work with Expo?<span>+</span></div>
+<div class="fl sb" style="padding:.8em 0;font-weight:600">Is it free?<span>+</span></div>
+<p class="cap">Accordion</p>
+</section>
+
+<section class="pc" aria-label="Layout">
+<div style="border:1.5px dashed var(--line);border-radius:var(--rb);padding:.8em" class="col">
+<div class="fl" style="flex-wrap:nowrap"><div class="bx" style="flex:1"></div><div class="bx" style="flex:2"></div><div class="bx" style="flex:1"></div></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em"><div class="bx"></div><div class="bx"></div><div class="bx"></div></div>
+</div>
+<div style="margin-top:1em;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden"><div style="height:3.2em;background:repeating-linear-gradient(135deg,var(--tint) 0 .7em,var(--screen) .7em 1.4em)"></div><div style="padding:.9em 1em;font-weight:600">Card with Inset</div></div>
+<p class="cap">Box · Flex · Grid · Container · Inset</p>
+</section>
+
+<section class="pc" aria-label="Utilities">
+<div style="aspect-ratio:16/9;border-radius:var(--rb);background:var(--tint);border:1.5px solid var(--accent);display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--acct)">16 : 9</div>
+<div tabindex="0" role="region" aria-label="Scrollable list" style="margin-top:1em;height:6.5em;overflow-y:auto;border:1px solid var(--line);border-radius:var(--rb);padding:.4em .9em">
+<div style="padding:.4em 0;border-bottom:1px solid var(--line)">Item one</div><div style="padding:.4em 0;border-bottom:1px solid var(--line)">Item two</div><div style="padding:.4em 0;border-bottom:1px solid var(--line)">Item three</div><div style="padding:.4em 0;border-bottom:1px solid var(--line)">Item four</div><div style="padding:.4em 0">Item five</div></div>
+<p class="cap">AspectRatio · ScrollArea. VisuallyHidden and Slot render nothing visible.</p>
+</section>
+
+</main>
+</div>
+
+<footer style="border-top:1px solid #D5D8E2;padding:28px 24px;box-sizing:border-box">
+<div style="max-width:1560px;margin:0 auto;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:#4A5268">
+<span>MIT licensed. Inspired by Radix Themes from the WorkOS team.</span>
+<span style="display:flex;gap:20px"><a href="https://copylabs.mintlify.site/theming/overview.md">Theming docs</a><a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a><a href="https://www.npmjs.com/package/radix-native-ui">npm</a></span>
+</div></footer>
+
+</div>
+
+  </main>
+</Site>
+
+<style is:global>
+
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #1A2238;outline-offset:3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.035em;text-wrap:balance}
+.st{--accent:#6E56CF;--r:8px;--rb:8px;--sc:1;--screen:#fff;--surface:#F5F5F5;--line:#E3E3E3;--text:#1A2238;--muted:#5B6275;--acct:var(--accent);--bg:color-mix(in srgb,var(--accent) 16%,#fff);--tint:color-mix(in srgb,var(--accent) 16%,var(--screen))}
+.st:has(#a2:checked){--accent:#3E63DD}
+.st:has(#a3:checked){--accent:#0D74CE}
+.st:has(#a4:checked){--accent:#00749E}
+.st:has(#a5:checked){--accent:#0B7A6C}
+.st:has(#a6:checked){--accent:#218358}
+.st:has(#a7:checked){--accent:#BD4B00}
+.st:has(#a8:checked){--accent:#CA3214}
+.st:has(#a9:checked){--accent:#CB1D63}
+.st:has(#a10:checked){--accent:#A144AF}
+.st:has(#a11:checked){--accent:#7C6A5B}
+.st:has(#a12:checked){--accent:#3C4458}
+.st:has(#g2:checked){--surface:#F3F5F9;--line:#DFE4EE}
+.st:has(#g3:checked){--surface:#F2F5F8;--line:#DCE3EB}
+.st:has(#g4:checked){--surface:#F2F6F4;--line:#DCE6E0}
+.st:has(#g5:checked){--surface:#F4F6F1;--line:#E1E6DA}
+.st:has(#g6:checked){--surface:#F7F5F0;--line:#E8E3D8}
+.st:has(#r1:checked){--r:2px;--rb:2px}
+.st:has(#r3:checked){--r:16px;--rb:12px}
+.st:has(#r4:checked){--r:28px;--rb:999px}
+.st:has(#s1:checked){--sc:.9}
+.st:has(#s3:checked){--sc:1.1}
+.st:has(#m2:checked){--screen:#16171B;--surface:#202228;--line:#30333B;--text:#EDEEF0;--muted:#A3A7B2;--acct:color-mix(in srgb,var(--accent) 50%,#fff);--bg:color-mix(in srgb,var(--accent) 38%,#0E0F13)}
+
+.app{max-width:1560px;margin:0 auto;padding:0 24px 48px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:start;box-sizing:border-box}
+.side{position:sticky;top:24px;background:#fff;border:1px solid #DDE0EA;border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:26px;box-sizing:border-box}
+.ctl{border:0;margin:0;padding:0;min-width:0}
+.ctl legend{padding:0;margin-bottom:10px;font-size:14px;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.sw{display:block;width:36px;height:36px;border-radius:999px;cursor:pointer;box-sizing:border-box}
+.ctl input:checked + .sw{outline:3px solid #1A2238;outline-offset:3px}
+.ctl input:focus-visible + .sw,.ctl input:focus-visible + .sl{outline:3px solid #6E56CF;outline-offset:3px}
+.seg{display:inline-flex;background:#EFEFF5;border-radius:999px;padding:4px;flex-wrap:wrap}
+.sl{display:block;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;min-height:20px}
+.ctl input:checked + .sl{background:#1A2238;color:#fff}
+.cv{background:var(--bg);border-radius:32px;padding:clamp(16px,2.4vw,32px);box-sizing:border-box;font-size:calc(15px*var(--sc));color:var(--text);transition:background .3s;column-width:340px;column-gap:20px}
+.cv,.cv *{transition:background-color .3s,color .3s,border-radius .3s,border-color .3s}
+.pc{display:block;break-inside:avoid;margin:0 0 20px;background:var(--screen);border-radius:var(--r);padding:1.5em;box-shadow:0 1px 2px rgba(26,34,56,.08)}
+.cap{margin:1.2em 0 0;font-size:.8em;color:var(--muted)}
+.h{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.03em;font-weight:800;line-height:1.1;margin:0}
+.mu{color:var(--muted)}
+.fl{display:flex;align-items:center;gap:.7em;flex-wrap:wrap}
+.sb{justify-content:space-between}
+.col{display:flex;flex-direction:column;gap:.9em}
+.bt{display:inline-flex;align-items:center;justify-content:center;min-height:2.6em;padding:0 1.2em;border-radius:var(--rb);font-weight:600;background:var(--accent);color:#fff;box-sizing:border-box}
+.bt.s{background:var(--tint);color:var(--acct)}
+.bt.o{background:transparent;border:1.5px solid var(--accent);color:var(--acct)}
+.bt.g{background:transparent;color:var(--acct)}
+.fd{border:1.5px solid var(--line);background:var(--surface);border-radius:var(--rb);padding:.7em .9em;color:var(--muted);box-sizing:border-box}
+.tg{width:2.8em;height:1.6em;border-radius:999px;position:relative;display:block;flex:none}
+.tg i{position:absolute;top:.2em;width:1.2em;height:1.2em;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.ck{width:1.4em;height:1.4em;border-radius:min(var(--rb),.4em);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.85em;font-weight:700;box-sizing:border-box;flex:none}
+.rd{width:1.4em;height:1.4em;border-radius:999px;box-sizing:border-box;flex:none}
+.av{width:2.6em;height:2.6em;border-radius:var(--rb);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.9em;background:var(--accent);color:#fff}
+.bd{font-size:.8em;font-weight:600;padding:.2em .8em;border-radius:var(--rb);background:var(--tint);color:var(--acct)}
+.pg{height:.55em;border-radius:var(--rb);background:var(--line)}
+.pg i{display:block;height:100%;border-radius:var(--rb);background:var(--accent)}
+.sp{width:1.8em;height:1.8em;border-radius:999px;border:.2em solid var(--tint);border-top-color:var(--accent);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tb{display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:.65em .1em;border-bottom:1px solid var(--line)}
+.bx{background:var(--tint);border:1.5px solid var(--accent);border-radius:var(--rb);min-height:2.4em}
+.mn{border:1px solid var(--line);border-radius:var(--rb);padding:.35em;background:var(--screen);box-shadow:0 14px 26px -16px rgba(26,34,56,.45)}
+.mn div{padding:.5em .8em;border-radius:max(calc(var(--rb) - 3px),2px)}
+.mn .on{background:var(--tint);color:var(--acct);font-weight:600}
+.dk{background:var(--text);color:var(--screen)}
+@media (prefers-reduced-motion:reduce){
+.sp{animation:none}
+*{transition:none!important}
+}
+@media (max-width:980px){
+.app{grid-template-columns:1fr}
+.side{position:static}
+}
+
+
+/* The template supplies its own minimal nav and footer. */
+:root:has(main.theming-v0) #site-nav,
+:root:has(main.theming-v0) .footer { display: none; }
+</style>

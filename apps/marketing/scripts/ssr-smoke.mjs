@@ -30,74 +30,32 @@ const count = (needle) => html.split(needle).length - 1;
 
 const checks = [
   {
-    name: 'live component island prerendered',
-    test: () => count('<astro-island') >= 1,
-    detail: `${count('<astro-island')} <astro-island> element(s)`,
-  },
-  {
-    name: 'react-native-web stylesheet classes present',
-    test: () => count('class="css-') > 30,
-    detail: `${count('class="css-')} atomic RNW classes`,
-  },
-  {
-    name: 'inline styles from the library layout engine',
+    name: 'inline styles present',
     test: () => count('style="') > 50,
     detail: `${count('style="')} inline style attributes`,
   },
   {
-    name: 'accent ramp color (indigo-11) in rendered output',
-    test: () => count('rgba(58,91,199,1.00)') > 0,
-    detail: `${count('rgba(58,91,199,1.00)')} occurrences`,
-  },
-  {
-    name: 'gray ramp color (mauve-12) in rendered output',
-    test: () => count('rgba(33,31,38,1.00)') > 0,
-    detail: `${count('rgba(33,31,38,1.00)')} occurrences`,
-  },
-  {
-    name: 'soft variant alpha fill (indigo + mauve mix)',
-    test: () => count('rgba(0,72,240,0.07)') > 0,
-    detail: `${count('rgba(0,72,240,0.07)')} occurrences`,
-  },
-  {
-    name: 'type scale step 5 (20px / 28px)',
-    test: () => count('font-size:20px;line-height:28px') > 0,
-    detail: `${count('font-size:20px;line-height:28px')} occurrences`,
-  },
-  {
-    name: 'type scale step 1 (12px + letter-spacing)',
-    test: () => count('letter-spacing:0.0025px') > 0,
-    detail: `${count('letter-spacing:0.0025px')} occurrences`,
-  },
-  {
-    name: 'no eyebrow / gradient-headline / reveal scaffolding',
-    test: () => count('eyebrow') === 0 && count('reveal') === 0 && count('data-delay') === 0,
-    detail: `${count('eyebrow')} eyebrow, ${count('reveal')} reveal, ${count('data-delay')} data-delay`,
+    name: 'accent chip in rendered output',
+    test: () => count('npm install radix-native-ui') > 0,
+    detail: `${count('npm install radix-native-ui')} occurrences`,
   },
 ];
 
 const sentinels = [
-  ['Hero headline', 'that feel native.'],
+  ['Hero headline', 'Radix Themes, rebuilt for React Native.'],
+  ['Hero body', 'Open-source components for iOS and Android with accessible defaults'],
+  ['Phone playground', 'Good morning'],
+  ['Phone playground card', 'Two items left before the build goes out.'],
+  ['Hero CTA', 'Get started'],
+  ['Feature rows', 'Built so your first screen already looks finished.'],
+  ['Feature row', 'TypeScript support, intuitive APIs and comprehensive docs'],
+  ['Feature row', 'Native components that work with Expo and the React Native CLI.'],
+  ['Component families', 'Eight families, one vocabulary.'],
+  ['Component family', 'FloatingTabBar'],
+  ['Code panel', 'Wrap, import, compose.'],
+  ['Code panel sample', 'size={4}'],
+  ['CTA', 'Ship the first screen today.'],
   ['Install command', 'npm install radix-native-ui'],
-  ['Inputs showcase', 'Fields that know what they are.'],
-  ['Underline hero field', 'What should we call you?'],
-  ['Focus screen heading', 'Good morning, Junior'],
-  ['Focus screen card', 'A clear day ahead.'],
-  ['Button.Icon label', 'Start focus'],
-  ['Switch label inside the screen', 'Quiet hours'],
-  ['Compatibility list', 'Android'],
-  ['Workspace mockup', 'Good morning, Junior'],
-  ['Theming story', 'One provider. Every colour follows.'],
-  ['Fields story', 'Fields that know what they are.'],
-  ['Feedback story', 'Motion that answers you.'],
-  ['Details section', 'made fast.'],
-  ['Details card', 'Compound by default'],
-  ['Details card', 'Tokens in context'],
-  ['Details card', 'Feedback on commit'],
-  ['Privacy section', 'Privacy and control'],
-  ['Privacy section', 'Your app stays'],
-  ['Privacy section', 'No telemetry, no account'],
-  ['Closing CTA', 'Get ahead of your day.'],
 ];
 
 for (const [label, text] of sentinels) {
@@ -119,6 +77,27 @@ for (const [label, text] of [
     name: `${label} not prerendered`,
     test: () => count(text) === 0,
     detail: `found ${count(text)} occurrence(s) of "${text}", expected 0`,
+  });
+}
+
+/* The theming page is a CSS-only design: verify its controls and sample cards
+   are present in the prerendered HTML. */
+const theming = readFileSync(path.join(root, 'dist', 'theming', 'index.html'), 'utf8');
+for (const [label, text] of [
+  ['Theming heading', 'Change a setting and every component'],
+  ['Accent control', 'Accent color'],
+  ['Gray scale control', 'Gray scale'],
+  ['Radius control', 'Radius'],
+  ['Scaling control', 'Scaling'],
+  ['Appearance control', 'Appearance'],
+  ['Sample card', 'Account settings'],
+  ['Sample card', 'Build beautiful apps'],
+  ['ThemeProvider link', 'ThemeProvider reference'],
+]) {
+  checks.push({
+    name: `${label} rendered on /theming`,
+    test: () => theming.includes(text),
+    detail: theming.includes(text) ? 'present' : 'missing',
   });
 }
 

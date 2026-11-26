@@ -122,17 +122,17 @@
 
 /* ------------------------------------------------------------------ tiles */
 
-.wt { position: absolute; inset: 0 -64px -28px; z-index: 3; pointer-events: none; }
+.wt { position: absolute; inset: 0 0 -28px; z-index: 3; pointer-events: none; }
 .wt > div {
   position: absolute; width: 168px; padding: 10px 12px; border: 1px solid var(--wc-border);
   border-radius: 12px; background: var(--wc-surface); box-shadow: 0 12px 24px rgba(20, 22, 28, 0.1);
   display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600;
 }
 .wt > div svg { color: var(--wc-accent); flex: none; }
-.wt .a { top: 18px; left: -58px; }
-.wt .b { top: -6px; right: -42px; }
-.wt .c { top: 38%; left: -78px; }
-.wt .d { bottom: 84px; right: -70px; flex-direction: column; align-items: stretch; gap: 6px; }
+.wt .a { top: 18px; left: -20px; }
+.wt .b { top: -6px; right: -24px; }
+.wt .c { top: 38%; left: -34px; }
+.wt .d { bottom: 84px; right: -24px; flex-direction: column; align-items: stretch; gap: 6px; }
 .wt .e { bottom: -8px; left: 26%; }
 .wt .mini-progress { height: 4px; border-radius: 999px; background: var(--wc-border); overflow: hidden; }
 .wt .mini-progress i { display: block; width: 68%; height: 100%; background: var(--wc-accent); border-radius: 999px; }

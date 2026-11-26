@@ -1,0 +1,288 @@
+/*
+  radix-native-ui — landing page (v0 direction).
+
+  Identity: Bricolage Grotesque display type, Schibsted Grotesk body,
+  JetBrains Mono for code. Page: #F6F7FB. Accent: #6E56CF.
+  Structure: minimal nav, 1240px max, generous section padding, 2-column
+  hero (headline left, interactive phone playground right).
+*/
+
+/* The template supplies its own minimal nav and footer; hide the site-wide
+   ones on this page so there is exactly one header and one footer. */
+:root:has(main.v0) #site-nav,
+:root:has(main.v0) .footer { display: none; }
+
+:root {
+  --ld-paper: #f6f7fb;
+  --ld-ink: #1a2238;
+  --ld-accent: #6e56cf;
+  --ld-muted: #4a5268;
+  --ld-line: #d5d8e2;
+  --ld-chip: #e6e8f1;
+  --ld-panel: #1a2238;
+  --ld-code: #0f1628;
+  --ld-white: #ffffff;
+  /* playground palette */
+  --ld-pl-screen: #ffffff;
+  --ld-pl-surface: #f4f5f8;
+  --ld-pl-line: #e3e5eb;
+  --ld-pl-text: #1a2238;
+  --ld-pl-muted: #5b6275;
+  --ld-pl-bg: #f6f7fb;
+}
+
+main.v0 {
+  margin: 0;
+  background: var(--ld-paper);
+  color: var(--ld-ink);
+  font-family: 'Schibsted Grotesk', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.55;
+  overflow-x: hidden;
+}
+
+/* The site's dark scheme follows the shared toggle. */
+:root[data-theme='dark'] main.v0 {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+main.v0 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+main.v0 .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+main.v0 .disp {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+}
+
+/* --- hero & body type -------------------------------------------------- */
+
+main.v0 .disp {
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+main.v0 p {
+  text-wrap: pretty;
+}
+
+main.v0 .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 16px;
+  transition:
+    filter 0.15s,
+    transform 0.15s;
+}
+
+main.v0 .btn:hover {
+  filter: brightness(0.93);
+  transform: translateY(-1px);
+}
+
+main.v0 .btn:focus-visible,
+main.v0 a:focus-visible {
+  outline: 3px solid var(--ld-ink);
+  outline-offset: 3px;
+}
+
+/* --- phone playground ---------------------------------------------------- */
+
+main.v0 .stage {
+  --accent: #6e56cf;
+  --r: 14px;
+  --rb: 10px;
+  --screen: #ffffff;
+  --surface: #f4f5f8;
+  --line: #e3e5eb;
+  --text: #1a2238;
+  --muted: #5b6275;
+  --acct: var(--accent);
+  --bg: color-mix(in srgb, var(--accent) 16%, #ffffff);
+  background: var(--bg);
+  transition: background 0.3s;
+}
+
+main.v0 .stage:has(#a2:checked) { --accent: #0d74ce; }
+main.v0 .stage:has(#a3:checked) { --accent: #218358; }
+main.v0 .stage:has(#a4:checked) { --accent: #bd4b00; }
+main.v0 .stage:has(#a5:checked) { --accent: #cb1d63; }
+main.v0 .stage:has(#a6:checked) { --accent: #3c4458; }
+main.v0 .stage:has(#c1:checked) { --r: 2px; --rb: 2px; }
+main.v0 .stage:has(#c3:checked) { --r: 28px; --rb: 999px; }
+main.v0 .stage:has(#m2:checked) {
+  --screen: #16171b;
+  --surface: #202228;
+  --line: #30333b;
+  --text: #edeeef;
+  --muted: #a3a7b2;
+  --acct: color-mix(in srgb, var(--accent) 50%, #ffffff);
+  --bg: color-mix(in srgb, var(--accent) 38%, #0e0f13);
+}
+
+main.v0 .screen,
+main.v0 .screen * {
+  transition:
+    background-color 0.3s,
+    color 0.3s,
+    border-radius 0.3s,
+    border-color 0.3s;
+}
+
+main.v0 .screen {
+  background: var(--screen);
+  color: var(--text);
+}
+
+main.v0 .surf {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgba(26, 34, 56, 0.06);
+}
+
+main.v0 .knob {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+main.v0 .ctl {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+main.v0 .ctl legend {
+  padding: 0;
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a2238;
+}
+
+main.v0 .row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+main.v0 .sw {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+main.v0 .ctl input:checked + .sw {
+  outline: 3px solid #1a2238;
+  outline-offset: 3px;
+}
+
+main.v0 .ctl input:focus-visible + .sw,
+main.v0 .ctl input:focus-visible + .sl {
+  outline: 3px solid #1a2238;
+  outline-offset: 3px;
+}
+
+main.v0 .seg {
+  display: flex;
+  background: rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  padding: 4px;
+}
+
+main.v0 .sl {
+  display: block;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  color: #1a2238;
+  min-height: 20px;
+}
+
+main.v0 .ctl input:checked + .sl {
+  background: #1a2238;
+  color: #ffffff;
+}
+
+main.v0 .stage:has(#m2:checked) .seg {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+main.v0 .stage:has(#m2:checked) .ctl input:checked + .sl {
+  background: #ffffff;
+  color: #1a2238;
+}
+
+main.v0 .stage:has(#m2:checked) .ctl input:checked + .sw {
+  outline-color: #fff;
+}
+
+main.v0 .stage:has(#m2:checked)
+  .ctl input:focus-visible
+  + .sw,
+main.v0 .stage:has(#m2:checked)
+  .ctl input:focus-visible
+  + .sl {
+  outline-color: #fff;
+}
+
+/* --- feature rows & family names ---------------------------------------- */
+
+main.v0 .rowline {
+  display: grid;
+  grid-template-columns: minmax(150px, 260px) 1fr;
+  gap: 12px 40px;
+  padding: 28px 0;
+  border-top: 1px solid #d5d8e2;
+  align-items: baseline;
+}
+
+main.v0 .names {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: clamp(26px, 3.4vw, 44px);
+  line-height: 1.15;
+  color: #1a2238;
+}
+
+main.v0 .names i {
+  font-style: normal;
+  color: #8a91a8;
+  font-weight: 500;
+  padding: 0 0.1em;
+}
+
+main.v0 .k { color: #c4b5fd; }
+main.v0 .s { color: #86efac; }
+main.v0 .t { color: #93c5fd; }
+main.v0 .c { color: #9aa3be; }
+
+@media (prefers-reduced-motion: reduce) {
+  main.v0 * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 700px) {
+  main.v0 .rowline {
+    grid-template-columns: 1fr;
+  }
+}
