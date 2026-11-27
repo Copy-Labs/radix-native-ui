@@ -80,8 +80,9 @@ for (const [label, text] of [
   });
 }
 
-/* The theming page is a CSS-only design: verify its controls and sample cards
-   are present in the prerendered HTML. */
+/* The theming page is a real React island: its controls and sample cards are
+   rendered by ThemeProvider through react-native-web, not by CSS :has() hacks.
+   Verify the prerender contains both the labels and the RNW render artefacts. */
 const theming = readFileSync(path.join(root, 'dist', 'theming', 'index.html'), 'utf8');
 for (const [label, text] of [
   ['Theming heading', 'Change a setting and every component'],
@@ -93,6 +94,10 @@ for (const [label, text] of [
   ['Sample card', 'Account settings'],
   ['Sample card', 'Build beautiful apps'],
   ['ThemeProvider link', 'ThemeProvider reference'],
+  ['Theming island', 'ThemePlayground'],
+  ['Theming dialog', 'Open a real dialog'],
+  ['Theming toast', 'Show toast'],
+  ['Theming utility caption', 'AspectRatio · ScrollArea · Separator'],
 ]) {
   checks.push({
     name: `${label} rendered on /theming`,
@@ -100,6 +105,13 @@ for (const [label, text] of [
     detail: theming.includes(text) ? 'present' : 'missing',
   });
 }
+
+const themingRnwClasses = (theming.match(/\br-[a-z0-9]+\b/g) ?? []).length;
+checks.push({
+  name: 'theming cards rendered by react-native-web',
+  test: () => themingRnwClasses > 20,
+  detail: `${themingRnwClasses} RNW atomic classes on /theming`,
+});
 
 let failed = 0;
 for (const check of checks) {

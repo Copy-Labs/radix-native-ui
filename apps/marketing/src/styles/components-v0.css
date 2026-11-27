@@ -302,3 +302,26 @@ main.comp .tg i {
     grid-column: auto;
   }
 }
+
+/* --------------------------------------------------------- live gallery */
+
+main.comp .cg-family { padding: 36px 0; border-top: 1px solid #D5D8E2; }
+main.comp .cg-family:first-child { border-top: 0; padding-top: 0; }
+main.comp .cg-h2 { margin: 0 0 8px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; }
+main.comp .cg-sub { margin: 0 0 22px; font-size: 16px; color: #4A5268; }
+main.comp .cg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+main.comp .cg-tile {
+  min-width: 0; border: 1px solid #DDE0EA; border-radius: 16px; background: #fff;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+main.comp .cg-tile-body {
+  flex: 1; min-height: 132px; padding: 18px; display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; gap: 10px;
+}
+main.comp .cg-tile-label {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 11px 16px; border-top: 1px solid #E6E8F1; font-size: 13px;
+}
+main.comp .cg-tile-label b { font-weight: 600; }
+main.comp .cg-tile-label span { font-size: 11px; color: #6B7280; }
+@media (max-width: 700px) { main.comp .cg-grid { grid-template-columns: 1fr; } }

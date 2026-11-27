@@ -1,5 +1,6 @@
 ---
 import Site from '../layouts/site.astro';
+import ComponentGallery from '../components/react/ComponentGallery.tsx';
 import '../styles/components-v0.css';
 
 const title = 'Components — Radix Themes Native';
@@ -107,61 +108,7 @@ a:focus-visible{outline:3px solid #1A2238;outline-offset:3px}
 <a href="#layout">Layout</a><a href="#typography">Typography</a><a href="#forms">Forms</a><a href="#data">Data display</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#disclosure">Disclosure</a><a href="#utilities">Utilities</a>
 </nav>
 <main>
-
-<section class="sec" id="layout"><h2 class="disp">Layout</h2><p>Arrange anything with Box, Flex, Grid, Container and Inset.</p>
-<div class="g">
-<div class="tile" id="demo-box-tile"><div class="pv"><div class="bx" style="width:96px;height:96px"></div></div><div class="lb">Box<span>the container</span></div></div>
-<div class="tile"><div class="pv" style="gap:8px;flex-wrap:nowrap"><div class="bx"></div><div class="bx" style="height:64px"></div><div class="bx"></div></div><div class="lb">Flex<span>row, column, gap</span></div></div>
-<div class="tile"><div class="pv"><div style="display:grid;grid-template-columns:repeat(3,44px);gap:8px"><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div><div class="lb">Grid<span>columns</span></div></div>
-</div></section>
-
-<section class="sec" id="typography"><h2 class="disp">Typography</h2><p>Text, Heading, Strong, Em, Code, Kbd and Link.</p>
-<div class="g">
-<div class="tile w2"><div class="pv" style="flex-direction:column;align-items:flex-start;gap:8px"><div class="disp" style="font-size:40px;font-weight:800;line-height:1.05">Build beautiful apps</div><div style="color:#4A5268;max-width:420px">Body text sits in a calm, readable scale that follows your theme. <b>Strong</b> and <em>Em</em> mark emphasis.</div></div><div class="lb">Heading &amp; Text<span>sizes 1 to 9</span></div></div>
-<div class="tile"><div class="pv" style="flex-direction:column;gap:14px"><code style="font-family:'JetBrains Mono',monospace;font-size:14px;background:#EFEBFB;color:#4B3BA0;padding:3px 8px;border-radius:6px">npm install</code><span><kbd style="font-family:'JetBrains Mono',monospace;font-size:13px;border:1px solid #C9CEDF;border-bottom-width:2px;border-radius:6px;padding:2px 8px;background:#fff">Cmd</kbd> + <kbd style="font-family:'JetBrains Mono',monospace;font-size:13px;border:1px solid #C9CEDF;border-bottom-width:2px;border-radius:6px;padding:2px 8px;background:#fff">K</kbd></span><a href="#" style="color:#4B3BA0;text-decoration:underline;text-underline-offset:3px;font-weight:500">Read the docs</a></div><div class="lb">Code, Kbd, Link<span>inline</span></div></div>
-</div></section>
-
-<section class="sec" id="forms"><h2 class="disp">Forms</h2><p>Button, TextField, Checkbox, Radio, Switch and Select.</p>
-<div class="g">
-<div class="tile w2"><div class="pv"><span class="b">Get started</span><span class="b s">Learn more</span><span class="b o">Outline</span><span class="b g">Ghost</span></div><div class="lb">Button<span>press me</span></div></div>
-<div class="tile"><div class="pv" style="flex-direction:column;align-items:stretch;gap:8px"><div style="font-size:14px;font-weight:600">Email</div><div class="fld">you@example.com</div></div><div class="lb">TextField<span>input</span></div></div>
-<div class="tile"><div class="pv" style="gap:20px"><span style="display:flex;gap:8px;align-items:center"><span class="ck" style="background:#6E56CF">✓</span>Done</span><span style="display:flex;gap:8px;align-items:center"><span class="ck" style="border:1.5px solid #C9CEDF"></span>To do</span></div><div class="lb">Checkbox<span>boolean</span></div></div>
-<div class="tile"><div class="pv" style="gap:20px"><span style="display:flex;gap:8px;align-items:center"><span style="width:22px;height:22px;border-radius:999px;border:6px solid #6E56CF;box-sizing:border-box;display:block"></span>Monthly</span><span style="display:flex;gap:8px;align-items:center"><span style="width:22px;height:22px;border-radius:999px;border:1.5px solid #C9CEDF;box-sizing:border-box;display:block"></span>Yearly</span></div><div class="lb">Radio<span>single choice</span></div></div>
-<div class="tile"><div class="pv" style="gap:20px"><span class="tg" style="background:#6E56CF"><i style="right:3px"></i></span><span class="tg" style="background:#C9CEDF"><i style="left:3px"></i></span></div><div class="lb">Switch<span>on / off</span></div></div>
-<div class="tile"><div class="pv"><div class="fld" style="display:flex;justify-content:space-between;color:#1A2238">Choose a plan<span style="color:#5B6275">▾</span></div></div><div class="lb">Select<span>menu</span></div></div>
-</div></section>
-
-<section class="sec" id="data"><h2 class="disp">Data display</h2><p>Avatar, Badge, Card, Progress, Spinner and Table.</p>
-<div class="g">
-<div class="tile"><div class="pv" style="gap:10px"><span class="av" style="width:32px;height:32px;font-size:12px">AK</span><span class="av" style="width:44px;height:44px;font-size:15px;background:#0D74CE">JO</span><span class="av" style="width:60px;height:60px;font-size:20px;background:#218358">TB</span></div><div class="lb">Avatar<span>sizes</span></div></div>
-<div class="tile"><div class="pv"><span class="bd" style="background:#EFEBFB;color:#4B3BA0">New</span><span class="bd" style="background:#DDF3E6;color:#18603F">Shipped</span><span class="bd" style="background:#FFE9DB;color:#8F3A00">Pending</span></div><div class="lb">Badge<span>status</span></div></div>
-<div class="tile"><div class="pv" style="flex-direction:column;align-items:stretch;gap:10px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Upload</span><span>72%</span></div><div style="height:8px;border-radius:999px;background:#E3DDF7"><div style="width:72%;height:8px;border-radius:999px;background:#6E56CF"></div></div></div><div class="lb">Progress<span>determinate</span></div></div>
-<div class="tile" id="demo-spinner-tile"><div class="pv"><div class="sp" role="status" aria-label="Loading"></div></div><div class="lb">Spinner<span>click to start</span></div></div>
-<div class="tile"><div class="pv"><div style="width:100%;box-sizing:border-box;border:1px solid #DDE0EA;border-radius:14px;padding:16px;background:#F6F7FB"><div style="font-weight:600">Welcome</div><div style="font-size:14px;color:#4A5268;margin-bottom:12px">Build beautiful mobile apps.</div><span class="b" style="min-height:36px">Get Started</span></div></div><div class="lb">Card<span>surface</span></div></div>
-<div class="tile w2"><div class="pv" style="align-items:stretch"><div style="width:100%;font-size:14px"><div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:8px 0;font-weight:600;border-bottom:1.5px solid #1A2238"><span>Name</span><span>Role</span><span>Status</span></div><div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:10px 0;border-bottom:1px solid #E6E8F1"><span>Ada K.</span><span>Design</span><span>Active</span></div><div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:10px 0"><span>Jo O.</span><span>Mobile</span><span>Away</span></div></div></div><div class="lb">Table<span>rows &amp; columns</span></div></div>
-</div></section>
-
-<section class="sec" id="nav"><h2 class="disp">Navigation</h2><p>Tabs, TabNav, SegmentedControl and FloatingTabBar.</p>
-<div class="g">
-<div class="tile"><div class="pv" style="align-items:flex-end;gap:20px;font-size:15px;font-weight:600"><span style="padding-bottom:8px;border-bottom:3px solid #6E56CF">Account</span><span style="padding-bottom:8px;color:#5B6275">Billing</span><span style="padding-bottom:8px;color:#5B6275">Team</span></div><div class="lb">Tabs<span>and TabNav</span></div></div>
-<div class="tile"><div class="pv"><div style="display:flex;gap:4px;padding:4px;border-radius:12px;background:#EFEFF5;font-size:14px;font-weight:600"><span style="padding:8px 16px;border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(26,34,56,.2)">Day</span><span style="padding:8px 16px;color:#5B6275">Week</span><span style="padding:8px 16px;color:#5B6275">Month</span></div></div><div class="lb">SegmentedControl<span>pick one</span></div></div>
-<div class="tile"><div class="pv"><div style="display:flex;gap:6px;padding:6px;border-radius:999px;background:#1A2238;color:#fff;font-size:14px;font-weight:600;box-shadow:0 14px 24px -12px rgba(26,34,56,.6)"><span style="padding:9px 18px;border-radius:999px;background:#6E56CF">Home</span><span style="padding:9px 14px;color:#C9CEDF">Search</span><span style="padding:9px 14px;color:#C9CEDF">Me</span></div></div><div class="lb">FloatingTabBar<span>mobile</span></div></div>
-</div></section>
-
-<section class="sec" id="overlays"><h2 class="disp">Overlays</h2><p>Dialog, Popover, Tooltip, DropdownMenu and Toast.</p>
-<div class="g">
-<div class="tile" id="demo-dialog-tile"><div class="pv" style="background:#E7E9F2"><div style="background:#fff;border-radius:16px;padding:18px;width:100%;box-sizing:border-box;box-shadow:0 18px 30px -16px rgba(26,34,56,.5)"><div style="font-weight:600;margin-bottom:4px">Delete project?</div><div style="font-size:14px;color:#4A5268;margin-bottom:14px">This cannot be undone.</div><div style="display:flex;gap:8px;justify-content:flex-end"><span class="b s" style="min-height:36px">Cancel</span><span class="b" style="min-height:36px;background:#CB1D63">Delete</span></div></div></div><div class="lb">Dialog<span>click to expand</span></div></div>
-<div class="tile"><div class="pv"><div style="background:#1A2238;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:20px;align-items:center;font-size:14px">Changes saved<span style="color:#C4B5FD;font-weight:600">Undo</span></div></div><div class="lb">Toast<span>feedback</span></div></div>
-<div class="tile"><div class="pv" style="flex-direction:column;gap:8px"><span style="background:#1A2238;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px">Add to favorites</span><span style="width:0;height:0;border:6px solid transparent;border-top-color:#1A2238;margin-top:-8px"></span><span class="b" style="margin-top:-2px">Hover me</span></div><div class="lb">Tooltip<span>hint</span></div></div>
-<div class="tile"><div class="pv"><div style="width:190px;background:#fff;border:1px solid #DDE0EA;border-radius:14px;padding:6px;font-size:14px;box-shadow:0 18px 30px -18px rgba(26,34,56,.45)"><div style="padding:8px 12px;border-radius:9px;background:#EFEBFB;font-weight:600;color:#4B3BA0">Edit</div><div style="padding:8px 12px">Duplicate</div><div style="padding:8px 12px;color:#CB1D63">Delete</div></div></div><div class="lb">DropdownMenu<span>actions</span></div></div>
-</div></section>
-
-<section class="sec" id="disclosure"><h2 class="disp">Disclosure</h2><p>Show and hide content with Accordion.</p>
-<div class="g"><div class="tile w2"><div class="pv" style="align-items:stretch"><div style="width:100%"><div style="padding:14px 0;border-bottom:1px solid #E6E8F1;display:flex;justify-content:space-between;font-weight:600">What is Radix Themes Native?<span>−</span></div><div style="padding:12px 0 16px;color:#4A5268;border-bottom:1px solid #E6E8F1">A React Native component library inspired by Radix Themes.</div><div style="padding:14px 0;border-bottom:1px solid #E6E8F1;display:flex;justify-content:space-between;font-weight:600">Does it work with Expo?<span>+</span></div><div style="padding:14px 0;display:flex;justify-content:space-between;font-weight:600">Is it free?<span>+</span></div></div></div><div class="lb">Accordion<span>expandable</span></div></div></div></section>
-
-<section class="sec" id="utilities" style="padding-bottom:0"><h2 class="disp">Utilities</h2><p>AspectRatio, ScrollArea, VisuallyHidden and Slot.</p>
-<div class="g"><div class="tile"><div class="pv"><div style="width:100%;aspect-ratio:16/9;border-radius:12px;background:#EFEBFB;border:1.5px solid #6E56CF;display:flex;align-items:center;justify-content:center;font-weight:600;color:#4B3BA0">16 : 9</div></div><div class="lb">AspectRatio<span>keep proportions</span></div></div></div></section>
-
+<ComponentGallery client:visible />
 </main>
 </div>
 

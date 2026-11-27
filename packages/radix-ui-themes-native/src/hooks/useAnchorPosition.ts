@@ -1,5 +1,5 @@
 import { useRef, useState, useCallback } from 'react';
-import { View, findNodeHandle, UIManager, Platform } from 'react-native';
+import { View, UIManager, Platform } from 'react-native';
 
 export interface AnchorPosition {
   x: number;
@@ -36,19 +36,25 @@ export function useAnchorPosition(): UseAnchorPositionReturn {
       return;
     }
 
-    const handle = findNodeHandle(node);
-    if (!handle) {
+    // react-native-web does not implement findNodeHandle/measureInWindow; on
+    // web the ref itself is the DOM node, so read its viewport box directly.
+    // Keeping this here (rather than in each overlay) makes every anchored
+    // overlay — Popover, DropdownMenu, Select, ContextMenu, Tooltip — work on
+    // web without changing their APIs.
+    if (Platform.OS === 'web') {
+      const el = node as unknown as HTMLElement | null;
+      const getRect = el?.getBoundingClientRect?.bind(el);
+      if (!getRect) {
+        return;
+      }
+      const rect = getRect();
+      setAnchorPosition({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
       return;
     }
 
-    // Use measureInWindow for accurate screen position
+    // Native: measure in the window for coordinates the overlays expect.
     node.measureInWindow((x, y, width, height) => {
-      setAnchorPosition({
-        x,
-        y,
-        width,
-        height,
-      });
+      setAnchorPosition({ x, y, width, height });
     });
   }, []);
 
