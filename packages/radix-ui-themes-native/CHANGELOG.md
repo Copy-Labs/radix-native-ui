@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.3] - 2026-12-30
+
+### Added
+- **Overlay centering, keyboard avoidance, & modal stacking (`Dialog`, `AlertDialog`, `Tooltip`, `Toast`)**:
+  - Replaced hardcoded vertical offsets in `Dialog.Content` and `AlertDialog.Content` with true Flexbox centering + `KeyboardAvoidingView`, smooth backdrop opacity fade (`animationType="none"` eliminating double-fade), `useWindowDimensions()`, `getShadow(6, isDark)`, continuous squircle corners, and `AnimatedPressable` + `XIcon` close buttons.
+  - Moved `Tooltip.Portal` to `OverlayPortal` (so tooltips work reliably inside `BottomSheet`, `Dialog`, and `Sidebar`) with `useOverlayPopInAnimation`, `borderCurve: 'continuous'`, `getShadow(4, isDark)`, high-contrast inverse surfaces, and centered arrows.
+  - Upgraded `Toast` with `getShadow(5, isDark)`, `borderCurve: 'continuous'`, `useReducedMotion()`, `useWindowDimensions()`, crisp light/dark borders, `weight="semibold"` for Android font mapping, and `XIcon` on `Toast.Close`.
+- **Spring selection controls (`Checkbox`, `Radio`, `CheckboxCards`, `RadioCards`)**:
+  - Upgraded `Checkbox` with a crisp geometric L-border checkmark, native-driver spring check-pop (`scale` + `opacity`, respecting `useReducedMotion()`), `borderCurve: 'continuous'`, and `ThemeProvider highContrast` inheritance.
+  - Added native-driver spring dot pop-in on `Radio` and continuous squircle card surfaces on `CheckboxCards` and `RadioCards` without selection border-width layout shift.
+- **`Tabs` spring-sliding indicator**:
+  - Replaced legacy `TouchableOpacity` and snapping `borderBottom` with `AnimatedPressable`, a native-driver spring-sliding underline indicator (`theme.motion.springs.snappy`, respecting `useReducedMotion()`), `weight` prop font resolution on Android, auto-tinted `icon`, and optional `'selection'` haptics (`hapticFeedback`).
+- **Documentation**: Updated Mintlify docs for `Dialog`, `Tooltip`, `Tabs`, and `Checkbox`.
+
+### Fixed
+- Fixed `Checkbox` passing the `theme.colors.gray` scale object instead of `grayScale[12]` as `label` text color.
+- Fixed `RadioCards.Root` hardcoding `radius: 'medium'` and ignoring the `radius` prop.
+- Fixed `CheckboxCards.Item` double-firing and dropping `color`/`disabled`/`highContrast` on its inner `Checkbox`.
+- Fixed `Tooltip` arrow alignment (`marginLeft: 6` → `-6` / `marginTop: -6`) and low-contrast dark-mode background.
+
 ## [0.2.2] - 2026-12-30
 
 ### Added
