@@ -498,7 +498,10 @@ export const BottomSheetOverlay = ({
 export const BottomSheetHandle = ({ style }: BottomSheetHandleProps) => {
   const theme = useTheme();
   const mode = useThemeMode();
-  const handleColor = mode === 'dark' ? theme.colors.gray.dark[6] : theme.colors.gray[6];
+  // Alpha step 8 (~0.27-0.34 opacity) matches Apple's UISheetPresentationController grabber
+  // contrast over solid, GPU-blurred, and Liquid Glass surfaces in both light and dark mode.
+  const handleColor =
+    mode === 'dark' ? theme.colors.grayAlpha.dark[8] : theme.colors.grayAlpha[8];
 
   return (
     <Pressable style={styles.handleContainer}>

@@ -126,8 +126,8 @@ export const SurfaceBackdrop: React.FC<SurfaceBackdropProps> = ({
       surfaces.glassTintColor ??
       (BlurComp
         ? isDark
-          ? 'rgba(24, 24, 28, 0.52)'
-          : 'rgba(255, 255, 255, 0.58)'
+          ? 'rgba(24, 24, 28, 0.22)'
+          : 'rgba(255, 255, 255, 0.26)'
         : isDark
           ? 'rgba(22, 22, 26, 0.78)'
           : 'rgba(255, 255, 255, 0.80)');
