@@ -359,8 +359,8 @@ export const ContextMenuContent = ({
   const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
   const isPositioned = Boolean(calculatedPosition);
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.94,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: calculatedPosition?.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
@@ -374,7 +374,7 @@ export const ContextMenuContent = ({
     : isDark
       ? colors[5]
       : colors[4];
-  const cardRadius = Math.max(14, radii.large);
+  const cardRadius = Math.max(20, radii.large);
 
   return (
     <TouchableWithoutFeedback>
@@ -514,7 +514,7 @@ export const ContextMenuItem = ({
       : icon;
 
   const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
-  const itemRadius = Math.max(8, radii.medium);
+  const itemRadius = Math.max(14, radii.medium);
 
   return (
     <AnimatedPressable

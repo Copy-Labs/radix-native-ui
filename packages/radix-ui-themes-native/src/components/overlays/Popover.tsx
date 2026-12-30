@@ -260,7 +260,7 @@ export const PopoverContent = ({
   const isDark = mode === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -306,6 +306,7 @@ export const PopoverContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
@@ -327,8 +328,8 @@ export const PopoverContent = ({
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.95,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
@@ -342,7 +343,7 @@ export const PopoverContent = ({
     : isDark
       ? colors[5]
       : colors[4];
-  const cardRadius = Math.max(14, radii.large);
+  const cardRadius = Math.max(20, radii.large);
 
   return (
     <TouchableWithoutFeedback>

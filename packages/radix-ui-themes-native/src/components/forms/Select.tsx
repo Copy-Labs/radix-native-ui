@@ -833,7 +833,7 @@ export const SelectContent = ({
 
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -890,6 +890,7 @@ export const SelectContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [
     anchorPosition,
@@ -922,12 +923,12 @@ export const SelectContent = ({
   const isReady = open && hasValidPosition && hasContentSize;
 
   const popInStyle = useOverlayPopInAnimation(isReady, {
-    initialScale: 0.96,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
-  const menuRadius = Math.max(14, radii.large);
+  const menuRadius = Math.max(20, radii.large);
   const resolvedMaterial = useResolvedSurfaceMaterial(material);
   const isTranslucent = resolvedMaterial !== 'solid';
   const surfaceBg = isTranslucent ? 'transparent' : isDark ? grayScale[2] : '#ffffff';
@@ -1148,7 +1149,7 @@ export const SelectItem = ({
     }
   };
 
-  const itemRadius = Math.max(8, radii.medium);
+  const itemRadius = Math.max(14, radii.medium);
 
   return (
     <AnimatedPressable

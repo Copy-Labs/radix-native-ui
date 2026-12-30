@@ -737,15 +737,12 @@ interface BottomSheetHandleProps {
 
 export const BottomSheetHandle = ({ style }: BottomSheetHandleProps) => {
   const { panHandlers } = useBottomSheet();
-  const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
-  // Alpha step 8 (~0.27-0.34 opacity) matches Apple's UISheetPresentationController grabber
-  // contrast over solid, GPU-blurred, and Liquid Glass surfaces in both light and dark mode.
-  const handleColor = isDark
-    ? theme.colors.grayAlpha.dark[8]
-    : theme.colors.grayAlpha[8];
+  // Matches Apple's UISheetPresentationController grabber contrast cleanly over solid,
+  // GPU-blurred, and Liquid Glass surfaces in both light and dark mode.
+  const handleColor = isDark ? 'rgba(235, 235, 245, 0.34)' : 'rgba(60, 60, 67, 0.36)';
 
   return (
     <Pressable style={styles.handleContainer} {...panHandlers}>

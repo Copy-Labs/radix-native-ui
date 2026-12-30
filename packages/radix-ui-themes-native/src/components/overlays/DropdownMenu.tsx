@@ -366,7 +366,7 @@ export const DropdownMenuContent = ({
   const isDark = useThemeMode() === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -413,6 +413,7 @@ export const DropdownMenuContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
@@ -434,8 +435,8 @@ export const DropdownMenuContent = ({
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.95,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
@@ -449,7 +450,7 @@ export const DropdownMenuContent = ({
     : isDark
       ? colors[5]
       : colors[4];
-  const cardRadius = Math.max(14, radii.large);
+  const cardRadius = Math.max(20, radii.large);
 
   const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
 
@@ -594,7 +595,7 @@ export const DropdownMenuItem = ({
       : icon;
 
   const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
-  const itemRadius = Math.max(8, radii.medium);
+  const itemRadius = Math.max(14, radii.medium);
 
   return (
     <AnimatedPressable
