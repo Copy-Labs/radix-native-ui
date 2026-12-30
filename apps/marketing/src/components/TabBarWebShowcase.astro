@@ -1,0 +1,158 @@
+---
+/** Web-native counterpart from mockups/floating-tab-bar-mockup.html. */
+const icons = {
+  home: '<path d="M3 11 12 4l9 7v9H3z"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+  alerts: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
+  you: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+};
+const tabs = [
+  ['home', 'Home'], ['calendar', 'Calendar'], ['alerts', 'Alerts'], ['you', 'You'],
+] as const;
+---
+
+<div class="tbw">
+  <div class="tb-group">
+    <p class="tb-label">variant=&quot;dock&quot;</p>
+    <div class="tb-dock" data-dock>
+      <div class="tb-indicator"></div>
+      {tabs.map(([key, label], i) => (
+        <button class:list={['tb-item', i === 0 && 'on']} data-i={i} type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" set:html={icons[key]}></svg>
+          <span class="tb-text">{label}</span>
+          {key === 'alerts' && <span class="tb-badge">3</span>}
+          <i class="tb-dot"></i>
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="tb-group">
+    <p class="tb-label">variant=&quot;icons&quot;</p>
+    <div class="tb-icons" data-dock>
+      {tabs.map(([key, label], i) => (
+        <button class:list={['tb-icon', i === 0 && 'on']} data-i={i} type="button" aria-label={label}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" set:html={icons[key]}></svg>
+          {key === 'alerts' && <span class="tb-badge dot"></span>}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="tb-group">
+    <p class="tb-label">variant=&quot;pill&quot;</p>
+    <div class="tb-pill" data-dock>
+      {tabs.map(([key, label], i) => (
+        <button class:list={['tb-pill-item', i === 0 && 'on']} data-i={i} type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" set:html={icons[key]}></svg>
+          <span>{label}</span>
+          {key === 'alerts' && <span class="tb-badge">3</span>}
+        </button>
+      ))}
+    </div>
+  </div>
+</div>
+
+<style>
+  .tbw {
+    --c-accent: var(--signal);
+    --c-accent-soft-light: rgba(63, 78, 216, 0.12);
+    --c-accent-soft-dark: rgba(158, 158, 255, 0.16);
+    --c-muted: var(--muted);
+    --c-glass-light: rgba(255, 255, 255, 0.82);
+    --c-edge-light: rgba(255, 255, 255, 0.85);
+    --c-glass-dark: rgba(32, 32, 35, 0.82);
+    --c-edge-dark: rgba(255, 255, 255, 0.12);
+    --c-ink: var(--ink);
+    --c-glass: var(--c-glass-light);
+    --c-edge: var(--c-edge-light);
+    --c-accent-soft: var(--c-accent-soft-light);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 8px 0;
+    color: var(--c-ink);
+    font-family: inherit;
+  }
+  :global([data-theme='dark']) .tbw {
+    --c-glass: var(--c-glass-dark);
+    --c-edge: var(--c-edge-dark);
+    --c-accent-soft: var(--c-accent-soft-dark);
+  }
+  .tb-group { display:flex; flex-direction:column; gap:10px; }
+  .tb-label { margin:0; font-size:13px; font-weight:600; }
+  .tb-dock, .tb-icons, .tb-pill {
+    display:flex; align-items:center; padding:6px; border-radius:24px;
+    background:var(--c-glass); border:1px solid var(--c-edge);
+    box-shadow:0 18px 44px -18px rgba(20,22,28,.38), inset 0 1px 0 rgba(255,255,255,.5);
+    backdrop-filter:blur(24px) saturate(180%); width:max-content; max-width:100%;
+  }
+  .tb-dock { position:relative; gap:4px; }
+  .tb-indicator {
+    position:absolute; left:6px; top:6px; bottom:6px; width:76px; border-radius:18px;
+    background:rgba(255,255,255,.94); box-shadow:0 2px 10px -3px rgba(20,22,28,.28);
+    transition:transform 420ms cubic-bezier(.23,1,.32,1); pointer-events:none;
+  }
+  .tb-item {
+    position:relative; z-index:1; width:76px; min-height:62px; border:0; background:transparent;
+    color:var(--c-muted); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:4px; font:inherit; cursor:pointer; border-radius:18px;
+  }
+  .tb-item svg { width:21px; height:21px; }
+  .tb-text { font-size:11px; font-weight:500; opacity:0; transform:translateY(3px);
+    transition:opacity 220ms cubic-bezier(.23,1,.32,1), transform 220ms cubic-bezier(.23,1,.32,1); }
+  .tb-item.on { color:var(--c-accent); }
+  .tb-item.on .tb-text { opacity:1; transform:none; font-weight:600; }
+  .tb-dot { position:absolute; bottom:7px; width:4px; height:4px; border-radius:50%;
+    background:var(--c-accent); opacity:0; transition:opacity 180ms ease; }
+  .tb-item.on .tb-dot { opacity:1; }
+  .tb-icons { gap:6px; }
+  .tb-icon { position:relative; width:46px; height:46px; border:0; border-radius:15px; background:transparent;
+    color:var(--c-muted); display:grid; place-items:center; cursor:pointer; transition:background 200ms ease, color 200ms ease; }
+  .tb-icon svg { width:20px; height:20px; }
+  .tb-icon.on { background:var(--c-accent-soft); color:var(--c-accent); }
+  .tb-pill { gap:2px; }
+  .tb-pill-item { position:relative; display:flex; align-items:center; gap:7px; min-height:40px;
+    padding:0 14px; border:0; border-radius:17px; background:transparent; color:var(--c-muted);
+    font:inherit; font-size:12px; font-weight:500; cursor:pointer; transition:background 200ms ease, color 200ms ease; }
+  .tb-pill-item svg { width:18px; height:18px; }
+  .tb-pill-item.on { background:var(--c-accent-soft); color:var(--c-accent); font-weight:600; }
+  .tb-badge { position:absolute; top:6px; right:14px; min-width:15px; height:15px; padding:0 4px;
+    border-radius:999px; background:#e5484d; color:#fff; font-size:9px; font-weight:700;
+    display:grid; place-items:center; border:2px solid var(--c-glass); }
+  .tb-badge.dot { min-width:7px; width:7px; height:7px; padding:0; top:9px; right:9px; }
+  button:focus { outline:none; }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-dock]').forEach((dock) => {
+    const indicator = dock.querySelector<HTMLElement>('.tb-indicator');
+    const items = [...dock.querySelectorAll<HTMLButtonElement>('button')];
+
+    items.forEach((item, i) => {
+      item.addEventListener('click', () => {
+        // Update active state
+        items.forEach((el, n) => el.classList.toggle('on', n === i));
+
+        // Position indicator using actual element offsets, not index-based translation
+        if (indicator && items[i]) {
+          const dockRect = dock.getBoundingClientRect();
+          const itemRect = items[i].getBoundingClientRect();
+          const left = itemRect.left - dockRect.left;
+          indicator.style.transform = `translateX(${left}px)`;
+          indicator.style.width = `${itemRect.width}px`;
+        }
+      });
+    });
+
+    // Initialize indicator position on first item
+    if (indicator && items[0]) {
+      const dockRect = dock.getBoundingClientRect();
+      const itemRect = items[0].getBoundingClientRect();
+      const left = itemRect.left - dockRect.left;
+      indicator.style.transform = `translateX(${left}px)`;
+      indicator.style.width = `${itemRect.width}px`;
+    }
+  });
+</script>

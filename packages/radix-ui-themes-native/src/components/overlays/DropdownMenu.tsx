@@ -1,9 +1,12 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useId, type ReactNode } from 'react';
-import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, useId, type ReactNode } from 'react';
+import { Animated, View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
   TextStyle, Vibration
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, getVariantColors, RadiusScale } from '../../theme';
 import {
@@ -112,8 +115,10 @@ export const DropdownMenuRoot = ({
   // Default size is 2, will be overridden by DropdownMenuContent
   const [size, setSize] = useState<DropdownMenuSize>(2);
 
-  return (
-    <DropdownMenuContext.Provider value={{
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       colors,
@@ -124,7 +129,12 @@ export const DropdownMenuRoot = ({
       anchorPosition,
       measureAnchor,
       size,
-    }}>
+    }),
+    [open, handleOpenChange, colors, radii, openSubmenu, anchorRef, anchorPosition, measureAnchor, size]
+  );
+
+  return (
+    <DropdownMenuContext.Provider value={contextValue}>
       {children}
     </DropdownMenuContext.Provider>
   );
@@ -195,7 +205,7 @@ interface DropdownMenuTriggerIconProps {
    * Button variant
    * @default 'ghost'
    */
-  variant?: 'classic' | 'solid' | 'soft' | 'outline' | 'ghost';
+  variant?: 'surface' | 'solid' | 'soft' | 'outline' | 'ghost';
   /**
    * Color scheme for the button
    * @default undefined (uses theme's accentColor)
@@ -270,19 +280,17 @@ interface DropdownMenuPortalProps {
 }
 
 export const DropdownMenuPortal = ({ children }: DropdownMenuPortalProps) => {
-  const { open } = useDropdownMenu();
+  const menuContext = useDropdownMenu();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={menuContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => menuContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <DropdownMenuContext.Provider value={menuContext}>{children}</DropdownMenuContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -335,7 +343,7 @@ export const DropdownMenuContent = ({
   size = 2,
   style,
 }: DropdownMenuContentProps) => {
-  const { colors, radii, anchorPosition } = useDropdownMenu();
+  const { open, colors, radii, anchorPosition } = useDropdownMenu();
   const theme = useTheme();
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
@@ -416,6 +424,11 @@ export const DropdownMenuContent = ({
   // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
+  const isPositioned = hasValidPosition && hasContentSize;
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   // Create a new context with the size value for children
   const contextValue = useDropdownMenu();
@@ -424,23 +437,24 @@ export const DropdownMenuContent = ({
   return (
     <TouchableWithoutFeedback>
       <DropdownMenuContext.Provider value={contextWithSize}>
-        <View
-          ref={contentRef}
+        <Animated.View
+          ref={contentRef as any}
           onLayout={handleLayout}
           style={[
             styles.content,
             {
-              backgroundColor: colors[1],
+              backgroundColor: colors[2] || colors[1],
               borderRadius: radii.medium,
+              ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
               borderWidth: 1,
-              borderColor: colors[6],
+              borderColor: colors[5] || colors[6],
               // Apply size-based styles
               paddingVertical: sizeStyles.paddingVertical,
               paddingHorizontal: sizeStyles.paddingHorizontal,
               minWidth: sizeStyles.minWidth,
               maxWidth: sizeStyles.maxWidth,
               // Only apply position styles when we have valid measurements
-              ...(hasValidPosition && hasContentSize ? {
+              ...(isPositioned ? {
                 position: 'absolute',
                 top: position.top ?? 0,
                 left: position.left ?? 0,
@@ -450,11 +464,12 @@ export const DropdownMenuContent = ({
                 opacity: 0,
               }),
             },
+            isPositioned ? popInStyle : undefined,
             style,
           ]}
         >
           {children}
-        </View>
+        </Animated.View>
       </DropdownMenuContext.Provider>
     </TouchableWithoutFeedback>
   );
@@ -571,7 +586,7 @@ export const DropdownMenuItem = ({
       pressedScale={0.98}
       pressedOpacity={0.95}
       animationDuration={100}
-      hapticFeedback={hapticFeedback}
+      hapticFeedback={false}
     >
       <Text
         color={color}
@@ -852,7 +867,7 @@ export const DropdownMenuRadioItem = ({
       pressedScale={0.98}
       pressedOpacity={0.95}
       animationDuration={100}
-      hapticFeedback={hapticFeedback}
+      hapticFeedback={false}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         <View
@@ -898,8 +913,9 @@ export const DropdownMenuSub = ({ children }: DropdownMenuSubProps) => {
   // Stable unique identity for this submenu instance, shared with its
   // trigger/content via context.
   const submenuId = useId();
+  const subContextValue = useMemo(() => ({ submenuId }), [submenuId]);
   return (
-    <DropdownMenuSubContext.Provider value={{ submenuId }}>
+    <DropdownMenuSubContext.Provider value={subContextValue}>
       <View>{children}</View>
     </DropdownMenuSubContext.Provider>
   );

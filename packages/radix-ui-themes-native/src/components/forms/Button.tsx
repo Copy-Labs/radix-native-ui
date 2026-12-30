@@ -1,5 +1,6 @@
 import React, { useMemo, useCallback, Children, isValidElement } from 'react';
 import {
+  type StyleProp,
   type ViewStyle,
   type GestureResponderEvent,
   ActivityIndicator,
@@ -25,7 +26,7 @@ import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 
 interface ButtonProps {
   /**
-   * Color scheme for the badge
+   * Color scheme for the button
    * @default undefined (uses theme's accentColor)
    */
   color?: Color;
@@ -36,7 +37,7 @@ interface ButtonProps {
   /**
    * Style prop for the Button
    */
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /**
    * Button variant
    * @default 'classic'
@@ -206,19 +207,15 @@ const Button = React.memo(
     ) => {
       const theme = useTheme();
       const mode = useThemeMode();
-      const isDark = mode === 'dark';
-      const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
       const grayAlpha = getGrayAlpha(theme, mode);
       const activeColor = color || theme.accentColor;
-      const accentScale = getColorScale(theme, activeColor, mode);
-      const accentAlpha = getColorAlpha(theme, activeColor);
-      const focusColor = getFocusColor(theme, mode);
       const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
       const selectedRadius = radius || theme.radius;
+      const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
 
       const variantColors = useMemo(
-        () => getVariantColors(theme, activeColor, mode, variant, highContrast),
-        [getVariantColors, color, variant, highContrast, isDark, theme]
+        () => getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast),
+        [theme, activeColor, mode, variant, resolvedHighContrast]
       );
 
       // Get size values
@@ -254,7 +251,7 @@ const Button = React.memo(
               borderRadius: selectedRadius === 'full' ? 9999 : radii,
             };
         }
-      }, [size, theme, radii]);
+      }, [size, theme, radii, selectedRadius]);
 
       const sizeValues = useMemo(() => getSizeValues(), [getSizeValues]);
 
@@ -311,8 +308,11 @@ const Button = React.memo(
         () => ({
           backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
           borderColor: variantColors.borderColor,
-          borderWidth: variant === 'outline' || 'surface' ? 1 : 0,
+          borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
           borderRadius: sizeValues.borderRadius,
+          ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
+            ? { borderCurve: 'continuous' as const }
+            : null),
           paddingVertical: sizeValues.paddingVertical,
           paddingHorizontal: sizeValues.paddingHorizontal,
           width,
@@ -330,8 +330,6 @@ const Button = React.memo(
         () => ({
           color: disabled ? grayAlpha['8'] : variantColors.textColor,
           fontSize: sizeValues.fontSize,
-          fontWeight: '500' as const,
-          // lineHeight: sizeValues.fontSize * 1.4,
         }),
         [disabled, grayAlpha, variantColors, sizeValues]
       );
@@ -349,33 +347,37 @@ const Button = React.memo(
       const iconSize = getIconSize(size);
       const iconColor = disabled ? grayAlpha['8'] : variantColors.textColor;
 
-      // Render an icon with proper size and color
+      // Render an icon or arbitrary element child
       const renderIcon = (iconChild: React.ReactNode, index: number) => {
         if (!isValidElement(iconChild)) return iconChild;
 
-        // Get the children from ButtonIcon
-        const iconProps = iconChild.props as ButtonIconProps;
-        const iconContent = iconProps.children;
+        // Only unwrap children when the element is an explicit Button.Icon wrapper
+        if ((iconChild.type as any)?.displayName === 'ButtonIcon') {
+          const iconProps = iconChild.props as ButtonIconProps;
+          const iconContent = iconProps.children;
 
-        // Clone the icon element with size and color props
-        if (isValidElement(iconContent)) {
-          const clonedIcon = React.cloneElement(iconContent as React.ReactElement<any>, {
-            size: iconSize,
-            color: iconColor,
-          });
+          if (isValidElement(iconContent)) {
+            const clonedIcon = React.cloneElement(iconContent as React.ReactElement<any>, {
+              size: iconSize,
+              color: iconColor,
+            });
+
+            return (
+              <View key={index} style={iconProps.style}>
+                {clonedIcon}
+              </View>
+            );
+          }
 
           return (
             <View key={index} style={iconProps.style}>
-              {clonedIcon}
+              {iconContent}
             </View>
           );
         }
 
-        return (
-          <View key={index} style={iconProps.style}>
-            {iconContent}
-          </View>
-        );
+        // Preserve arbitrary React elements (e.g., Badge, Select.Value, custom components) intact
+        return <React.Fragment key={index}>{iconChild}</React.Fragment>;
       };
 
       // Render label with proper styling
@@ -385,23 +387,25 @@ const Button = React.memo(
         const labelProps = (labelContent as React.ReactElement).props as ButtonLabelProps;
 
         return (
-          <Text key="label" style={[textStyle, labelProps.style || {}]}>
+          <Text key="label" weight="medium" style={[textStyle, labelProps.style || {}]}>
             {labelProps.children}
           </Text>
         );
       };
+
+      const isDisabled = Boolean(disabled || loading);
 
       return (
         <AnimatedPressable
           ref={ref}
           style={[buttonStyle, style]}
           onPress={handlePress}
-          disabled={disabled}
+          disabled={isDisabled}
           accessibilityRole="button"
           accessibilityLabel={
             accessibilityLabel || (typeof children === 'string' ? children : undefined)
           }
-          accessibilityState={{ disabled }}
+          accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
           pressedScale={0.97}
           pressedOpacity={0.9}
           animationDuration={100}
@@ -419,7 +423,11 @@ const Button = React.memo(
               {labelContent && renderLabel()}
 
               {/* Text Content (implicit from string children) */}
-              {textContent && <Text style={[textStyle]}>{textContent}</Text>}
+              {textContent && (
+                <Text weight="medium" style={[textStyle]}>
+                  {textContent}
+                </Text>
+              )}
 
               {/* Right Icons */}
               {rightIcons.map((icon, index) => renderIcon(icon, index))}

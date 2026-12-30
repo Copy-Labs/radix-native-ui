@@ -104,9 +104,9 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
     const mode = useThemeMode();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
-    const accentAlpha = getAccentAlpha(theme);
+    const accentAlpha = getAccentAlpha(theme, mode);
     // const radii = theme.radii;
     const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
@@ -120,7 +120,8 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       return undefined; // Will use size-based default
     };*/
 
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast);
 
     // Get size values
     const getSizeValues = () => {
@@ -165,9 +166,12 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       height: sizeValues.size,
       backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
-      borderWidth: variant === 'outline' ? 1 : 0,
+      borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
       // borderRadius: customBorderRadius !== undefined ? customBorderRadius : sizeValues.borderRadius,
       borderRadius: sizeValues.borderRadius,
+      ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
+        ? { borderCurve: 'continuous' as const }
+        : null),
       opacity: disabled ? 0.5 : 1,
       alignItems: 'center',
       justifyContent: 'center',
@@ -198,16 +202,16 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled }}
-        pressedScale={0.9}
-        pressedOpacity={0.8}
+        pressedScale={0.95}
+        pressedOpacity={0.9}
         animationDuration={100}
         hapticFeedback={hapticFeedback}
         {...rest}
       >
         {loading ? (
           <ActivityIndicator size="small" color={variantColors.textColor} />
-        ) : React.isValidElement(children) ? (
-          React.cloneElement(children as React.ReactElement<any>, {
+        ) : React.isValidElement<{ size?: number; color?: string }>(children) ? (
+          React.cloneElement(children, {
             size: children.props?.size || sizeValues.iconSize,
             color: children.props?.color || variantColors.textColor,
           })

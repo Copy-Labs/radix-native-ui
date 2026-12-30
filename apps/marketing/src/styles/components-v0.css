@@ -1,0 +1,327 @@
+/*
+  radix-native-ui — components page (v0 direction). Ported from the supplied
+  template's page CSS. Scoped to main.comp so /fields and /tabbar are untouched.
+*/
+
+/* The components page supplies its own nav and footer. */
+:root:has(main.comp) #site-nav,
+:root:has(main.comp) .footer { display: none; }
+
+main.comp {
+  margin: 0;
+  overflow-x: hidden;
+}
+
+main.comp a {
+  color: inherit;
+  text-decoration: none;
+}
+
+main.comp a:focus-visible {
+  outline: 3px solid #1A2238;
+  outline-offset: 3px;
+}
+
+main.comp .disp {
+  font-family: 'Bricolage Groeworld', system-ui, sans-serif;
+}
+
+main.comp .layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 56px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px 112px;
+  box-sizing: border-box;
+}
+
+main.comp .side {
+  position: sticky;
+  top: 24px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 500;
+  font-size: 15px;
+}
+
+main.comp .side a {
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: #4A5268;
+}
+
+main.comp .side a:hover {
+  background: #E6E8F1;
+  color: #1A2238;
+}
+
+main.comp .sec {
+  padding: 0 0 72px;
+}
+
+main.comp .sec h2 {
+  margin: 0 0 8px;
+  font-size: clamp(30px, 3.6vw, 44px);
+  line-height: 1.05;
+  font-weight: 800;
+}
+
+main.comp .sec > p {
+  margin: 0 0 28px;
+  color: #4A5268;
+  font-size: 17px;
+  max-width: 560px;
+}
+
+main.comp .g {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 20px;
+}
+
+main.comp .w2 {
+  grid-column: span 2;
+}
+
+main.comp .tile {
+  background: #fff;
+  border: 1px solid #DDE0EA;
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+main.comp .tile:hover {
+  border-color: #B9BED0;
+  box-shadow: 0 12px 28px -18px rgba(26, 34, 56, 0.35);
+}
+
+main.comp .pv {
+  padding: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-height: 150px;
+  flex: 1;
+}
+
+main.comp .lb {
+  padding: 12px 20px;
+  border-top: 1px solid #E6E8F1;
+  font-weight: 600;
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+main.comp .lb span {
+  color: #5B6275;
+  font-weight: 400;
+}
+
+/* Small live demos: a click produces a visible state change. */
+main.comp .tile.open {
+  outline: 2px solid #6E56CF;
+  outline-offset: 2px;
+}
+
+main.comp #demo-box-tile.open .bx {
+  transform: scale(1.06);
+  border-color: #6E56CF;
+  box-shadow: 0 0 0 3px rgba(110, 86, 207, 0.2);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
+}
+
+main.comp #demo-spinner-tile .sp {
+  visibility: hidden;
+}
+
+main.comp #demo-spinner-tile.open .sp {
+  visibility: visible;
+}
+
+main.comp #demo-dialog-tile.open {
+  box-shadow: 0 18px 30px -16px rgba(26, 34, 56, 0.45);
+}
+
+main.comp .tabs-demo .sl {
+  cursor: pointer;
+  padding: 8px 16px;
+  border-radius: 8px;
+  color: #5B6275;
+  background: transparent;
+}
+
+main.comp .tabs-demo .sl.active {
+  background: #EFEBFB;
+  color: #4B3BA0;
+}
+
+main.comp .tabs-demo .sl {
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+main.comp .b {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 14px;
+  background: #6E56CF;
+  color: #fff;
+}
+
+main.comp .b.o {
+  background: #fff;
+  color: #4B3BA0;
+  border: 1.5px solid #6E56CF;
+}
+
+main.comp .b.s {
+  background: #EFEBFB;
+  color: #4B3BA0;
+}
+
+main.comp .b.g {
+  background: transparent;
+  color: #4B3BA0;
+}
+
+main.comp .bx {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: #EFEBFB;
+  border: 1.5px solid #6E56CF;
+}
+
+main.comp .av {
+  border-radius: 999px;
+  background: #6E56CF;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+
+main.comp .bd {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+main.comp .fld {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #C9CEDF;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 15px;
+  color: #5B6275;
+  background: #fff;
+}
+
+main.comp .sp {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 3px solid #E3DDF7;
+  border-top-color: #6E56CF;
+  animation: sp 0.8s linear infinite;
+}
+
+@keyframes sp {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+main.comp .ck {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+main.comp .tg {
+  width: 44px;
+  height: 26px;
+  border-radius: 999px;
+  position: relative;
+  display: block;
+}
+
+main.comp .tg i {
+  position: absolute;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main.comp * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 900px) {
+  main.comp .layout {
+    grid-template-columns: 1fr;
+  }
+  main.comp .side {
+    display: none;
+  }
+  main.comp .w2 {
+    grid-column: auto;
+  }
+}
+
+/* --------------------------------------------------------- live gallery */
+
+main.comp .cg-family { padding: 36px 0; border-top: 1px solid #D5D8E2; }
+main.comp .cg-family:first-child { border-top: 0; padding-top: 0; }
+main.comp .cg-h2 { margin: 0 0 8px; font-size: clamp(30px, 3.4vw, 44px); font-weight: 800; }
+main.comp .cg-sub { margin: 0 0 22px; font-size: 16px; color: #4A5268; }
+main.comp .cg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+main.comp .cg-tile {
+  min-width: 0; border: 1px solid #DDE0EA; border-radius: 16px; background: #fff;
+  overflow: hidden; display: flex; flex-direction: column;
+}
+main.comp .cg-tile-body {
+  flex: 1; min-height: 132px; padding: 18px; display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: center; gap: 10px;
+}
+main.comp .cg-tile-label {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 11px 16px; border-top: 1px solid #E6E8F1; font-size: 13px;
+}
+main.comp .cg-tile-label b { font-weight: 600; }
+main.comp .cg-tile-label span { font-size: 11px; color: #6B7280; }
+@media (max-width: 700px) { main.comp .cg-grid { grid-template-columns: 1fr; } }

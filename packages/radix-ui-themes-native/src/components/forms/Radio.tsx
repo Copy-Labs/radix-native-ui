@@ -3,7 +3,7 @@ import React, { type ReactNode } from 'react';
 import { StyleSheet, type ViewStyle, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import { Color, getContrast, getVariantColors } from '../../theme';
 import {
   getAccentColor,
@@ -100,7 +100,7 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
     const globalHaptics = useHaptics();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
     const selectedColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
@@ -156,7 +156,7 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
         }
         // Trigger haptic feedback on select (check both global and local settings)
         if (globalHaptics && hapticFeedback) {
-          triggerHaptic('press')
+          triggerHaptic('toggleOn')
         }
       }
     };

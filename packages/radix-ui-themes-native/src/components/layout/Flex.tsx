@@ -8,8 +8,7 @@ import {
 } from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { View } from '../primitives';
-import { useTheme } from '../../hooks/useTheme';
-import { useThemeMode } from '@/theme';
+import { useTheme, useThemeMode } from '../../hooks/useTheme';
 
 interface FlexProps {
   /**
@@ -281,7 +280,7 @@ const Flex = React.memo(
           alignContent,
           flexWrap: wrap,
           flexGrow,
-          flexShrink: 1,
+          flexShrink: flexShrink ?? 1,
           flexBasis,
           flex,
           alignSelf,
@@ -314,7 +313,9 @@ const Flex = React.memo(
           paddingVertical,
           columnGap: columnGap ?? gap,
           rowGap: rowGap ?? gap,
-          // backgroundColor: backgroundColor || colors[2],
+          ...(backgroundColor !== undefined && {
+            backgroundColor: backgroundColor === 'gray' ? colors[2] : backgroundColor,
+          }),
           borderRadius,
           opacity,
         }),

@@ -47,7 +47,7 @@ const TabNav = ({
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   // Handle child items
   const items = React.Children.toArray(children);

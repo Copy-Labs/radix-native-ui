@@ -16,11 +16,14 @@ pnpm add radix-native-ui
 
 ## Peer Dependencies
 
-This package requires the following peer dependencies:
+This package requires:
 
-- `expo` >= 48
 - `react` >= 18
-- `react-native` >= 0.70
+- `react-native` >= 0.76
+- `expo` >= 51 *(optional)*
+- `expo-haptics` >= 12.0.0 *(optional)*
+- `react-native-reanimated` >= 3.10.0 *(optional — only for `radix-native-ui/reanimated`)*
+- `react-native-gesture-handler` >= 2.16.0 *(optional — only for `radix-native-ui/reanimated`)*
 
 ## Usage
 
@@ -44,10 +47,11 @@ export default function App() {
 
 ```tsx
 <ThemeProvider
-  mode="light"           // 'light' | 'dark' | undefined (follows device)
+  appearance="light"     // 'light' | 'dark' | 'inherit' (preferred; `mode` is deprecated)
   forcedMode="dark"      // Force specific mode (overrides device settings)
   themeOptions={{}}      // Customize theme colors, typography, etc.
   onModeChange={(mode) => console.log('Theme mode changed:', mode)}
+  haptics={true}         // Global haptic feedback switch (default: true)
 >
   {children}
 </ThemeProvider>
@@ -119,11 +123,14 @@ function MyComponent() {
 
 - **Avatar** - User avatar with image support
 - **Badge** - Status badge component
+- **Callout** - Highlighted message block
 - **Card** - Card container component
-- **Table** - Data table component
 - **DataList** - Key-value list component
-- **Spinner** - Loading indicator
+- **FancyList** - Virtualized styled list component
 - **Progress** - Progress bar component
+- **Skeleton** - Theme-aware pulsing loading placeholder
+- **Spinner** - Loading indicator
+- **Table** - Data table component
 
 ### Navigation Components
 
@@ -142,7 +149,12 @@ function MyComponent() {
 - **ContextMenu** - Long-press context menu component
 - **Toast** - Brief notification messages
 - **BottomSheet** - Native slide-up sheet with gesture dismissal
+- **Sidebar** - Swipeable navigation drawer (`overlay`, `push`, `under`, `reveal`)
 - **Portal** - Render content outside component hierarchy
+
+### Disclosure Components
+
+- **Accordion** - Expandable content sections
 
 ## Example: Button Component
 
@@ -349,26 +361,57 @@ npm test -- Box.test.tsx
 
 ## Haptics & Animations
 
-Many interactive components include built-in haptic feedback and press animations for a native feel:
+Many interactive components include built-in haptic feedback and press animations for a native feel.
 
-### Components with Haptic Feedback
+### Global and local control
 
-- **Button** - Haptic feedback on press (configurable via `hapticFeedback` prop)
-- **IconButton** - Haptic feedback on press
-- **Switch** - Haptic feedback when toggled
-- **Radio** - Haptic feedback when selected
-- **RadioCards** - Haptic feedback when selection changes
-- **Checkbox** - Haptic feedback when toggled
-- **CheckboxCards** - Haptic feedback when selection changes
-- **Select** - Haptic feedback on item selection
+Haptics are enabled by default. Turn them all off with `<ThemeProvider haptics={false}>`, or turn them off for a single component with `hapticFeedback={false}`. A haptic fires only when **both** are enabled. Read the global setting with `useHaptics()`.
+
+```tsx
+import { ThemeProvider, useHaptics, Text } from 'radix-native-ui';
+
+function Settings() {
+  const hapticsEnabled = useHaptics();
+  return <Text>{hapticsEnabled ? 'Haptics on' : 'Haptics off'}</Text>;
+}
+
+<ThemeProvider haptics={false}>{/* every component is silent */}</ThemeProvider>;
+```
+
+### Triggering haptics yourself
+
+```tsx
+import { triggerHaptic, type HapticFeedbackType } from 'radix-native-ui';
+
+triggerHaptic('press'); // light impact for a tap
+triggerHaptic('notificationSuccess'); // a task actually completed
+```
+
+Available types: `selection` (soft tick for sliders and scrollers), `press`, `toggleOn`, `toggleOff`, `impactLight`, `impactMedium`, `impactHeavy`, `notificationSuccess`, `notificationWarning`, `notificationError`.
+
+On iOS, feedback uses the Taptic Engine. On Android, it uses expo-haptics' `performAndroidHapticsAsync` (the system haptic engine — `context-click` for presses, `segment-tick` for selection, `toggle-on`/`toggle-off` for toggles), with a short `Vibration` only as a last-resort fallback when `expo-haptics` is unavailable. `expo-haptics` is an optional peer dependency. See the [Haptics guide](../../../docs/guides/haptics.mdx) for more.
+
+### Components with built-in haptics
+
+Button, IconButton, Switch, Radio, RadioCards, Checkbox, CheckboxCards, Select, Slider, Accordion, SegmentedControl, FloatingTabBar, DropdownMenu, ContextMenu, BottomSheet, Sidebar, and Toast. Each exposes `hapticFeedback` where it makes sense.
+
+### Motion Tokens & Opt-in UI-Thread Reanimated
+
+All motion timings and springs are defined on `theme.motion` and respect the system Reduce Motion setting via `useReducedMotion()`.
+
+The default `'radix-native-ui'` entry uses React Native's built-in `Animated` API with **zero runtime dependencies**. For 120Hz UI-thread gesture physics, import drop-in replacements from the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
 
 ### Press Animations
 
 Interactive components use `AnimatedPressable` for consistent press animations:
-- Scale down to 0.97x on press
-- Opacity change to 0.9 on press
-- 100ms animation duration
-- Native driver for 60fps performance
+- Scale down to `theme.motion.press.scale` (0.97x) on press
+- Opacity change to `theme.motion.press.opacity` (0.9) on press
+- `theme.motion.duration.fast` (120ms) timing, collapsing to instant under Reduce Motion
+- Native driver for smooth frame rates
 
 ```tsx
 // Disable haptic feedback if needed
@@ -383,7 +426,10 @@ Interactive components use `AnimatedPressable` for consistent press animations:
 
 ## Performance
 
-All components are optimized to minimize unnecessary re-renders.
+- **Zero runtime dependencies** on the default entry point.
+- **Unbundled ESM + CJS output** (`sideEffects: false`) for clean tree-shaking.
+- **Isolated `ToastContext`**: Showing or dismissing toasts never re-renders theme consumers.
+- **Native-driver animations** across interactive controls, with optional 120Hz UI-thread gestures via `radix-native-ui/reanimated`.
 
 ## Contributing
 

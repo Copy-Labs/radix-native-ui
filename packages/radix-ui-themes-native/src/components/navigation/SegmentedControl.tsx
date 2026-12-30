@@ -132,11 +132,12 @@ const SegmentedControlIcon = ({ children }: SegmentedControlIconProps) => {
   const iconSize = sizeValues.fontSize;
 
   // Clone the icon element with the appropriate color and size
-  const iconElement = React.cloneElement(children, {
-    ...children.props,
+  const childProps = (children.props ?? {}) as { size?: number; color?: string; [key: string]: unknown };
+  const iconElement = React.cloneElement(children as React.ReactElement<any>, {
+    ...childProps,
     color: iconColor,
-    size: children.props.size ?? iconSize,
-  } as any);
+    size: childProps.size ?? iconSize,
+  });
 
   return iconElement;
 };
@@ -202,7 +203,7 @@ const SegmentedControlItem = ({
   } = useSegmentedControlContext();
 
   const isSelected = value === selectedValue;
-  const isDisabled = disabled || itemDisabled;
+  const isDisabled = Boolean(disabled || itemDisabled);
 
   // Check if children is a SegmentedControlValue or SegmentedControlIcon element
   const hasValueChild = isValidElement(children) &&
@@ -356,7 +357,7 @@ const SegmentedControlRoot = ({
   const globalHaptics = useHaptics();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const activeColor = color || theme.accentColor;
   const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
   const selectedRadius = radius || theme.radius;

@@ -14,14 +14,15 @@ import {
   Dimensions,
   Pressable,
   PanResponder,
+  Platform,
+  StatusBar,
   type StyleProp,
   type ViewStyle,
   type TextStyle,
-  SafeAreaView,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getVariantColors, getColorAlpha } from '../../theme/color-helpers';
-import { useThemeContext } from '../../theme/ThemeProvider';
+import { useToastStateContext, useToastActionsContext } from '../../theme/ThemeProvider';
 import type { Color } from '../../theme';
 import {
   type ToastVariant,
@@ -39,24 +40,25 @@ import {
   type ToastActionProps,
   DEFAULT_TOAST_CONFIG,
 } from './Toast.types';
-import { Button, Text } from '../../components';
+import { Text } from '../typography/Text';
+import { XIcon } from '../utilities/icons';
 
 // ============================================================================
 // Toast Context - Uses ThemeContext from ThemeProvider
 // ============================================================================
 
-// Re-export useToastContext that uses ThemeContext
+// Re-export useToastContext backed by isolated Toast contexts
 export const useToastContext = (): ToastContextValue => {
-  const context = useThemeContext();
-  // Return only toast-related values
+  const { toastConfig, toasts } = useToastStateContext();
+  const { showToast, hideToast, removeToast, hideAllToasts, updateToast } = useToastActionsContext();
   return {
-    config: context.toastConfig,
-    toasts: context.toasts,
-    showToast: context.showToast,
-    hideToast: context.hideToast,
-    removeToast: context.removeToast,
-    hideAllToasts: context.hideAllToasts,
-    updateToast: context.updateToast,
+    config: toastConfig,
+    toasts,
+    showToast,
+    hideToast,
+    removeToast,
+    hideAllToasts,
+    updateToast,
   };
 };
 
@@ -431,17 +433,18 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
 
           {/* Close button */}
           {toast.showClose && (
-            <Button color={getVariantColorName(toast.variant)} radius={'large'} size={1} onPress={() => dismiss(true)}>Close</Button>
-            /*<Pressable
-              onPress={() => handleDismiss(true)}
+            <Pressable
+              onPress={() => dismiss(true)}
               style={({ pressed }) => [
                 styles.closeButton,
                 { opacity: pressed ? 0.7 : 1 },
               ]}
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel="Dismiss"
             >
-              <Text style={{ color: colors.textColor, fontSize: 14 }}>✕</Text>
-            </Pressable>*/
+              <XIcon width={14} height={14} color={colors.textColor} />
+            </Pressable>
           )}
         </View>
       </Animated.View>
@@ -474,7 +477,20 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
     >
       {/* Top positioned toasts */}
       {topToasts.length > 0 && (
-        <SafeAreaView style={styles.topContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.topContainer,
+            {
+              paddingTop:
+                Platform.OS === 'android'
+                  ? (StatusBar.currentHeight ?? 24) + 12
+                  : Platform.OS === 'ios'
+                    ? 52
+                    : 16,
+            },
+          ]}
+          pointerEvents="box-none"
+        >
           {topToasts.map((toast, index) => (
             <ToastRoot
               key={toast.id}
@@ -484,12 +500,18 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
               index={index}
             />
           ))}
-        </SafeAreaView>
+        </View>
       )}
 
       {/* Bottom positioned toasts */}
       {bottomToasts.length > 0 && (
-        <SafeAreaView style={styles.bottomContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.bottomContainer,
+            { paddingBottom: Platform.OS === 'ios' ? 34 : 16 },
+          ]}
+          pointerEvents="box-none"
+        >
           {bottomToasts.map((toast, index) => (
             <ToastRoot
               key={toast.id}
@@ -499,7 +521,7 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
               index={index}
             />
           ))}
-        </SafeAreaView>
+        </View>
       )}
     </View>
   );
@@ -511,7 +533,7 @@ ToastViewport.displayName = 'Toast.Viewport';
 // Toast Title Component (for custom toasts)
 // ============================================================================
 
-const ToastTitle = forwardRef<Text, ToastTitleProps>(({ children, style }, ref) => {
+const ToastTitle = forwardRef<React.ComponentRef<typeof Text>, ToastTitleProps>(({ children, style }, ref) => {
   const theme = useTheme();
 
   return (
@@ -534,7 +556,7 @@ ToastTitle.displayName = 'Toast.Title';
 // Toast Description Component (for custom toasts)
 // ============================================================================
 
-const ToastDescription = forwardRef<Text, ToastDescriptionProps>(({ children, style }, ref) => {
+const ToastDescription = forwardRef<React.ComponentRef<typeof Text>, ToastDescriptionProps>(({ children, style }, ref) => {
   const theme = useTheme();
 
   return (

@@ -20,6 +20,8 @@ import {
 } from 'react-native';
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { OverlayPortal } from '../overlays/ModalOverlayHost';
 import { Text } from '../typography';
 import {
   BaseColorScale,
@@ -219,8 +221,17 @@ export const SelectRoot = ({
       if (typeof node === 'number') return String(node);
       if (!node) return '';
       if (Array.isArray(node)) return node.map(extractText).join('');
-      if (React.isValidElement(node) && node.props.children) {
-        return extractText(node.props.children);
+      if (React.isValidElement<{ children?: ReactNode }>(node)) {
+        // Handle React.Fragment
+        if (node.type === React.Fragment) {
+          const childNodes = Array.isArray(node.props.children)
+            ? node.props.children
+            : [node.props.children];
+          return childNodes.map(extractText).join('');
+        }
+        if (node.props.children) {
+          return extractText(node.props.children);
+        }
       }
       return '';
     };
@@ -232,7 +243,12 @@ export const SelectRoot = ({
         node.forEach(walkChildren);
         return;
       }
-      if (React.isValidElement(node)) {
+      if (React.isValidElement<{ children?: ReactNode; value?: unknown }>(node)) {
+        // Handle React.Fragment — walk its children without trying to register it
+        if (node.type === React.Fragment && node.props.children) {
+          walkChildren(node.props.children);
+          return;
+        }
         // Check if this is a SelectItem (has value prop and children)
         if (node.props && 'value' in node.props && node.props.children) {
           const itemValue = node.props.value;
@@ -265,8 +281,10 @@ export const SelectRoot = ({
   // component in the library, it falls back to the theme accent.
   const accentColor = color ?? theme.accentColor;
 
-  return (
-    <SelectContext.Provider value={{
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = React.useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       value,
@@ -280,12 +298,35 @@ export const SelectRoot = ({
       size,
       selectedItemText,
       setSelectedItemText,
-      itemTexts: itemTexts,
+      itemTexts,
       registerItem,
       unregisterItem,
       color: accentColor,
       variant,
-    }}>
+    }),
+    [
+      open,
+      handleOpenChange,
+      value,
+      handleValueChange,
+      disabled,
+      colors,
+      radii,
+      anchorRef,
+      anchorPosition,
+      measureAnchor,
+      size,
+      selectedItemText,
+      itemTexts,
+      registerItem,
+      unregisterItem,
+      accentColor,
+      variant,
+    ]
+  );
+
+  return (
+    <SelectContext.Provider value={contextValue}>
       {children}
     </SelectContext.Provider>
   );
@@ -330,7 +371,12 @@ export const SelectTrigger = ({ children, asChild = false }: SelectTriggerProps)
   }
 
   return (
-    <AnimatedPressable ref={anchorRef} onPress={handlePress} disabled={disabled}>
+    <AnimatedPressable
+      ref={anchorRef}
+      onPress={handlePress}
+      disabled={disabled}
+      hapticFeedback={false}
+    >
       {children}
     </AnimatedPressable>
   );
@@ -415,19 +461,17 @@ interface SelectPortalProps {
 }
 
 export const SelectPortal = ({ children }: SelectPortalProps) => {
-  const { open } = useSelect();
+  const selectContext = useSelect();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={selectContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => selectContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <SelectContext.Provider value={selectContext}>{children}</SelectContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -652,7 +696,7 @@ export const SelectItem = ({ children, value: itemValue, disabled = false, style
     if (typeof node === 'number') return String(node);
     if (!node) return '';
     if (Array.isArray(node)) return node.map(extractText).join('');
-    if (React.isValidElement(node) && node.props.children) {
+    if (React.isValidElement<{ children?: ReactNode }>(node) && node.props.children) {
       return extractText(node.props.children);
     }
     return '';
@@ -696,41 +740,41 @@ export const SelectItem = ({ children, value: itemValue, disabled = false, style
     }
   }, [size, theme.space]);
 
-  // Get size values
-  const getSizeValues = () => {
-    switch (size) {
-      case 1:
-        return {
-          boxSize: 20,
-          iconSize: 11,
-          fontSize: theme.typography.fontSizes[1].fontSize,
-          gap: theme.space[1],
-          borderWidth: 1,
-          height: 2.5,
-        };
-      case 3:
-        return {
-          boxSize: 28,
-          iconSize: 16,
-          fontSize: theme.typography.fontSizes[3].fontSize,
-          gap: theme.space[3],
-          borderWidth: 1,
-          height: 3,
-        };
-      case 2:
-      default:
-        return {
-          boxSize: 24,
-          iconSize: 12,
-          fontSize: theme.typography.fontSizes[2].fontSize,
-          gap: theme.space[2],
-          borderWidth: 1,
-          height: 2.7,
-        };
-    }
-  };
-
-  const sizeValues = getSizeValues();
+  const sizeValues = useMemo(
+    () => {
+      switch (size) {
+        case 1:
+          return {
+            boxSize: 20,
+            iconSize: 11,
+            fontSize: theme.typography.fontSizes[1].fontSize,
+            gap: theme.space[1],
+            borderWidth: 1,
+            height: 2.5,
+          };
+        case 3:
+          return {
+            boxSize: 28,
+            iconSize: 16,
+            fontSize: theme.typography.fontSizes[3].fontSize,
+            gap: theme.space[3],
+            borderWidth: 1,
+            height: 3,
+          };
+        case 2:
+        default:
+          return {
+            boxSize: 24,
+            iconSize: 12,
+            fontSize: theme.typography.fontSizes[2].fontSize,
+            gap: theme.space[2],
+            borderWidth: 1,
+            height: 2.7,
+          };
+      }
+    },
+    [size, theme.typography.fontSizes, theme.space]
+  );
 
   const handlePress = () => {
     if (!disabled) {
@@ -761,6 +805,7 @@ export const SelectItem = ({ children, value: itemValue, disabled = false, style
     <AnimatedPressable
       onPress={handlePress}
       disabled={disabled}
+      hapticFeedback={false}
       style={[
         styles.item,
         disabled && styles.itemDisabled,
@@ -924,7 +969,7 @@ export const SelectLabel = ({ children, style = {} }: SelectLabelProps) => {
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.01)',
+    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   content: {
     shadowColor: '#000',

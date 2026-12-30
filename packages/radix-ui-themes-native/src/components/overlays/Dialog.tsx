@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
+  Animated,
   Modal,
+  Platform,
   TouchableWithoutFeedback,
   View,
   StyleSheet,
@@ -12,10 +14,14 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
-import { type ButtonProps, Heading } from '../../components';
-import { Button } from '../../components';
+import { Heading } from '../typography/Heading';
+import { Button, type ButtonProps } from '../forms/Button';
 import { getGrayAlpha } from '../../theme/color-helpers';
+import { XIcon } from '../utilities/icons';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import type { HeadingProps } from '../typography/Heading';
@@ -71,11 +77,18 @@ export const DialogRoot = ({
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }),
+    [open, handleOpenChange, colors, grayAlpha, radii]
+  );
+
   return (
-    <DialogContext.Provider value={{ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }}>
+    <DialogContext.Provider value={contextValue}>
       {children}
     </DialogContext.Provider>
   );
@@ -123,7 +136,7 @@ interface DialogPortalProps {
 }
 
 export const DialogPortal = ({ children, hostId }: DialogPortalProps) => {
-  const { open } = useDialog();
+  const { open, onOpenChange } = useDialog();
 
   return (
     <Modal
@@ -131,9 +144,9 @@ export const DialogPortal = ({ children, hostId }: DialogPortalProps) => {
       visible={open}
       animationType="fade"
       supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => onOpenChange(false)}
     >
-      {children}
+      <ModalOverlayHost active={open}>{children}</ModalOverlayHost>
     </Modal>
   );
 };
@@ -147,7 +160,7 @@ interface DialogOverlayProps {
 }
 
 export const DialogOverlay = ({ style }: DialogOverlayProps) => {
-  const { grayAlpha } = useDialog();
+  const { onOpenChange } = useDialog();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
@@ -156,7 +169,7 @@ export const DialogOverlay = ({ style }: DialogOverlayProps) => {
   const overlayColor = isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(10, 10, 10, 0.6)';
 
   return (
-    <TouchableWithoutFeedback>
+    <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
       <View
         style={[
           styles.overlay,
@@ -221,11 +234,12 @@ export const DialogContent = ({
   hideCloseButton = false,
   size = 2,
 }: DialogContentProps) => {
-  const { onOpenChange, colors, grayAlpha, radii } = useDialog();
+  const { open, onOpenChange, colors, grayAlpha, radii } = useDialog();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.95 });
 
   // Get size-specific styles
   const sizeStyles = getSizeStyles(size, theme.space, radii);
@@ -241,19 +255,28 @@ export const DialogContent = ({
   const maxWidth = size <= 2 ? Math.min(screenWidth - 64, 400) : Math.min(screenWidth - 64, 500);
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.content,
         {
           backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
           borderRadius: sizeStyles.radius,
+          ...(sizeStyles.radius > 0 ? { borderCurve: 'continuous' as const } : null),
+          borderWidth: 1,
+          borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
           paddingHorizontal: sizeStyles.paddingHorizontal,
           paddingVertical: sizeStyles.paddingVertical,
           maxWidth,
           minWidth: Math.min(screenWidth - 128, 400),
           top: screenHeight / 2 - 96, // Approximate vertical centering
-          ...(shadow || {}),
+          ...(shadow
+            ? {
+                ...shadow,
+                ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+              }
+            : null),
         },
+        popInStyle,
         style,
       ]}
     >
@@ -278,18 +301,14 @@ export const DialogContent = ({
           accessibilityRole="button"
           accessibilityLabel="Close dialog"
         >
-          <Text
-            style={{
-              color: isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12],
-              fontSize: 16,
-              fontWeight: '600',
-            }}
-          >
-            ✕
-          </Text>
+          <XIcon
+            width={14}
+            height={14}
+            color={isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12]}
+          />
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 };
 

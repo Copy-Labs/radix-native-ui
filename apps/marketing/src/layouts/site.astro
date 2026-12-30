@@ -1,0 +1,200 @@
+---
+import '../styles/global.css';
+import '../styles/web-components.css';
+
+export interface Props {
+  title: string;
+  description: string;
+  /** The ported template pages are light-only; ignore the site-wide dark toggle. */
+  forceLight?: boolean;
+}
+
+const { title, description, forceLight = false } = Astro.props;
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en" data-force-light={forceLight ? 'true' : 'false'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta property="og:image" content="/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A live workspace UI built with radix-native-ui components, rendered in the browser."
+    />
+    <meta name="twitter:image" content="/og.png" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque&family=Schibsted+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <script is:inline>
+      (() => {
+        const forceLight = document.documentElement.dataset.forceLight === 'true';
+        const stored = localStorage.getItem('theme');
+        const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = forceLight ? 'light' : (stored ?? (prefersDark ? 'dark' : 'light'));
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="nav" id="site-nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="/" aria-label="radix-native-ui home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          radix-native-ui
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="#product">Product</a>
+          <a class="nav-secondary" href="#theming">Theming</a>
+          <a class="nav-secondary" href="#components">Components</a>
+          <button class="scheme" id="theme-toggle" type="button" aria-label="Toggle color scheme">
+            <span aria-hidden="true"></span>
+          </button>
+          <a class="nav-cta" href="#install">Get started</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="footer">
+      <div class="footer-glow" aria-hidden="true"></div>
+      <div class="wrap footer-top">
+        <div class="footer-brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>radix-native-ui</span>
+        </div>
+        <div class="footer-social">
+          <a href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener" aria-label="GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
+            </svg>
+          </a>
+          <a href="https://www.npmjs.com/package/radix-native-ui" rel="noopener" aria-label="npm">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M0 0v24h24V0H0zm1 6h22v14H1V6zm11 9l-6 4v-8l6 4zm0 0l6 4v-8l-6 4z"/>
+            </svg>
+          </a>
+          <a href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener" aria-label="Stars on GitHub">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+          </a>
+        </div>
+      </div>
+      <div class="wrap footer-inner">
+        <p>© {year} radix-native-ui · MIT licensed</p>
+        <nav aria-label="Footer">
+          <a href="/components">Components</a>
+          <a href="/theming">Theming</a>
+          <a href="/fields">Field comparison</a>
+          <a href="/tabbar">Tab bar comparison</a>
+          <a href="https://github.com/Copy-Labs/radix-native-ui" rel="noopener">GitHub</a>
+          <a href="https://www.npmjs.com/package/radix-native-ui" rel="noopener">npm</a>
+          <a
+            href="https://github.com/Copy-Labs/radix-native-ui/blob/main/packages/radix-ui-themes-native/CHANGELOG.md"
+            rel="noopener">Changelog</a
+          >
+        </nav>
+      </div>
+      <div class="footer-wordmark" aria-hidden="true">
+        <span class="footer-wordmark-text">radix-native-ui</span>
+      </div>
+    </footer>
+
+    <script is:inline>
+      // Theme toggle
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        localStorage.setItem('theme', next);
+      });
+
+      // Copy buttons
+      document.querySelectorAll('[data-copy]').forEach((node) => {
+        node.addEventListener('click', async () => {
+          const text = node.getAttribute('data-copy');
+          if (!text) return;
+          await navigator.clipboard.writeText(text);
+          node.textContent = 'Copied';
+          setTimeout(() => (node.textContent = 'Copy'), 1200);
+        });
+      });
+
+      // Smooth scroll for anchor links
+      document.querySelectorAll('a[href^="#"]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const href = link.getAttribute('href');
+          if (!href || href === '#') return;
+          const target = document.querySelector(href);
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      // Scroll-triggered reveal animations
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('revealed');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.15, rootMargin: '0px 0px -60px 0px' }
+      );
+
+      document.querySelectorAll('[data-reveal]').forEach((el) => {
+        revealObserver.observe(el);
+      });
+
+      // Active nav section highlighting
+      const sections = document.querySelectorAll('section[id]');
+      const navLinks = document.querySelectorAll('.nav-links > a[href^="#"]');
+
+      if (sections.length && navLinks.length) {
+        const sectionObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              const id = entry.target.getAttribute('id');
+              if (!id) return;
+              const link = document.querySelector(`.nav-links > a[href="#${id}"]`);
+              if (link) {
+                if (entry.isIntersecting) {
+                  link.classList.add('active');
+                } else {
+                  link.classList.remove('active');
+                }
+              }
+            });
+          },
+          { threshold: 0.3, rootMargin: '-68px 0px -50% 0px' }
+        );
+
+        sections.forEach((section) => sectionObserver.observe(section));
+      }
+    </script>
+  </body>
+</html>

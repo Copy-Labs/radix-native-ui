@@ -36,17 +36,17 @@ export const CardSectionBody = ({className, children}: {
   )
 }
 
-export const PageSectionContainer = ({classes, children}: { classes?: string; children?: ReactElement }) => {
+export const PageSectionContainer = ({classes: _classes, children}: { classes?: string; children?: ReactElement }) => {
   return (
-    <View className={`flex flex-col pt-8 pb-8 ${classes}`}>
+    <View style={{ flexDirection: 'column', paddingVertical: 32 }}>
       {children}
     </View>
   )
 }
 
-export const PageSectionBody = ({classes, children}: { classes?: string; children?: ReactElement }) => {
+export const PageSectionBody = ({classes: _classes, children}: { classes?: string; children?: ReactElement }) => {
   return (
-    <View className={`${classes}`}>
+    <View>
       {children}
     </View>
   )

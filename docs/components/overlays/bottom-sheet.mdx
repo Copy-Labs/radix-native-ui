@@ -8,6 +8,16 @@ A bottom sheet component that slides up from the bottom of the screen, commonly 
 import { BottomSheet } from 'radix-native-ui';
 ```
 
+<Tip>
+  **Want 120Hz UI-thread sheet dragging and flick physics?** Import the drop-in Reanimated variant instead (identical props & anatomy, zero extra cost for apps that don't import it):
+
+  ```tsx
+  import { BottomSheet } from 'radix-native-ui/reanimated';
+  ```
+
+  Requires `react-native-reanimated` and `react-native-gesture-handler`. See the [Motion & Reanimated guide](/guides/motion).
+</Tip>
+
 ## Basic Usage
 
 ```tsx
@@ -58,10 +68,17 @@ The BottomSheet follows the Radix compound component pattern:
 |------|------|---------|-------------|
 | `open` | `boolean` | `false` | Controlled open state |
 | `onOpenChange` | `(open: boolean) => void` | - | Callback when open state changes |
-| `snapPoints` | `(string \| number)[]` | `['50%']` | Resting heights — percentages or pixels, e.g. `['25%', '60%', '90%']`. The sheet can be dragged between them; the tallest entry defines the sheet's laid-out height |
+| `snapPoints` | `('auto' \| string \| number)[]` | `['50%']` | Resting heights — `'auto'` (content-sized), percentages, or pixels, e.g. `['25%', '60%', '90%']` |
 | `defaultSnapPoint` | `number` | `0` | Index into `snapPoints` the sheet opens at |
+| `dynamicSizing` | `boolean` | `false` | Automatically sizes the sheet to its content height up to `maxDynamicHeight` (shorthand for `snapPoints={['auto']}`) |
+| `maxDynamicHeight` | `string \| number` | `'85%'` | Maximum height cap when `dynamicSizing` or `snapPoints={['auto']}` is used |
+| `keyboardBehavior` | `'extend' \| 'none'` | `'extend'` | Shifts the sheet smoothly above the software keyboard when inputs inside the sheet are focused |
 | `onSnapPointChange` | `(index: number) => void` | - | Fires whenever the sheet settles on a snap point (also on open) |
 | `safeAreaInsets` | `{ top?: number; bottom?: number }` | - | Pad the sheet away from the status bar / home indicator. See [Safe Area](#safe-area) |
+
+<Note>
+  `BottomSheet.Portal` automatically hosts a top-layer overlay container so `useToast()` notifications always render **above** the open sheet and nested `Select`, `Popover`, `DropdownMenu`, and `ContextMenu` components work cleanly inside the sheet on iOS and Android.
+</Note>
 
 ### BottomSheet.Trigger
 

@@ -22,8 +22,8 @@ This is currently done manually. PRs that fix bugs or add features should includ
 
 ## Updating documentation
 
-Our documentation is in a [separate repository](https://github.com/radix-ui/website) and updating it is a three step process:
+Documentation lives in the [`docs/`](./docs) directory of this repository (Mintlify config in [`docs/docs.json`](./docs/docs.json)):
 
-1. Write and update the [change log](https://github.com/radix-ui/website/blob/main/data/themes/docs/overview/releases.mdx)
-2. Bump package version/s and create / update the pages for each version change
-3. Perform documentation updates and remove live demos from previous versions
+1. Update [`packages/radix-ui-themes-native/CHANGELOG.md`](./packages/radix-ui-themes-native/CHANGELOG.md) under the new version heading
+2. Update any affected component or theming pages under `docs/`
+3. Verify `pnpm typecheck`, `pnpm test`, and `pnpm build:pkg` pass before publishing

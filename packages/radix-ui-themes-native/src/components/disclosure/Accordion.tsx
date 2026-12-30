@@ -4,6 +4,7 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type ReactNode,
   type ComponentRef,
@@ -20,6 +21,8 @@ import { View } from '../primitives';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { Text } from '../typography';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import { ChevronDownIcon } from '../utilities/icons';
 import { triggerHaptic } from '../../utils';
@@ -163,15 +166,18 @@ const AccordionRoot = React.forwardRef<
       [isControlled, onValueChange]
     );
 
-    const contextValue: AccordionContextValue = {
-      type,
-      value: currentValue,
-      onValueChange: handleValueChange,
-      collapsible,
-      disabled,
-      dir,
-      size,
-    };
+    const contextValue = useMemo<AccordionContextValue>(
+      () => ({
+        type,
+        value: currentValue,
+        onValueChange: handleValueChange,
+        collapsible,
+        disabled,
+        dir,
+        size,
+      }),
+      [type, currentValue, handleValueChange, collapsible, disabled, dir, size]
+    );
 
     return (
       <AccordionContext.Provider value={contextValue}>
@@ -217,7 +223,7 @@ const AccordionItem = React.forwardRef<
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   const isOpen = context.type === 'single'
     ? context.value === value
@@ -225,11 +231,14 @@ const AccordionItem = React.forwardRef<
 
   const isDisabled = context.disabled || disabled;
 
-  const itemContextValue: AccordionItemContextValue = {
-    value,
-    open: isOpen,
-    disabled: isDisabled,
-  };
+  const itemContextValue = useMemo<AccordionItemContextValue>(
+    () => ({
+      value,
+      open: isOpen,
+      disabled: isDisabled,
+    }),
+    [value, isOpen, isDisabled]
+  );
 
   const itemStyle: ViewStyle = {
     borderBottomWidth: 1,
@@ -242,7 +251,6 @@ const AccordionItem = React.forwardRef<
       <View
         ref={ref}
         style={[styles.item, itemStyle, style]}
-        accessibilityRole="list"
       >
         {children}
       </View>
@@ -313,6 +321,7 @@ const AccordionTrigger = React.forwardRef<
   const theme = useTheme();
   const mode = useThemeMode();
   const globalHaptics = useHaptics();
+  const reducedMotion = useReducedMotion();
   const isDark = mode === 'dark';
 
   const { value, open, disabled } = itemContext;
@@ -325,12 +334,23 @@ const AccordionTrigger = React.forwardRef<
 
   // Animate rotation when open state changes
   useEffect(() => {
-    Animated.timing(rotationAnim, {
-      toValue: open ? 1 : 0,
-      duration: 200,
+    const duration = getMotionDuration(theme.motion.timings.accordion.duration, reducedMotion);
+    const target = open ? 1 : 0;
+    if (duration === 0) {
+      rotationAnim.setValue(target);
+      return;
+    }
+    const anim = Animated.timing(rotationAnim, {
+      toValue: target,
+      duration,
+      easing: theme.motion.timings.accordion.easing,
       useNativeDriver: true,
-    }).start();
-  }, [open, rotationAnim]);
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [open, rotationAnim, reducedMotion, theme.motion.timings.accordion.duration, theme.motion.timings.accordion.easing]);
 
   // Size-based styling
   const getSizeStyles = () => {
@@ -503,7 +523,7 @@ const AccordionContent = React.forwardRef<
   const { open } = itemContext;
   const { size } = accordionContext;
 
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   // Track content height
   const [contentHeight, setContentHeight] = useState(0);
@@ -577,6 +597,9 @@ const AccordionContent = React.forwardRef<
 
   return (
     <Animated.View
+      pointerEvents={open ? 'auto' : 'none'}
+      accessibilityElementsHidden={!open}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       style={[
         styles.contentWrapper,
         {

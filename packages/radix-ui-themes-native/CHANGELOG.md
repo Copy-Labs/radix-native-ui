@@ -5,9 +5,78 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-30
+
+### Added
+- **Opt-in 120Hz UI-thread Reanimated subpath (`radix-native-ui/reanimated`)**:
+  - Drop-in replacements for `BottomSheet`, `Sidebar`, `FloatingTabBar`, `Slider`, and `Accordion` powered by `react-native-reanimated` and `react-native-gesture-handler` (marked optional in `peerDependenciesMeta`).
+  - Zero bundle cost and zero leakage into the default zero-dependency `radix-native-ui` entry point.
+- **Unified motion system & Reduced Motion**:
+  - Added `theme.motion` (`durations`, `easings`, `springs`, `timings`) and `getMotionDuration`.
+  - Added `useReducedMotion()` hook respecting iOS/Android `AccessibilityInfo.isReduceMotionEnabled()` and web `prefers-reduced-motion`.
+  - Added native-driver iOS spring scale + fade pop-in animations (`useOverlayPopInAnimation`) across `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, and `ContextMenu`.
+- **Per-weight custom font mapping & typography polish**:
+  - `ThemeProvider` now accepts `fonts` (and `themeOptions.fonts`) with per-weight `weights` maps (e.g. `{ regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' }`) so custom fonts on Android never fall back to Roboto.
+  - `Text`, `Heading`, `Button`, `Badge`, `TextField`, and `TextArea` all resolve mapped per-weight faces and strip numeric `fontWeight` on Android (including inline `style.fontWeight` on `Text`/`Heading`).
+  - Added `weight="semibold"` (full `FontWeightKey`), `tabularNums` (`fontVariant: ['tabular-nums']`) on `Text` and `Heading`, and real pixel `letterSpacing` tightening on display headings (`6`–`9`).
+  - Unified `SizeInput` (accepting both numeric `2` and string `"2"`) across `Text`, `Heading`, `Card`, `Badge`, and `Avatar`.
+- **iOS & Android visual/tactile parity**:
+  - Added `ThemeProvider highContrast` global default (enables clean monochrome black↔white solid button inversion when paired with `accentColor="gray"`).
+  - Applied `borderCurve: 'continuous'` (iOS squircle corners) across rounded primitives when `radius !== 'full'`.
+  - Upgraded `Card` with first-class `onPress` / `onLongPress` / `disabled` / `hapticFeedback` support (renders `AnimatedPressable`) and crisp hairline borders without muddy dark-mode Android `elevation`.
+  - Set `android_ripple={null}` by default on `AnimatedPressable` and tuned `IconButton` (`variant="surface"` border + cohesive `pressedScale={0.95}`).
+  - Upgraded `theme.shadows` to a distinct 6-level light/dark ramp with native CSS `boxShadow` strings for RN 0.76+ New Architecture and Web, stripping Android `elevation` when `boxShadow` is present or in dark mode to prevent RN 0.81 double shadows and muddy dark surfaces.
+  - Set `includeFontPadding: false` on Android `PrimitiveText`.
+- **`BottomSheet` dynamic sizing & keyboard avoidance**:
+  - Added `dynamicSizing` / `snapPoints={['auto']}` with configurable `maxDynamicHeight` (default `'85%'`), smooth first-open measurement slide-up, `defaultSnapPoint` reset on re-open, built-in `keyboardBehavior="extend"` shifting above the software keyboard, `24px` continuous top corners, and calm `gray[6]` handle.
+- **Zero-dependency `ModalOverlayHost` stacking**:
+  - `useToast()` notifications now automatically render above open `BottomSheet`, `Dialog`, and `AlertDialog` modals without duplication.
+  - Nested `Select`, `Popover`, `DropdownMenu`, and `ContextMenu` components opened inside a `BottomSheet` or `Dialog` render into the active modal's top layer instead of spawning a conflicting second native `<Modal>`.
+- **Web ergonomics**:
+  - Added `useWebOverlayKeybindings` (`Escape`-to-close across all modal/anchored overlays), hover/focus-visible rings on `Pressable`/`AnimatedPressable`, hover/focus triggers on `Tooltip`, right-click on `ContextMenu`, `href` anchor props on `Link`, and WAI-ARIA keyboard navigation on `FloatingTabBar`.
+
+### Changed
+- **Rebuilt `FloatingTabBar` (core + Reanimated)**:
+  - Fixed broken `PanResponder` drag coordinate math (`g.locationX` → window-measured `trackPageX` + `dx` fallback) and rapid-tap interruption physics.
+  - Replaced fragile `iconY` offsets with a padded inner track and full-height concentric capsule; added `activeIcon`, optional `label`, `onReselect`, `floating`/`bottomOffset`, disabled-tab drag skipping, opaque Android surfaces, and frosted Web `backdropFilter`.
+- **Upgraded `TextArea` & `TextField`**:
+  - Connected `TextArea` `autoGrow` with configurable `minHeight` / `maxHeight` (defaulting to `44`/`160`), fixed iOS `contentSize.height` overshoot, and added `slotAlign?: 'top' | 'center' | 'bottom'` (defaulting to `'bottom'` when `autoGrow` is enabled for chat composers).
+  - Replaced hardcoded Apple blue focus rings and static hex grays with mode-aware Radix tokens (`getColorAlpha` / `grayScale`) and fixed double right padding.
+- **Performance & build architecture**:
+  - Decoupled `ToastStateContext` / `ToastActionsContext` out of `ThemeContext` so toast updates trigger zero re-renders across theme consumers.
+  - Memoized compound contexts across all 12 compound components, fixed `FancyList` virtualization, moved `Progress` to native-driver transforms, gated `Skeleton`'s loop on `loading`, replaced 50ms open timeouts in `BottomSheet`/`Sidebar` with `requestAnimationFrame`, removed all circular barrel imports, and enabled unbundled ESM + CJS output (`sideEffects: false`) in `tsdown`.
+- **Peer dependencies**:
+  - Updated `react` (`>=18`), `react-native` (`>=0.76`), and marked `expo`, `expo-haptics`, `react-native-reanimated`, and `react-native-gesture-handler` optional in `peerDependenciesMeta`.
 
 ### Fixed
+- Resolved all 148 TypeScript errors (including broken `FloatingTabBar` type imports in published `.d.mts`) and added strict consumer `.d.mts` verification (`--skipLibCheck false`) in CI.
+- Fixed dark-mode color leaks in `color-helpers`, `red` missing from `getAccentScale`/`getAccentAlphaScale`, `radii.full`, deprecated RN `SafeAreaView` warning in `Toast`, `VisuallyHidden` screen-reader visibility, `Accordion` collapsed pointer/a11y behavior, `Button` `selectedRadius` memo dependency, and runtime issues across core primitives and overlays.
+
+## [0.1.12] - 2026-11-18
+
+### Added
+- **Native haptics on Android.** `triggerHaptic` now prefers expo-haptics' `performAndroidHapticsAsync` (the system `HapticFeedbackConstants` engine — `context-click` for presses, `segment-tick` for selection, `toggle-on`/`toggle-off` for toggles, `confirm`/`reject` for notifications) instead of the raw `Vibrator` simulation used by `impactAsync`/`selectionAsync`. This needs no `VIBRATE` permission and feels like a native Android tap. iOS continues to use the Taptic Engine.
+- New `HapticFeedbackType` values `toggleOn` / `toggleOff`. Switch, Checkbox, Radio, CheckboxCards and RadioCards now use them so toggling on feels distinct from toggling off on Android.
+- `triggerHaptic` and `HapticFeedbackType` are now exported from the package root (`radix-native-ui`), so apps can fire feedback for their own interactions without reaching into internal paths.
+- Docs: new **Haptics** guide covering the global `haptics` switch, per-component `hapticFeedback`, `useHaptics()`, all haptic types and platform behavior. Corrected stale component APIs (`Select`, `SegmentedControl`, `Button`, `useToast`, color scales, removed the invalid `radix-native-ui/primitives` import path), replaced deprecated `mode` examples with `appearance`, and updated the AI skill pack so agents stop generating `Input` and raw `TouchableOpacity` code.
+
+### Fixed
+- **Double haptic on touch and click.** `AnimatedPressable` fired a `press` haptic on `onPressIn` (touch-down) while several compound components also fired one from their `onPress` (click). Haptics now fire once, on the committed press. `Select.Trigger`, `Select.Item` and `DropdownMenu.Item`/`RadioItem` no longer inherit the primitive's haptic layer when they already provide their own.
+- `Slider`: one confirmation per gesture (on release) instead of one on pan grant and another on release; a track tap no longer double-fires.
+- `FloatingTabBar`: now respects the global `haptics` setting from `ThemeProvider` (it previously ignored it).
+- `triggerHaptic`: expo-haptics is now resolved once and memoized instead of via a fire-and-forget import at module load, so the first interaction no longer uses a different fallback than later ones. Rejected haptic promises now fall back correctly instead of surfacing as unhandled rejections. Duplicate press-like haptics from nested layers within 60 ms are collapsed into one.
+- No-op haptics implementations (web shim / test doubles) no longer break when their methods return synchronously.
+
+## [Unreleased]
+
+### Added
+- **`FloatingTabBar` visual variants.** New `variant` prop: `'dock'` (default — frosted-glass surface with a neutral raised pill and a label revealed only on the active tab), `'icons'` (compact rail, labels hidden, soft tinted active tile), and `'pill'` (all labels visible with a soft-tinted active item). All three keep the shared pill drag gesture, sizing, badges and haptics. Design guide in `apps/marketing/mockups/floating-tab-bar-mockup.html`; docs and playground demos updated.
+- **Modern `TextField` / `TextArea` variants.** Additive, Apple-inspired inputs that work identically on iOS, Android and web: `variant="filled"` (translucent fill + quiet accent focus ring), `"outline"` (hairline for white surfaces), `"floating"` (label lifts and tints on focus/fill), `"search"` (capsule, TextField only), and **`"underline"`** (single bottom rule, including a `largeText` hero option for one-question screens — available on both TextField and TextArea). New shared props: `status` (`'error' | 'success'`), `message` (helper text), `counter` (with `maxLength`), plus `largeText` on TextField. All existing variants and usage keep working. Design reference lives in `apps/marketing/mockups/text-field-mockup.html`; docs, playground demos and tests updated.
+
+### Fixed
+- **Anchored overlays now work on web.** `useAnchorPosition` read `findNodeHandle`/`measureInWindow`, which react-native-web does not implement, so DropdownMenu, Popover, Select, ContextMenu and Tooltip could not open in web builds. On web the hook now measures the ref's DOM rectangle; native behaviour is unchanged.
+- **Dark-mode color routing across the library.** All 19 `getGrayAlpha(theme)` call sites now pass the current mode, so gray fills, borders and disabled states use the dark alpha ramp instead of the light one. Fixed missing `useMemo` imports in `Switch`, `Checkbox` and `Card` that would throw at render time. Added dark-mode regression tests.
+- **`TextField` / `TextArea` now follow the app theme and align 1:1 with the web-native design.** The modern variants use mode-aware gray/accent tokens, respect the `radius` token, use the mockup's 48px height / 16px text / 16px padding, and draw a 3px focus ring as an overlay so focus never shifts layout. Labels, helpers, placeholders and status colors now resolve from the current light/dark scheme, and the floating label recognises `defaultValue`. Added a web-to-native pixel-identity rule to `AGENTS.md` and a `/fields` comparison page in the marketing app.
 - `TextField` / `TextArea`: **the field now fills the width it is given.** Both components draw their border in two layers — an outer container at `width: '100%'` and an inner one that carries the visible outline — and the inner row had no `flex`, so it sized to its own text. A short value rendered a short box, and the tap target shrank with it (the same is true on device, not just on web). The inner container now grows to the row.
 - `Callout` / `Toast`: **the translucent accent used as text is now taken from the current scheme's ramp.** Both components paint their surface through `getVariantColors` / the dark gray steps — which are mode-aware — but read their foreground (`Callout.Text`, `Callout.Icon`, the colored `Toast` label) from `getColorAlpha(theme, color)` without a mode, so dark mode kept compositing the *light* `A9`/`A11` step. On a soft `green` callout that meant light `greenA11` (a dark translucent green) over dark `greenA3`: roughly 1.3:1, effectively invisible. `getColorAlpha` already accepts a mode; the three call sites now pass it. No API change.
 

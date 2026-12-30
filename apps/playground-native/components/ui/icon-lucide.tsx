@@ -4,6 +4,7 @@ import type { LucideIcon, LucideProps } from 'lucide-react-native';
 
 type IconProps = LucideProps & {
   as: LucideIcon;
+  className?: string;
 };
 
 function IconImpl({ as: IconComponent, ...props }: IconProps) {

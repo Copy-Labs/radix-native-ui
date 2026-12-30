@@ -1,13 +1,19 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef, ReactNode } from 'react';
-import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance } from './types';
-import { createTheme, defaultTheme } from './index';
+import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance, ThemeOptions, ThemeFontOptions } from './types';
+import { createTheme } from './index';
 import { useDeviceColorScheme } from '../hooks/useColorScheme';
 import type { ToastConfig, ToastData, ToastOptions } from '../components/overlays/Toast.types';
 import { DEFAULT_TOAST_CONFIG } from '../components/overlays/Toast.types';
 import { ToastViewport, markEvictionOnOverflow } from '../components/overlays/Toast';
+import {
+  ToastOverlayRendererContext,
+  useHasActiveModalHost,
+} from '../components/overlays/ModalOverlayHost';
 
 // Gray color type based on available options in the theme
 type GrayColor = 'mauve' | 'olive' | 'sage' | 'sand' | 'slate' | 'gray';
+
+const EMPTY_THEME_OPTIONS: ThemeOptions = {};
 
 interface ThemeContextValue {
   theme: Theme;
@@ -17,9 +23,14 @@ interface ThemeContextValue {
   toggleMode: () => void;
   // Haptics setting
   haptics: boolean;
-  // Toast-related values
+}
+
+interface ToastStateContextValue {
   toastConfig: Required<ToastConfig>;
   toasts: ToastData[];
+}
+
+interface ToastActionsContextValue {
   showToast: (options: ToastOptions) => string;
   hideToast: (id: string) => void;
   removeToast: (id: string) => void;
@@ -28,13 +39,31 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const ToastStateContext = createContext<ToastStateContextValue | null>(null);
+const ToastActionsContext = createContext<ToastActionsContextValue | null>(null);
 
-export { ThemeContext };
+export { ThemeContext, ToastStateContext, ToastActionsContext };
 
 export const useThemeContext = () => {
   const context = useContext(ThemeContext);
   if (!context) {
     throw new Error('useThemeContext must be used within a ThemeProvider');
+  }
+  return context;
+};
+
+export const useToastStateContext = () => {
+  const context = useContext(ToastStateContext);
+  if (!context) {
+    throw new Error('useToastStateContext must be used within a ThemeProvider');
+  }
+  return context;
+};
+
+export const useToastActionsContext = () => {
+  const context = useContext(ToastActionsContext);
+  if (!context) {
+    throw new Error('useToastActionsContext must be used within a ThemeProvider');
   }
   return context;
 };
@@ -68,6 +97,17 @@ export interface ThemeProviderProps {
    * @default 'solid'
    */
   panelBackground?: 'solid' | 'translucent';
+  /**
+   * Global high-contrast default for solid buttons and interactive controls.
+   * Pair with `accentColor="gray"` for crisp monochrome black (light) <-> white (dark) inversion.
+   * @default false
+   */
+  highContrast?: boolean;
+  /**
+   * Custom typography font roles with optional per-weight Android font-family maps
+   * (e.g. `{ body: { weights: { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' } } }`).
+   */
+  fonts?: ThemeFontOptions;
 
   // ===== RUNTIME BEHAVIOR =====
   /**
@@ -100,7 +140,7 @@ export interface ThemeProviderProps {
    * Theme options object (legacy - use flat props instead)
    * If provided alongside flat props, flat props take precedence
    */
-  themeOptions?: Partial<Theme>;
+  themeOptions?: ThemeOptions;
 
   // ===== TOAST CONFIGURATION =====
   /**
@@ -115,6 +155,112 @@ export interface ThemeProviderProps {
    */
   haptics?: boolean;
 }
+
+/**
+ * Isolated root-only toast state host so toast updates never re-render
+ * ThemeContext consumers across the application.
+ */
+const RootToastHost: React.FC<{
+  userToastConfig?: ToastConfig;
+  children: ReactNode;
+}> = ({ userToastConfig, children }) => {
+  const [toasts, setToasts] = useState<ToastData[]>([]);
+  const toastIdCounter = useRef(0);
+
+  const toastConfig = useMemo<Required<ToastConfig>>(
+    () => ({ ...DEFAULT_TOAST_CONFIG, ...userToastConfig }),
+    [userToastConfig]
+  );
+
+  const toastConfigRef = useRef(toastConfig);
+  toastConfigRef.current = toastConfig;
+
+  const showToast = useCallback((options: ToastOptions): string => {
+    const cfg = toastConfigRef.current;
+    const id = `toast-${++toastIdCounter.current}`;
+    const now = Date.now();
+
+    const newToast: ToastData = {
+      id,
+      createdAt: now,
+      title: options.title,
+      description: options.description,
+      variant: options.variant || cfg.defaultVariant,
+      color: options.color,
+      duration: options.duration ?? cfg.duration,
+      position: options.position || cfg.position,
+      action: options.action,
+      onDismiss: options.onDismiss,
+      onAutoClose: options.onAutoClose,
+      accessibilityLabel: options.accessibilityLabel,
+      icon: options.icon,
+      showClose: options.showClose ?? true,
+      style: options.style,
+      visible: true,
+      isAnimating: false,
+    };
+
+    setToasts((prev) => {
+      const samePosition = prev.filter((t) => t.position === newToast.position);
+      const otherPosition = prev.filter((t) => t.position !== newToast.position);
+
+      return [
+        ...otherPosition,
+        ...markEvictionOnOverflow(samePosition, cfg.maxVisible),
+        newToast,
+      ];
+    });
+
+    return id;
+  }, []);
+
+  const hideToast = useCallback((id: string) => {
+    setToasts((prev) =>
+      prev.map((t) => (t.id === id && !t.leaving ? { ...t, leaving: true } : t))
+    );
+  }, []);
+
+  const removeToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const hideAllToasts = useCallback(() => {
+    setToasts((prev) => prev.map((t) => (t.leaving ? t : { ...t, leaving: true })));
+  }, []);
+
+  const updateToast = useCallback((id: string, options: Partial<ToastOptions>) => {
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, ...options } : t)));
+  }, []);
+
+  const toastActionsValue = useMemo<ToastActionsContextValue>(
+    () => ({ showToast, hideToast, removeToast, hideAllToasts, updateToast }),
+    [showToast, hideToast, removeToast, hideAllToasts, updateToast]
+  );
+
+  const toastStateValue = useMemo<ToastStateContextValue>(
+    () => ({ toastConfig, toasts }),
+    [toastConfig, toasts]
+  );
+
+  const renderToastViewport = useCallback(() => <ToastViewport />, []);
+
+  return (
+    <ToastActionsContext.Provider value={toastActionsValue}>
+      <ToastStateContext.Provider value={toastStateValue}>
+        <ToastOverlayRendererContext.Provider value={renderToastViewport}>
+          {children}
+          <RootAwareToastViewport />
+        </ToastOverlayRendererContext.Provider>
+      </ToastStateContext.Provider>
+    </ToastActionsContext.Provider>
+  );
+};
+
+const RootAwareToastViewport: React.FC = () => {
+  const hasActiveModalHost = useHasActiveModalHost();
+  if (hasActiveModalHost) return null;
+  return <ToastViewport />;
+};
 
 /**
  * ThemeProvider component that provides theme context to all children.
@@ -138,14 +284,15 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   grayColor,
   radius,
   scaling,
-  panelBackground,
+  highContrast,
+  fonts,
   // Runtime props
   mode: initialMode,
   appearance,
   forcedMode,
   onModeChange,
   // Legacy
-  themeOptions = {},
+  themeOptions = EMPTY_THEME_OPTIONS,
   // Toast
   toastConfig: userToastConfig,
   // Haptics
@@ -161,167 +308,83 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
   // Initialize mode with priority: resolvedInitialMode > parent mode > device scheme > 'light'
   const [mode, setMode] = useState<ThemeMode>(
-    resolvedInitialMode ?? parentContext?.mode ?? deviceColorScheme ?? 'light'
+    forcedMode ?? resolvedInitialMode ?? parentContext?.mode ?? deviceColorScheme ?? 'light'
   );
-
-  // Toast state
-  const [toasts, setToasts] = useState<ToastData[]>([]);
-  const toastIdCounter = useRef(0);
 
   // Handle mode changes from props and parent context
   useEffect(() => {
     if (forcedMode !== undefined) {
-      // forcedMode takes highest priority
       setMode(forcedMode);
     } else if (resolvedInitialMode !== undefined) {
-      // Explicit mode/appearance prop takes second priority
       setMode(resolvedInitialMode);
     } else if (parentContext?.mode !== undefined) {
-      // Inherit from parent ThemeProvider
       setMode(parentContext.mode);
     } else {
-      // Fall back to device color scheme
       setMode(deviceColorScheme ?? 'light');
     }
   }, [forcedMode, resolvedInitialMode, parentContext?.mode, deviceColorScheme]);
 
-  const handleSetMode = (newAppearance: ThemeAppearance) => {
-    // Store the appearance preference
-    if (newAppearance === 'inherit') {
-      // When 'inherit', fall back to the device color scheme
-      setMode(deviceColorScheme ?? 'light');
-    } else {
-      setMode(newAppearance);
-    }
-    onModeChange?.(newAppearance === 'inherit' ? deviceColorScheme ?? 'light' : newAppearance);
-  };
+  const onModeChangeRef = useRef(onModeChange);
+  onModeChangeRef.current = onModeChange;
+  const deviceColorSchemeRef = useRef(deviceColorScheme);
+  deviceColorSchemeRef.current = deviceColorScheme;
 
-  const toggleMode = () => {
-    handleSetMode(mode === 'light' ? 'dark' : 'light');
-  };
+  const handleSetMode = useCallback((newAppearance: ThemeAppearance) => {
+    const nextMode: ThemeMode =
+      newAppearance === 'inherit' ? (deviceColorSchemeRef.current ?? 'light') : newAppearance;
+    setMode(nextMode);
+    onModeChangeRef.current?.(nextMode);
+  }, []);
+
+  const toggleMode = useCallback(() => {
+    setMode((prev) => {
+      const next: ThemeMode = prev === 'light' ? 'dark' : 'light';
+      onModeChangeRef.current?.(next);
+      return next;
+    });
+  }, []);
 
   // Build theme config: flat props take precedence over themeOptions
-  const finalThemeOptions = useMemo(() => {
+  const finalThemeOptions = useMemo<ThemeOptions>(() => {
     return {
-      // Start with legacy themeOptions
       ...themeOptions,
-      // Override with flat props if provided
       ...(accentColor !== undefined && { accentColor }),
       ...(grayColor !== undefined && { grayColor }),
       ...(radius !== undefined && { radius }),
       ...(scaling !== undefined && { scaling }),
-      // panelBackground is not part of Theme type, would need separate handling
+      ...(highContrast !== undefined && { highContrast }),
+      ...(fonts !== undefined && { fonts }),
     };
-  }, [themeOptions, accentColor, grayColor, radius, scaling]);
+  }, [themeOptions, accentColor, grayColor, radius, scaling, highContrast, fonts]);
 
   const theme = useMemo(() => createTheme(finalThemeOptions), [finalThemeOptions]);
 
-  // Merge toast config with defaults
-  const toastConfig = useMemo<Required<ToastConfig>>(
-    () => ({ ...DEFAULT_TOAST_CONFIG, ...userToastConfig }),
-    [userToastConfig]
-  );
+  // Resolve haptics from prop, parent provider, or default to true
+  const resolvedHaptics = globalHaptics ?? parentContext?.haptics ?? true;
+  const resolvedAppearance = appearance ?? 'inherit';
 
-  // Show toast
-  const showToast = useCallback(
-    (options: ToastOptions): string => {
-      const id = `toast-${++toastIdCounter.current}`;
-      const now = Date.now();
-
-      const newToast: ToastData = {
-        id,
-        createdAt: now,
-        title: options.title,
-        description: options.description,
-        variant: options.variant || toastConfig.defaultVariant,
-        color: options.color,
-        duration: options.duration ?? toastConfig.duration,
-        position: options.position || toastConfig.position,
-        action: options.action,
-        onDismiss: options.onDismiss,
-        onAutoClose: options.onAutoClose,
-        accessibilityLabel: options.accessibilityLabel,
-        icon: options.icon,
-        showClose: options.showClose ?? true,
-        style: options.style,
-        visible: true,
-        isAnimating: false,
-      };
-
-      setToasts((prev) => {
-        // Filter toasts by position
-        const samePosition = prev.filter(t => t.position === newToast.position);
-        const otherPosition = prev.filter(t => t.position !== newToast.position);
-
-        // At the limit, the oldest active toast is marked `leaving` and
-        // animates itself out instead of being popped from state.
-        return [
-          ...otherPosition,
-          ...markEvictionOnOverflow(samePosition, toastConfig.maxVisible),
-          newToast,
-        ];
-      });
-
-      return id;
-    },
-    [toastConfig]
-  );
-
-  // Hide toast: request its animated exit. The toast plays its leave
-  // animation and then calls `removeToast` when it's off-screen.
-  const hideToast = useCallback((id: string) => {
-    setToasts((prev) =>
-      prev.map((t) => (t.id === id && !t.leaving ? { ...t, leaving: true } : t))
-    );
-  }, []);
-
-  // Remove toast from state immediately (used after the exit animation)
-  const removeToast = useCallback((id: string) => {
-    setToasts((prev) => prev.filter((t) => t.id !== id));
-  }, []);
-
-  // Hide all toasts (each animates out and removes itself)
-  const hideAllToasts = useCallback(() => {
-    setToasts((prev) => prev.map((t) => (t.leaving ? t : { ...t, leaving: true })));
-  }, []);
-
-  // Update toast
-  const updateToast = useCallback((id: string, options: Partial<ToastOptions>) => {
-    setToasts((prev) =>
-      prev.map((t) =>
-        t.id === id ? { ...t, ...options } : t
-      )
-    );
-  }, []);
-
-  // Resolve haptics from prop or default to true
-  const resolvedHaptics = globalHaptics ?? true;
-
-  const value = useMemo(
+  const value = useMemo<ThemeContextValue>(
     () => ({
       theme,
       mode,
-      appearance: appearance ?? 'inherit',
+      appearance: resolvedAppearance,
       setMode: handleSetMode,
       toggleMode,
-      // Haptics setting
       haptics: resolvedHaptics,
-      // Toast-related values
-      toastConfig,
-      toasts,
-      showToast,
-      hideToast,
-      removeToast,
-      hideAllToasts,
-      updateToast,
     }),
-    [theme, mode, appearance, toggleMode, resolvedHaptics, toastConfig, toasts, showToast, hideToast, removeToast, hideAllToasts, updateToast]
+    [theme, mode, resolvedAppearance, handleSetMode, toggleMode, resolvedHaptics]
   );
+
+  // Only the root ThemeProvider owns ToastState + ToastViewport; nested
+  // ThemeProviders (e.g. a dark section) inherit the root toast stack without
+  // mounting duplicate ToastViewports.
+  if (parentContext) {
+    return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  }
 
   return (
     <ThemeContext.Provider value={value}>
-      {children}
-      <ToastViewport />
+      <RootToastHost userToastConfig={userToastConfig}>{children}</RootToastHost>
     </ThemeContext.Provider>
   );
 };
@@ -345,7 +408,10 @@ export const useThemeMode = (): ThemeMode => {
  */
 export const useThemeActions = () => {
   const { setMode, toggleMode, mode, appearance } = useThemeContext();
-  return { setMode, toggleMode, mode, appearance };
+  return useMemo(
+    () => ({ setMode, toggleMode, mode, appearance }),
+    [setMode, toggleMode, mode, appearance]
+  );
 };
 
 /**
@@ -357,10 +423,11 @@ export const useHaptics = (): boolean => {
 };
 
 /**
- * Hook to access toast functionality
+ * Hook to access toast functionality. Subscribes only to stable toast actions,
+ * so callers never re-render when toasts are shown, updated, or dismissed.
  */
 export const useToast = () => {
-  const { showToast, hideToast, hideAllToasts, updateToast } = useThemeContext();
+  const { showToast, hideToast, hideAllToasts, updateToast } = useToastActionsContext();
 
   return useMemo(
     () => ({

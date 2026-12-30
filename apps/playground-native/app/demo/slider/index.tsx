@@ -5,14 +5,18 @@ import {
   Heading,
   Text,
   ThemeProvider,
-  Slider,
+  Slider as CoreSlider,
   Card,
   Button,
 } from 'radix-native-ui';
+import { Slider as ReanimatedSlider } from 'radix-native-ui/reanimated';
 import { useState } from 'react';
 import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
+import { MotionEngineSwitch, type MotionEngine } from '@/components/MotionEngineSwitch';
 
 export default function SliderDemo() {
+  const [engine, setEngine] = useState<MotionEngine>('core');
+  const Slider = engine === 'reanimated' ? ReanimatedSlider : CoreSlider;
   // Single value sliders
   const [basicValue, setBasicValue] = useState<number>(50);
   const [controlledValue, setControlledValue] = useState<number>(25);
@@ -43,6 +47,7 @@ export default function SliderDemo() {
           <ScrollView style={{ flex: 1 }}>
             <View style={{ flex: 1, gap: 16 }}>
               <Flex direction={'column'} gap={32} padding={16}>
+                <MotionEngineSwitch value={engine} onValueChange={setEngine} />
                 <Card>
                   <Text size={3} color="gray">
                     Note: The slider component is currently in beta. Please report any issues you

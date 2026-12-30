@@ -1,6 +1,5 @@
 import React from 'react';
-import { View as RNView, ViewProps as RNViewProps } from 'react-native';
-import { useTheme } from '../../hooks/useTheme';
+import { StyleSheet, View as RNView, type ViewProps as RNViewProps } from 'react-native';
 
 export interface ViewProps extends RNViewProps {
   /**
@@ -9,21 +8,19 @@ export interface ViewProps extends RNViewProps {
   wrap?: boolean;
 }
 
+const styles = StyleSheet.create({
+  wrap: {
+    flexDirection: 'row',
+  },
+});
+
 export const RnView = React.memo(
-  React.forwardRef<React.ElementRef<typeof RNView>, ViewProps>(
+  React.forwardRef<React.ComponentRef<typeof RNView>, ViewProps>(
     ({ style, wrap, ...rest }, ref) => {
-      const theme = useTheme();
-      const mode = theme.name === 'dark' ? 'dark' : 'light';
-      const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
-
-      const themedStyle = wrap ? { flexDirection: 'row' as const } : undefined;
-
       return (
         <RNView
           ref={ref}
-          style={[{
-            // backgroundColor: colors[1]
-          }, themedStyle, style]}
+          style={wrap ? [styles.wrap, style] : style}
           {...rest}
         />
       );

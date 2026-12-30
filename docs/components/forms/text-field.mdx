@@ -37,8 +37,20 @@ import { TextField } from 'radix-native-ui';
   <Prop name="placeholder" type="string">
     Placeholder text.
   </Prop>
-  <Prop name="variant" type="'surface' | 'soft' | 'outline'" default="'outline'">
-    Visual style variant.
+  <Prop name="variant" type="'surface' | 'soft' | 'outline' | 'filled' | 'underline' | 'floating' | 'search'" default="'outline'">
+    Visual style. The first three are the original variants; the rest are the modern Apple-inspired set.
+  </Prop>
+  <Prop name="status" type="'error' | 'success'">
+    Semantic state. `error` (the message prop) takes precedence when set.
+  </Prop>
+  <Prop name="message" type="string">
+    Helper / supporting text below the field.
+  </Prop>
+  <Prop name="counter" type="boolean" default="false">
+    Show `length / maxLength` below the field.
+  </Prop>
+  <Prop name="largeText" type="boolean" default="false">
+    Large hero text — intended for `variant="underline"` on single-input screens.
   </Prop>
   <Prop name="size" type="SizeInput<1 | 2 | 3>" default="2">
     Size of the input.
@@ -208,6 +220,55 @@ import { SearchIcon, CrossIcon } from './icons';
   <Button onPress={handleLogin}>Sign In</Button>
 </Flex>
 ```
+
+## Modern variants
+
+The additive variants share one visual language: 14px rounded corners, translucent fills,
+soft focus rings, and helper text below. All work on iOS, Android and web.
+
+### Visual design
+
+The modern variants use Apple-inspired design principles:
+
+- **Translucent fills** — `rgba(120,120,128,0.10)` in light mode and `rgba(255,255,255,0.07)` in dark mode create a frosted-glass surface feel.
+- **Soft focus rings** — `rgba(0,122,255,0.14)` accent ring that blends smoothly instead of a harsh overlay.
+- **Error & success rings** — soft translucent colors (`rgba(255,59,48,0.12)` for error, `rgba(52,199,89,0.12)` for success) instead of solid theme colors.
+- **Asymmetric padding** — 8px left padding brings text closer to the edge, while 20px right padding provides a visual "stop" for balanced readability.
+- **Floating label animation** — the label scales down from `transformOrigin: 'left top'` with a smooth `translateY(-11px)` lift, keeping the left edge anchored.
+- **Smooth transitions** — on web, state changes (focus, hover, status) animate with `180ms cubic-bezier(0.23, 1, 0.32, 1)` easing.
+
+```tsx
+// Filled — recommended default for forms
+<TextField variant="filled" label="Display name" placeholder="Junior"
+  message="This is how people see you." />
+
+// Outline — for white card surfaces
+<TextField variant="outline" label="Website" placeholder="copylabs.dev" />
+
+// Floating label — opt-in, lifts on focus or fill
+<TextField variant="floating" label="Email" defaultValue="junior@example.com" />
+
+// Status + counter
+<TextField variant="filled" label="Username" status="success" message="Available."
+  maxLength={20} counter />
+
+// Search capsule — pair with TextField.Slot for the icon
+<TextField variant="search" placeholder="Search components">
+  <TextField.Slot><MagnifierIcon size={16} /></TextField.Slot>
+</TextField>
+
+// Underline hero — one large field on a whole screen
+<TextField variant="underline" largeText label="What should we call you?"
+  placeholder="Your name" value={name} onChangeText={setName}
+  message="You can change this later." />
+
+// Error
+<TextField variant="outline" label="Email" error="Enter a valid email address." />
+```
+
+`status` and `message` are independent of `variant`; set `error` for the error state (it takes
+precedence over `status`). `counter` uses `maxLength` when present. The underline variant with
+`largeText` is designed for onboarding and single-question screens.
 
 ## Related
 

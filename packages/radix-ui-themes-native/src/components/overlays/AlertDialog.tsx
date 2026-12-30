@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
+  Animated,
   Modal,
+  Platform,
   TouchableWithoutFeedback,
   View,
   StyleSheet,
@@ -12,9 +14,12 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
-import { type ButtonProps, Heading } from '../../components';
-import { Button } from '../../components';
+import { Heading } from '../typography/Heading';
+import { Button, type ButtonProps } from '../forms/Button';
 import type { BaseColorScale, Color, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import type { HeadingProps } from '../typography/Heading';
@@ -71,8 +76,15 @@ export const AlertDialogRoot = ({
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const radii = theme.radii;
 
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, colors, radii }),
+    [open, handleOpenChange, colors, radii]
+  );
+
   return (
-    <AlertDialogContext.Provider value={{ open, onOpenChange: handleOpenChange, colors, radii }}>
+    <AlertDialogContext.Provider value={contextValue}>
       {children}
     </AlertDialogContext.Provider>
   );
@@ -130,7 +142,7 @@ export const AlertDialogPortal = ({ children, hostId }: AlertDialogPortalProps) 
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={() => {}}
     >
-      {children}
+      <ModalOverlayHost active={open}>{children}</ModalOverlayHost>
     </Modal>
   );
 };
@@ -218,11 +230,12 @@ export const AlertDialogContent = ({
   hideCloseButton = true,
   size = 2,
 }: AlertDialogContentProps) => {
-  const { onOpenChange, radii } = useAlertDialog();
+  const { open, onOpenChange, radii } = useAlertDialog();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.95 });
 
   // Get size-specific styles
   const sizeStyles = getSizeStyles(size, theme.space, radii);
@@ -235,20 +248,28 @@ export const AlertDialogContent = ({
   };
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.content,
         {
-          backgroundColor: isDark ? theme.colors.gray.dark[2] : theme.colors.gray[1],
-          // borderRadius: radii.medium,
+          backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
           borderRadius: sizeStyles.radius,
+          ...(sizeStyles.radius > 0 ? { borderCurve: 'continuous' as const } : null),
+          borderWidth: 1,
+          borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
           paddingHorizontal: sizeStyles.paddingHorizontal,
           paddingVertical: sizeStyles.paddingVertical,
           minWidth: Math.min(screenWidth - 128, 400),
           maxWidth: Math.min(screenWidth - 64, 400),
           top: screenHeight / 2 - 100, // Approximate vertical centering
-          ...(shadow || {}),
+          ...(shadow
+            ? {
+                ...shadow,
+                ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+              }
+            : null),
         },
+        popInStyle,
         style,
       ]}
     >
@@ -284,7 +305,7 @@ export const AlertDialogContent = ({
           </Text>
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 };;
 
@@ -469,8 +490,8 @@ interface AlertDialogProps {
   action?: {
     label: string;
     onPress: () => void;
-    variant?: 'classic' | 'solid' | 'soft' | 'outline' | 'ghost';
-    color?: 'primary' | 'destructive';
+    variant?: 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+    color?: Color | 'primary' | 'destructive';
   };
   children?: ReactNode;
 }
@@ -506,7 +527,13 @@ export const AlertDialog = ({
             {action && (
               <AlertDialogAction
                 variant={action.variant || 'solid'}
-                color={action.color || 'primary'}
+                color={
+                  action.color === 'destructive'
+                    ? 'red'
+                    : !action.color || action.color === 'primary'
+                      ? theme.accentColor
+                      : action.color
+                }
                 onPress={action.onPress}
               >
                 {action.label}

@@ -5,6 +5,7 @@ import {
   ShadowTokens,
   Theme,
   ThemeMode,
+  ThemeOptions,
   ExtendedColorScale,
   AlphaColorScale,
   RadiusSize,
@@ -29,6 +30,9 @@ export * from './typography';
 
 // Shadows
 export * from './shadows';
+
+// Motion
+export * from './motion';
 
 // ThemeProvider
 export { ThemeProvider, useTheme, useThemeMode, useThemeActions, useThemeContext, useToast, useHaptics } from './ThemeProvider';
@@ -101,6 +105,7 @@ import {
 } from './colors';
 import { typography } from '../theme/typography';
 import { shadows } from '../theme/shadows';
+import { motion } from './motion';
 
 // Re-export color helpers for convenience
 // These functions provide easy access to accent color scales
@@ -130,6 +135,7 @@ export const getAccentScale = (accentColor: Color): ColorScale | null => {
     pink,
     plum,
     purple,
+    red,
     ruby,
     sky,
     teal,
@@ -164,6 +170,7 @@ export const getAccentAlphaScale = (accentColor: Color): AlphaColorScale | null 
     pink: pinkAlpha,
     plum: plumAlpha,
     purple: purpleAlpha,
+    red: redAlpha,
     ruby: rubyAlpha,
     sky: skyAlpha,
     teal: tealAlpha,
@@ -222,16 +229,88 @@ const createExtendedColorScale = (
   };
 };
 
+// Pre-combined immutable base color tokens so createTheme() doesn't re-clone all
+// 28 color scales on every call — only the active grayColor scale is swapped.
+const BASE_EXTENDED_COLORS = {
+  white: createExtendedColorScale(white, whiteAlpha),
+  black: createExtendedColorScale(black, blackAlpha),
+  grayAlpha,
+  blackAlpha,
+  whiteAlpha,
+  amber: createExtendedColorScale(amber, amberAlpha),
+  amberAlpha,
+  blue: createExtendedColorScale(blue, blueAlpha),
+  blueAlpha,
+  bronze: createExtendedColorScale(bronze, bronzeAlpha),
+  bronzeAlpha,
+  brown: createExtendedColorScale(brown, brownAlpha),
+  brownAlpha,
+  crimson: createExtendedColorScale(crimson, crimsonAlpha),
+  crimsonAlpha,
+  cyan: createExtendedColorScale(cyan, cyanAlpha),
+  cyanAlpha,
+  gold: createExtendedColorScale(gold, goldAlpha),
+  goldAlpha,
+  grass: createExtendedColorScale(grass, grassAlpha),
+  grassAlpha,
+  green: createExtendedColorScale(green, greenAlpha),
+  greenAlpha,
+  indigo: createExtendedColorScale(indigo, indigoAlpha),
+  indigoAlpha,
+  iris: createExtendedColorScale(iris, irisAlpha),
+  irisAlpha,
+  jade: createExtendedColorScale(jade, jadeAlpha),
+  jadeAlpha,
+  lime: createExtendedColorScale(lime, limeAlpha),
+  limeAlpha,
+  mint: createExtendedColorScale(mint, mintAlpha),
+  mintAlpha,
+  orange: createExtendedColorScale(orange, orangeAlpha),
+  orangeAlpha,
+  pink: createExtendedColorScale(pink, pinkAlpha),
+  pinkAlpha,
+  plum: createExtendedColorScale(plum, plumAlpha),
+  plumAlpha,
+  purple: createExtendedColorScale(purple, purpleAlpha),
+  purpleAlpha,
+  red: createExtendedColorScale(red, redAlpha),
+  redAlpha,
+  ruby: createExtendedColorScale(ruby, rubyAlpha),
+  rubyAlpha,
+  sky: createExtendedColorScale(sky, skyAlpha),
+  skyAlpha,
+  teal: createExtendedColorScale(teal, tealAlpha),
+  tealAlpha,
+  tomato: createExtendedColorScale(tomato, tomatoAlpha),
+  tomatoAlpha,
+  violet: createExtendedColorScale(violet, violetAlpha),
+  violetAlpha,
+  yellow: createExtendedColorScale(yellow, yellowAlpha),
+  yellowAlpha,
+};
+
+const EXTENDED_GRAY_SCALES: Record<Theme['grayColor'], ExtendedColorScale> = {
+  gray: createExtendedColorScale(gray, grayAlpha),
+  mauve: createExtendedColorScale(mauve, grayAlpha),
+  olive: createExtendedColorScale(olive, grayAlpha),
+  sage: createExtendedColorScale(sage, grayAlpha),
+  sand: createExtendedColorScale(sand, grayAlpha),
+  slate: createExtendedColorScale(slate, grayAlpha),
+};
+
 /**
  * Create theme with given options
  */
-export const createTheme = (options: Partial<Theme> = {}): Theme => {
+export const createTheme = (options: ThemeOptions = {}): Theme => {
   const {
     name = 'default',
     scaling = 1,
     radius = 'medium',
     grayColor = 'mauve',
     accentColor = 'indigo',
+    highContrast = false,
+    fonts: fontOverrides,
+    typography: typographyOverrides,
   } = options;
 
   // Radius scale multipliers
@@ -266,17 +345,29 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
     thumb: 9999,
   };
 
+  const mergedFontSource = fontOverrides ?? typographyOverrides?.fonts;
+  const mergedFonts = mergedFontSource
+    ? {
+        body: { ...typography.fonts.body, ...mergedFontSource.body },
+        heading: { ...typography.fonts.heading, ...mergedFontSource.heading },
+        code: { ...typography.fonts.code, ...mergedFontSource.code },
+        strong: { ...typography.fonts.strong, ...mergedFontSource.strong },
+        em: { ...typography.fonts.em, ...mergedFontSource.em },
+        quote: { ...typography.fonts.quote, ...mergedFontSource.quote },
+      }
+    : typography.fonts;
+
   const scaledTypography = {
     fontSizes: {
-      1: { fontSize: 12 * scaling, lineHeight: 16 * scaling, letterSpacing: 0.0025 },
-      2: { fontSize: 14 * scaling, lineHeight: 20 * scaling, letterSpacing: 0 },
-      3: { fontSize: 16 * scaling, lineHeight: 24 * scaling, letterSpacing: 0 },
-      4: { fontSize: 18 * scaling, lineHeight: 26 * scaling, letterSpacing: -0.0025 },
-      5: { fontSize: 20 * scaling, lineHeight: 28 * scaling, letterSpacing: -0.005 },
-      6: { fontSize: 24 * scaling, lineHeight: 30 * scaling, letterSpacing: -0.00625 },
-      7: { fontSize: 28 * scaling, lineHeight: 36 * scaling, letterSpacing: -0.0075 },
-      8: { fontSize: 35 * scaling, lineHeight: 40 * scaling, letterSpacing: -0.01 },
-      9: { fontSize: 60 * scaling, lineHeight: 60 * scaling, letterSpacing: -0.025 },
+      1: { fontSize: 12 * scaling, lineHeight: 16 * scaling, letterSpacing: typography.letterSpacings[1] },
+      2: { fontSize: 14 * scaling, lineHeight: 20 * scaling, letterSpacing: typography.letterSpacings[2] },
+      3: { fontSize: 16 * scaling, lineHeight: 24 * scaling, letterSpacing: typography.letterSpacings[3] },
+      4: { fontSize: 18 * scaling, lineHeight: 26 * scaling, letterSpacing: typography.letterSpacings[4] },
+      5: { fontSize: 20 * scaling, lineHeight: 28 * scaling, letterSpacing: typography.letterSpacings[5] },
+      6: { fontSize: 24 * scaling, lineHeight: 30 * scaling, letterSpacing: typography.letterSpacings[6] },
+      7: { fontSize: 28 * scaling, lineHeight: 36 * scaling, letterSpacing: typography.letterSpacings[7] },
+      8: { fontSize: 35 * scaling, lineHeight: 40 * scaling, letterSpacing: typography.letterSpacings[8] },
+      9: { fontSize: 60 * scaling, lineHeight: 60 * scaling, letterSpacing: typography.letterSpacings[9] },
     },
     fontWeights: typography.fontWeights,
     lineHeights: {
@@ -291,10 +382,8 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
       9: 60 * scaling,
     },
     letterSpacings: typography.letterSpacings,
-    fonts: typography.fonts,
+    fonts: mergedFonts,
   };
-
-  const grayScale = getGrayScale(grayColor);
 
   return {
     name,
@@ -302,80 +391,23 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
     radius,
     grayColor,
     accentColor,
+    highContrast,
     colors: {
-      // Gray scale with alpha support
-      white: createExtendedColorScale(white, whiteAlpha),
-      black: createExtendedColorScale(black, blackAlpha),
-      gray: {
-        ...grayScale,
-        alpha: grayAlpha,
-      },
-      grayAlpha,
-      blackAlpha,
-      whiteAlpha,
-      // Accent colors with alpha support
-      amber: createExtendedColorScale(amber, amberAlpha),
-      amberAlpha,
-      blue: createExtendedColorScale(blue, blueAlpha),
-      blueAlpha,
-      bronze: createExtendedColorScale(bronze, bronzeAlpha),
-      bronzeAlpha,
-      brown: createExtendedColorScale(brown, brownAlpha),
-      brownAlpha,
-      crimson: createExtendedColorScale(crimson, crimsonAlpha),
-      crimsonAlpha,
-      cyan: createExtendedColorScale(cyan, cyanAlpha),
-      cyanAlpha,
-      gold: createExtendedColorScale(gold, goldAlpha),
-      goldAlpha,
-      grass: createExtendedColorScale(grass, grassAlpha),
-      grassAlpha,
-      green: createExtendedColorScale(green, greenAlpha),
-      greenAlpha,
-      indigo: createExtendedColorScale(indigo, indigoAlpha),
-      indigoAlpha,
-      iris: createExtendedColorScale(iris, irisAlpha),
-      irisAlpha,
-      jade: createExtendedColorScale(jade, jadeAlpha),
-      jadeAlpha,
-      lime: createExtendedColorScale(lime, limeAlpha),
-      limeAlpha,
-      mint: createExtendedColorScale(mint, mintAlpha),
-      mintAlpha,
-      orange: createExtendedColorScale(orange, orangeAlpha),
-      orangeAlpha,
-      pink: createExtendedColorScale(pink, pinkAlpha),
-      pinkAlpha,
-      plum: createExtendedColorScale(plum, plumAlpha),
-      plumAlpha,
-      purple: createExtendedColorScale(purple, purpleAlpha),
-      purpleAlpha,
-      red: createExtendedColorScale(red, redAlpha),
-      redAlpha,
-      ruby: createExtendedColorScale(ruby, rubyAlpha),
-      rubyAlpha,
-      sky: createExtendedColorScale(sky, skyAlpha),
-      skyAlpha,
-      teal: createExtendedColorScale(teal, tealAlpha),
-      tealAlpha,
-      tomato: createExtendedColorScale(tomato, tomatoAlpha),
-      tomatoAlpha,
-      violet: createExtendedColorScale(violet, violetAlpha),
-      violetAlpha,
-      yellow: createExtendedColorScale(yellow, yellowAlpha),
-      yellowAlpha,
+      ...BASE_EXTENDED_COLORS,
+      gray: EXTENDED_GRAY_SCALES[grayColor] ?? EXTENDED_GRAY_SCALES.gray,
     },
     space: scaledSpace,
     radii: scaledRadii,
     typography: scaledTypography,
     shadows,
+    motion,
   };
 };
 
 /**
  * Default theme instance
  */
-export const defaultTheme = createTheme();
+export const defaultTheme = /*#__PURE__*/ createTheme();
 
 /**
  * Get current theme colors for the specified mode (light/dark)

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { StyleSheet, type StyleProp, ViewStyle, TextStyle } from 'react-native';
 import { View } from '../primitives';
 import { Text } from '../typography';
@@ -7,6 +7,7 @@ import type { Color, RadiusSize } from '../../theme';
 import {
   getVariantColors,
 } from '../../theme/color-helpers';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 interface BadgeProps {
   /**
@@ -29,10 +30,10 @@ interface BadgeProps {
    */
   radius?: RadiusSize;
   /**
-   * Badge size
+   * Badge size (1-4, accepts number or string)
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4;
+  size?: SizeInput<1 | 2 | 3 | 4>;
   /**
    * High contrast mode for accessibility
    */
@@ -55,7 +56,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
       color,
       radius = 'medium',
       size = 2,
-      highContrast = false,
+      highContrast,
       style,
       accessibilityLabel,
       ...rest
@@ -64,58 +65,59 @@ const Badge = React.forwardRef<any, BadgeProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const numericSize = toNumericSize(size) ?? 2;
     const radii = theme.radii[radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
 
     const activeColor = color || theme.accentColor;
 
-    // Get size values
-    const getSizeValues = () => {
-      // const radii = theme.radii;
-      switch (size) {
-        case 1:
-          return {
-            paddingVertical: 0.5,
-            paddingHorizontal: 6,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 2:
-          return {
-            paddingVertical: 1,
-            paddingHorizontal: 6,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 4:
-          return {
-            paddingVertical: 6,
-            paddingHorizontal: 12,
-            fontSize: theme.typography.fontSizes[3].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 3:
-        default:
-          return {
-            paddingVertical: 3,
-            paddingHorizontal: 8,
-            fontSize: theme.typography.fontSizes[2].fontSize,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-      }
-    };
-
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (numericSize) {
+          case 1:
+            return {
+              paddingVertical: 0.5,
+              paddingHorizontal: 6,
+              fontSize: theme.typography.fontSizes[1].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 2:
+            return {
+              paddingVertical: 1,
+              paddingHorizontal: 6,
+              fontSize: theme.typography.fontSizes[1].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 3:
+          default:
+            return {
+              paddingVertical: 3,
+              paddingHorizontal: 8,
+              fontSize: theme.typography.fontSizes[2].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+          case 4:
+            return {
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              fontSize: theme.typography.fontSizes[3].fontSize,
+              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+            };
+        }
+      },
+      [numericSize, theme.typography.fontSizes, selectedRadius, radii]
+    );
 
     // Get colors based on variant and mode using the helper function
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast);
 
     const badgeStyle: ViewStyle = {
       backgroundColor: variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
-      borderWidth: variant === 'outline' || 'surface' ? 1 : 0,
+      borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
       borderRadius: sizeValues.borderRadius,
+      ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0 ? { borderCurve: 'continuous' as const } : {}),
       paddingVertical: sizeValues.paddingVertical,
       paddingHorizontal: sizeValues.paddingHorizontal,
       alignItems: 'center',
@@ -125,8 +127,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
     const textStyle: TextStyle = {
       color: variantColors.textColor,
       fontSize: sizeValues.fontSize,
-      fontWeight: '500',
-      lineHeight: size === 1 ? sizeValues.fontSize * 1.3 : sizeValues.fontSize * 1.6,
+      lineHeight: numericSize === 1 ? sizeValues.fontSize * 1.3 : sizeValues.fontSize * 1.6,
     };
 
     return (
@@ -144,7 +145,9 @@ const Badge = React.forwardRef<any, BadgeProps>(
           // Text primitives (incl. mixed arrays like `{count} messages`) must be
           // wrapped in a Text host element; raw strings inside the badge View
           // crash with "Text strings must be rendered within a <Text> component".
-          <Text style={[styles.text, textStyle]}>{children}</Text>
+          <Text weight="medium" style={[textStyle]}>
+            {children}
+          </Text>
         ) : (
           children
         )}

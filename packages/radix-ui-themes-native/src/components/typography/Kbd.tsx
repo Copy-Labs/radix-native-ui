@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { type TextStyle, Text as RNText, View } from 'react-native';
-import { Text } from '../../components';
+import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { Color } from '../../theme';
 

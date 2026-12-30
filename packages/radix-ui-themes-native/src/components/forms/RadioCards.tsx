@@ -21,7 +21,7 @@ import {
   getVariantColors,
 } from '../../theme/color-helpers';
 import type { Color, RadiusSize } from '../../theme';
-import { Radio } from '../../components';
+import { Radio } from './Radio';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import { triggerHaptic } from '../../utils';
 
@@ -294,7 +294,7 @@ const RadioCardsItem = React.forwardRef<
         onValueChange(value);
         // Trigger haptic feedback (check both global and local settings)
         if (globalHaptics) {
-          triggerHaptic('press')
+          triggerHaptic('toggleOn')
         }
       }
     };

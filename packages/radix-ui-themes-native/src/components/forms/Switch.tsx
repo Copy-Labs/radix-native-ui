@@ -1,9 +1,11 @@
 import type { SizeInput } from '../../utils/size';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, type ViewStyle, Animated, Easing, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import { Text } from '../../components';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
+import { Text } from '../typography/Text';
 import {
   getAccentColor,
   getContrast,
@@ -43,7 +45,7 @@ interface SwitchProps {
    */
   size?: SizeInput<1 | 2 | 3>;
   /**
-   * Badge variant
+   * Switch variant
    * @default 'solid'
    */
   variant?: 'solid' | 'soft' | 'surface';
@@ -102,9 +104,10 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     const theme = useTheme();
     const mode = useThemeMode();
     const globalHaptics = useHaptics();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
     const switchColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
@@ -127,52 +130,66 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       }
       // Trigger haptic feedback on toggle (check both global and local settings)
       if (globalHaptics && hapticFeedback && !disabled) {
-        triggerHaptic('press')
+        triggerHaptic(value ? 'toggleOn' : 'toggleOff')
       }
     };
 
     const animatedValue = useRef(new Animated.Value(isChecked ? 1 : 0));
+    const animationRef = useRef<Animated.CompositeAnimation | null>(null);
 
     useEffect(() => {
-      Animated.timing(animatedValue.current, {
-        toValue: isChecked ? 1 : 0,
-        duration: 200,
-        easing: Easing.bezier(0.4, 0.0, 0.2, 1),
-        useNativeDriver: false,
-      }).start();
-    }, [isChecked]);
-
-    const getSizeValues = () => {
-      switch (Number(size)) {
-        case 1:
-          return {
-            trackWidth: 32,
-            trackHeight: 20,
-            thumbSize: 14,
-            gap: theme.space[1],
-            fontSize: theme.typography.fontSizes[1].fontSize,
-          };
-        case 3:
-          return {
-            trackWidth: 58,
-            trackHeight: 32,
-            thumbSize: 26,
-            gap: theme.space[3],
-            fontSize: theme.typography.fontSizes[3].fontSize,
-          };
-        case 2:
-        default:
-          return {
-            trackWidth: 44,
-            trackHeight: 26,
-            thumbSize: 20,
-            gap: theme.space[2],
-            fontSize: theme.typography.fontSizes[2].fontSize,
-          };
+      // Cancel any in-flight animation before starting a new one
+      animationRef.current?.stop();
+      const target = isChecked ? 1 : 0;
+      if (reducedMotion) {
+        animatedValue.current.setValue(target);
+        return;
       }
-    };
+      const anim = Animated.spring(animatedValue.current, {
+        toValue: target,
+        tension: theme.motion.springs.snappy.tension,
+        friction: theme.motion.springs.snappy.friction,
+        useNativeDriver: true,
+      });
+      animationRef.current = anim;
+      anim.start();
+      return () => {
+        anim.stop();
+      };
+    }, [isChecked, reducedMotion, theme.motion.springs.snappy.tension, theme.motion.springs.snappy.friction]);
 
-    const sizeValues = getSizeValues();
+    const sizeValues = useMemo(
+      () => {
+        switch (Number(size)) {
+          case 1:
+            return {
+              trackWidth: 32,
+              trackHeight: 20,
+              thumbSize: 14,
+              gap: theme.space[1],
+              fontSize: theme.typography.fontSizes[1].fontSize,
+            };
+          case 3:
+            return {
+              trackWidth: 58,
+              trackHeight: 32,
+              thumbSize: 26,
+              gap: theme.space[3],
+              fontSize: theme.typography.fontSizes[3].fontSize,
+            };
+          case 2:
+          default:
+            return {
+              trackWidth: 44,
+              trackHeight: 26,
+              thumbSize: 20,
+              gap: theme.space[2],
+              fontSize: theme.typography.fontSizes[2].fontSize,
+            };
+        }
+      },
+      [size, theme.space, theme.typography.fontSizes]
+    );
 
     const handlePress = () => {
       if (!disabled) {
@@ -203,7 +220,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
         ? variant === 'surface'
           ? variantColors.borderColor
           : variantColors.backgroundColor
-        : gray['8'],
+        : grayScale['8'],
       borderRadius: selectedRadius === 'full' ? 9999 : radii,
       backgroundColor: thumbColor || (isChecked ? switchForeground : defaultThumbColor),
       transform: [{ translateX: thumbTranslateX }],
@@ -233,7 +250,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
         <View style={[styles.track, trackStyle]}>
           <Animated.View style={[styles.thumb, thumbStyle]} />
         </View>
-        {label && <Text style={[styles.label, labelStyle]}>{label}</Text>}
+        {label && <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>}
       </AnimatedPressable>
     );
   }
@@ -252,9 +269,7 @@ const styles = StyleSheet.create({
   thumb: {
     position: 'absolute',
   },
-  label: {
-    marginLeft: 8,
-  },
+  label: {},
 });
 
 export { Switch };

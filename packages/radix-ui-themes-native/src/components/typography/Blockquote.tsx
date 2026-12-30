@@ -2,7 +2,7 @@ import type { ColorValue } from '../../theme/types';
 import React, { useMemo } from 'react';
 import { type ViewStyle, type TextStyle, Text as RNText } from 'react-native';
 import { View } from '../primitives';
-import { Text } from '../../components';
+import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 
 interface BlockquoteProps {

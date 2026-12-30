@@ -13,7 +13,7 @@ import {
   ThemeProvider,
 } from 'radix-native-ui';
 import { useState } from 'react';
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { PageBody, PageContainer, PageHeader, PageHeading } from '@/components/PageSection';
 
@@ -52,6 +52,12 @@ export default function App() {
               </Text>
             </Flex>*/}
             <Flex direction={'column'} gap={16} paddingHorizontal={8} paddingVertical={4} style={{ paddingVertical: 8}}>
+              <Link href={'/demo/reanimated_polish' as Href}>
+                <Flex align={'center'} gap={8}>
+                  <Text size={4} weight={'semibold'}>Reanimated 120Hz &amp; Polish Showcase</Text>
+                  <Badge color={'indigo'} size={1}>New</Badge>
+                </Flex>
+              </Link>
               <Link href={'/demo/alert_dialog'}>
                 <Text size={4}>Alert Dialog</Text>
               </Link>

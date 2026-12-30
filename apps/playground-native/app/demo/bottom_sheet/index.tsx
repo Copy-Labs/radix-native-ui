@@ -9,10 +9,15 @@ import {
   Card,
   Flex,
   Heading,
+  Select,
   Separator,
   Text,
+  TextField,
+  useToast,
 } from 'radix-native-ui';
+import { BottomSheet as ReanimatedBottomSheet } from 'radix-native-ui/reanimated';
 import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
+import { MotionEngineSwitch, type MotionEngine } from '@/components/MotionEngineSwitch';
 
 const SNAP_LABELS = ['Peek · 25%', 'Half · 60%', 'Tall · 90%'];
 
@@ -68,18 +73,96 @@ function MultiSnapSheet() {
   );
 }
 
+function DynamicKeyboardSheet({ engine }: { engine: MotionEngine }) {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+  const [open, setOpen] = React.useState(false);
+  const [note, setNote] = React.useState('');
+  const [priority, setPriority] = React.useState('high');
+  const SheetComp = engine === 'reanimated' ? ReanimatedBottomSheet : BottomSheet;
+
+  return (
+    <Card variant="surface">
+      <Flex direction="column" gap={10}>
+        <Flex align="center" justify="space-between">
+          <Heading size={4}>Dynamic Sizing + Keyboard + Nested Select</Heading>
+          <Badge color={engine === 'reanimated' ? 'indigo' : 'jade'} size={1}>
+            {engine === 'reanimated' ? '120Hz' : 'Core'}
+          </Badge>
+        </Flex>
+        <Text size={2} color="gray">
+          Fits content automatically (dynamicSizing), shifts above the keyboard, hosts a nested
+          Select, and displays Toasts above the sheet.
+        </Text>
+        <Button onPress={() => setOpen(true)}>Open Dynamic Form Sheet</Button>
+      </Flex>
+      <SheetComp.Root
+        open={open}
+        onOpenChange={setOpen}
+        dynamicSizing
+        maxDynamicHeight="85%"
+        safeAreaInsets={{ top: insets.top, bottom: insets.bottom }}
+      >
+        <SheetComp.Portal>
+          <SheetComp.Overlay />
+          <SheetComp.Content>
+            <Flex direction="column" gap={12} paddingVertical={6}>
+              <SheetComp.Title>Quick Task</SheetComp.Title>
+              <TextField
+                label="Note"
+                placeholder="Type here to test keyboard shift"
+                value={note}
+                onChangeText={setNote}
+              />
+              <Select.Root value={priority} onValueChange={setPriority}>
+                <Select.Trigger>
+                  <Select.Value placeholder="Priority" />
+                </Select.Trigger>
+                <Select.Portal>
+                  <Select.Overlay />
+                  <Select.Content>
+                    <Select.Item value="low">Low Priority</Select.Item>
+                    <Select.Item value="medium">Medium Priority</Select.Item>
+                    <Select.Item value="high">High Priority</Select.Item>
+                  </Select.Content>
+                </Select.Portal>
+              </Select.Root>
+              <SheetComp.Footer>
+                <Button
+                  variant="soft"
+                  color="gray"
+                  onPress={() => toast.info({ title: 'Toast above BottomSheet!' })}
+                >
+                  Test Toast
+                </Button>
+                <Button onPress={() => setOpen(false)}>Done</Button>
+              </SheetComp.Footer>
+            </Flex>
+          </SheetComp.Content>
+        </SheetComp.Portal>
+      </SheetComp.Root>
+    </Card>
+  );
+}
+
 export default function BottomSheetDemo() {
+  const [engine, setEngine] = React.useState<MotionEngine>('core');
+
   return (
     <PageContainer>
       <PageHeader showBackButton>
         <Box>
           <Heading size={6}>Bottom Sheet</Heading>
-          <Text color="gray" size={3}></Text>
+          <Text color="gray" size={3}>
+            Core &amp; Reanimated 120Hz sheets
+          </Text>
         </Box>
       </PageHeader>
       <PageBody>
         <ScrollView style={styles.container}>
           <Flex direction="column" gap={16} padding={16}>
+            <MotionEngineSwitch value={engine} onValueChange={setEngine} />
+            <DynamicKeyboardSheet engine={engine} />
             {/* Basic BottomSheet */}
             <Card>
               <Sheet>

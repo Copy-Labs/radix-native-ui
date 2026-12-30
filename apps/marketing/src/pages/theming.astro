@@ -1,0 +1,106 @@
+---
+import Site from '../layouts/site.astro';
+import ThemePlayground from '../components/react/ThemePlayground.tsx';
+
+const title = 'Theming — Radix Themes Native';
+const description = 'Change a setting and every component follows. Explore the theme system live.';
+---
+
+<Site title={title} description={description} forceLight>
+  <main class="theming-v0">
+    <div class="st" style="font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#1A2238;background:#F6F7FB;line-height:1.5;overflow-x:hidden">
+
+      <header style="max-width:1560px;margin:0 auto;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-sizing:border-box">
+        <a href="#" class="disp" style="font-weight:800;font-size:22px">Radix Themes Native</a>
+        <nav style="display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500;flex-wrap:wrap">
+          <a href="/components">Components</a>
+          <a href="#" style="border-bottom:2px solid #6E56CF">Theming</a>
+          <a href="/docs">Docs</a>
+          <a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a>
+        </nav>
+      </header>
+
+      <!--
+        One island owns the controls *and* the sample cards: both live under a
+        single real ThemeProvider, so a swatch press re-renders the provider and
+        every library component reads the new tokens from context.
+      -->
+      <ThemePlayground client:load />
+
+      <footer style="border-top:1px solid #D5D8E2;padding:28px 24px;box-sizing:border-box">
+        <div style="max-width:1560px;margin:0 auto;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:#4A5268">
+          <span>MIT licensed. Inspired by Radix Themes from the WorkOS team.</span>
+          <span style="display:flex;gap:20px"><a href="https://copylabs.mintlify.site/theming/overview.md">Theming docs</a><a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a><a href="https://www.npmjs.com/package/radix-native-ui">npm</a></span>
+        </div>
+      </footer>
+
+    </div>
+  </main>
+</Site>
+
+<style is:global>
+  body { margin: 0 }
+  a { color: inherit; text-decoration: none }
+  a:focus-visible { outline: 3px solid #1A2238; outline-offset: 3px }
+
+  .disp { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.035em; text-wrap: balance }
+
+  /*
+    The page chrome keeps the template's light identity. Only the island's
+    custom properties (--canvas, --fg, --muted, --sc …) are theme-driven; the
+    CSS-only :has() colour and :has() radio machinery is gone.
+  */
+  .app {
+    max-width: 1560px;
+    margin: 0 auto;
+    padding: 0 24px 48px;
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    box-sizing: border-box;
+  }
+  .side {
+    position: sticky;
+    top: 24px;
+    background: #fff;
+    border: 1px solid #DDE0EA;
+    color: #1A2238;
+    border-radius: 24px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    box-sizing: border-box;
+  }
+  .ctl { border: 0; margin: 0; padding: 0; min-width: 0 }
+  .ctl legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600 }
+  .row { display: flex; gap: 10px; flex-wrap: wrap }
+
+  .cv {
+    background: var(--canvas, color-mix(in srgb, #6E56CF 16%, #fff));
+    border-radius: 32px;
+    padding: clamp(16px, 2.4vw, 32px);
+    box-sizing: border-box;
+    font-size: calc(15px * var(--sc, 1));
+    color: var(--fg, #1A2238);
+    transition: background .3s;
+    column-width: 340px;
+    column-gap: 20px;
+  }
+  .cv, .cv * { transition: background-color .3s, color .3s, border-radius .3s, border-color .3s }
+  .pc { display: block; break-inside: avoid; margin: 0 0 20px; min-width: 0 }
+  .cap { margin: 1.2em 0 0; font-size: .8em; color: var(--muted, #5B6275) }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cv, .cv * { transition: none !important }
+  }
+  @media (max-width: 980px) {
+    .app { grid-template-columns: minmax(0, 1fr) }
+    .side { position: static }
+  }
+
+  /* The template supplies its own minimal nav and footer. */
+  :root:has(main.theming-v0) #site-nav,
+  :root:has(main.theming-v0) .footer { display: none; }
+</style>

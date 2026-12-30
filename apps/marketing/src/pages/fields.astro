@@ -1,0 +1,90 @@
+---
+import Site from '../layouts/site.astro';
+import FieldNativeShowcase from '../components/react/FieldNativeShowcase.tsx';
+import FieldShowcase from '../components/FieldShowcase.astro';
+
+const title = 'TextField / TextArea — native vs web-native';
+const description = 'A side-by-side look at the library fields rendered through react-native-web and the web-native HTML/CSS design.';
+---
+
+<Site title={title} description={description}>
+  <section class="field-compare">
+    <div class="wrap">
+      <h1>TextField &amp; TextArea</h1>
+      <p class="intro">
+        The same field set, two rendering paths. Left: the published library components through
+        react-native-web. Right: the web-native HTML/CSS design from the marketing mockup.
+      </p>
+
+      <div class="columns">
+        <div class="column">
+          <div class="column-head">
+            <span>Library components</span>
+            <code>radix-native-ui · react-native-web</code>
+          </div>
+          <div class="column-body native"><FieldNativeShowcase client:load /></div>
+        </div>
+
+        <div class="column">
+          <div class="column-head">
+            <span>Web-native</span>
+            <code>HTML + CSS</code>
+          </div>
+          <div class="column-body web"><FieldShowcase /></div>
+        </div>
+      </div>
+
+      <p class="note">
+        The native side reads its theme from <code>ThemeProvider</code>; the web side uses plain CSS.
+        Neither is a screenshot — both are live renders on this page.
+      </p>
+    </div>
+  </section>
+</Site>
+
+<style>
+  .field-compare { padding: 56px 0 100px; }
+  h1 { margin: 0; font-size: clamp(2rem, 4vw, 3rem); font-weight: 600; letter-spacing: -0.045em; }
+  .intro { margin: 16px 0 48px; max-width: 70ch; color: var(--muted); font-size: 17px; line-height: 1.55; }
+  .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; align-items: start; }
+  .column { min-width: 0; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--surface); }
+  .column-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--paper);
+    font-size: 14px; font-weight: 600;
+  }
+  .column-head code { font-family: ui-monospace, Menlo, monospace; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .column-body { padding: 22px; }
+  /* react-native-web renders real <input>/<textarea> elements; the browser's
+     default focus outline would draw a rectangle over our overlay ring. */
+  :global(.native input:focus),
+  :global(.native textarea:focus) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  /* Smooth transitions for react-native-web state changes (focus, hover, status).
+     Matches the web-native CSS: 180ms cubic-bezier(0.23, 1, 0.32, 1). */
+  :global(.native input),
+  :global(.native textarea) {
+    transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 180ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+  }
+  /* Smooth transitions for the overlay ring View (borderColor changes on focus/status).
+     react-native-web renders these as <div> elements with inline styles. */
+  :global(.native > div > div > div[style*="border-color"]) {
+    transition: border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      opacity 180ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+  }
+  /* Smooth transitions for the inner border container */
+  :global(.native > div > div > div > div[style*="border-width"]) {
+    transition: border-color 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      background-color 180ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+  }
+  .note { margin-top: 32px; color: var(--muted); font-size: 14px; }
+  .note code { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+  @media (max-width: 900px) {
+    .columns { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

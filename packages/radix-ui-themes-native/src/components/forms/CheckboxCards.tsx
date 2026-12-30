@@ -22,7 +22,7 @@ import {
   getContrast,
 } from '../../theme/color-helpers';
 import type { Color, RadiusSize } from '../../theme';
-import { Checkbox } from '../../components';
+import { Checkbox } from './Checkbox';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import { triggerHaptic } from '../../utils';
 
@@ -302,7 +302,7 @@ const CheckboxCardsItem = React.forwardRef<
         }
         // Trigger haptic feedback (check global setting)
         if (globalHaptics) {
-          triggerHaptic('press')
+          triggerHaptic(isChecked ? 'toggleOff' : 'toggleOn')
         }
       }
     };

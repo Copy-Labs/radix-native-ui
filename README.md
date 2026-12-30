@@ -27,15 +27,18 @@ pnpm add radix-native-ui
 
 ## Peer Dependencies
 
-This package requires the following peer dependencies:
+This package requires:
 
 ```bash
-npm install react react-native expo
+npm install react react-native
 ```
 
 - `react` >= 18
-- `react-native` >= 0.70
-- `expo` >= 48
+- `react-native` >= 0.76
+- `expo` >= 51 *(optional)*
+- `expo-haptics` >= 12.0.0 *(optional — enables Taptic Engine on iOS and native Android haptics)*
+- `react-native-reanimated` >= 3.10.0 *(optional — only needed if you import from `radix-native-ui/reanimated`)*
+- `react-native-gesture-handler` >= 2.16.0 *(optional — only needed if you import gesture components from `radix-native-ui/reanimated`)*
 
 ---
 
@@ -129,6 +132,7 @@ function Example() {
 | `DataList` | Key-value list component |
 | `FancyList` | Enhanced list with styling |
 | `Progress` | Progress bar component |
+| `Skeleton` | Theme-aware pulsing loading placeholder |
 | `Spinner` | Loading indicator |
 | `Table` | Data table component |
 
@@ -153,6 +157,7 @@ function Example() {
 | `ContextMenu` | Long-press context menu |
 | `Toast` | Brief notification messages |
 | `BottomSheet` | Native slide-up sheet with gesture dismissal |
+| `Sidebar` | Swipeable navigation drawer (`overlay`, `push`, `under`, `reveal`) |
 | `Portal` | Render content at root level |
 
 ### Disclosure
@@ -178,12 +183,13 @@ function Example() {
 
 ```tsx
 <ThemeProvider
-  mode="light"           // 'light' | 'dark' | undefined (follows device)
+  appearance="light"     // 'light' | 'dark' | 'inherit' (preferred; `mode` is deprecated)
   forcedMode="dark"      // Force specific mode (overrides device settings)
   accentColor="indigo"   // Accent color for components
   grayColor="mauve"      // Gray scale variant
   radius="medium"        // Border radius scale
-  scaling={1}            // Scale factor for all sizes
+  scaling={1}            // Scale factor for all sizes (1 = 100%)
+  haptics={true}         // Global haptic feedback switch (default: true)
 >
   {children}
 </ThemeProvider>
@@ -192,20 +198,45 @@ function Example() {
 ### Using Theme Hooks
 
 ```tsx
-import { useTheme, useThemeMode, useThemeActions } from 'radix-native-ui';
+import { useTheme, useThemeMode, useThemeActions, useHaptics } from 'radix-native-ui';
 
 function MyComponent() {
   const theme = useTheme();
   const mode = useThemeMode();
   const { setMode, toggleMode } = useThemeActions();
+  const hapticsEnabled = useHaptics();
 
   return (
     <Button onPress={toggleMode}>
-      Switch to {mode === 'light' ? 'dark' : 'light'} mode
+      Switch to {mode === 'light' ? 'dark' : 'light'} mode ({hapticsEnabled ? 'haptics on' : 'haptics off'})
     </Button>
   );
 }
 ```
+
+### Haptics
+
+Components provide haptic feedback by default. Disable it globally with `<ThemeProvider haptics={false}>`, or locally per component with `hapticFeedback={false}`. Fire your own haptic with `triggerHaptic`:
+
+```tsx
+import { triggerHaptic, Button } from 'radix-native-ui';
+
+<Button onPress={() => triggerHaptic('notificationSuccess')}>Save</Button>
+```
+
+Available types: `selection`, `press`, `toggleOn`, `toggleOff`, `impactLight`, `impactMedium`, `impactHeavy`, `notificationSuccess`, `notificationWarning`, `notificationError`. On iOS these use the Taptic Engine; on Android they use the system haptic engine via `expo-haptics`, falling back to a short vibration only when that module is unavailable. See the [Haptics guide](./docs/guides/haptics.mdx) for details.
+
+### Motion & Opt-in UI-Thread Reanimated
+
+All motion timings and springs are driven by `theme.motion` and automatically respect the OS Reduce Motion setting via `useReducedMotion()`.
+
+By default, importing from `'radix-native-ui'` uses React Native's built-in `Animated` API with **zero runtime dependencies**. For 120Hz UI-thread gesture physics (sheet dragging, drawer swipes, pill scrubbing, and slider scrubbing without JS-thread lag), switch individual imports to the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
+
+All 5 components share identical props and anatomy with the default exports. Apps that never import from `radix-native-ui/reanimated` pay zero bundle cost and do not need Reanimated or Gesture Handler installed. See the [Motion & Reanimated guide](./docs/guides/motion.mdx).
 
 ### Available Accent Colors
 
@@ -334,7 +365,7 @@ cd apps/playground-native && pnpm start
 
 ## Documentation
 
-For detailed component API documentation, see [`packages/radix-ui-themes-native/docs/component-api.md`](./packages/radix-ui-themes-native/docs/component-api.md).
+For the full documentation, see the [Mintlify docs](./docs) or [`packages/radix-ui-themes-native/docs/component-api.md`](./packages/radix-ui-themes-native/docs/component-api.md) for the detailed component API reference.
 
 For the original Radix Themes documentation, visit [radix-ui.com/themes/docs](https://radix-ui.com/themes/docs).
 

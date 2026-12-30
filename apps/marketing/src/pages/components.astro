@@ -1,0 +1,155 @@
+---
+import Site from '../layouts/site.astro';
+import ComponentGallery from '../components/react/ComponentGallery.tsx';
+import '../styles/components-v0.css';
+
+const title = 'Components — Radix Themes Native';
+const description =
+  'Eight families of composable, accessible building blocks, all themed from one provider.';
+---
+
+<Site title={title} description={description} forceLight>
+  <main class="comp">
+
+
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>/* vietnamese */
+/* latin-ext */
+/* latin */
+/* vietnamese */
+/* latin-ext */
+/* latin */
+/* vietnamese */
+/* latin-ext */
+/* latin */
+/* cyrillic-ext */
+/* cyrillic */
+/* greek */
+/* vietnamese */
+/* latin-ext */
+/* latin */
+/* cyrillic-ext */
+/* cyrillic */
+/* greek */
+/* vietnamese */
+/* latin-ext */
+/* latin */
+/* latin-ext */
+/* latin */
+/* latin-ext */
+/* latin */
+/* latin-ext */
+/* latin */
+</style>
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #1A2238;outline-offset:3px}
+.disp{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-0.035em;text-wrap:balance}
+.layout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:56px;max-width:1240px;margin:0 auto;padding:0 24px 112px;box-sizing:border-box}
+.side{position:sticky;top:24px;align-self:start;display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:15px}
+.side a{padding:8px 12px;border-radius:10px;color:#4A5268}
+.side a:hover{background:#E6E8F1;color:#1A2238}
+.sec{padding:0 0 72px}
+.sec h2{margin:0 0 8px;font-size:clamp(30px,3.6vw,44px);line-height:1.05;font-weight:800}
+.sec>p{margin:0 0 28px;color:#4A5268;font-size:17px;max-width:560px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px}
+.w2{grid-column:span 2}
+.tile{background:#fff;border:1px solid #DDE0EA;border-radius:20px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .15s,box-shadow .15s}
+.tile:hover{border-color:#B9BED0;box-shadow:0 12px 28px -18px rgba(26,34,56,.35)}
+.pv{padding:28px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;min-height:150px;flex:1}
+.lb{padding:12px 20px;border-top:1px solid #E6E8F1;font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.lb span{color:#5B6275;font-weight:400}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border-radius:10px;font-weight:600;font-size:14px;background:#6E56CF;color:#fff}
+.b.o{background:#fff;color:#4B3BA0;border:1.5px solid #6E56CF}
+.b.s{background:#EFEBFB;color:#4B3BA0}
+.b.g{background:transparent;color:#4B3BA0}
+.bx{width:44px;height:44px;border-radius:10px;background:#EFEBFB;border:1.5px solid #6E56CF}
+.av{border-radius:999px;background:#6E56CF;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600}
+.bd{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.fld{width:100%;box-sizing:border-box;border:1.5px solid #C9CEDF;border-radius:10px;padding:11px 14px;font-size:15px;color:#5B6275;background:#fff}
+.sp{width:28px;height:28px;border-radius:999px;border:3px solid #E3DDF7;border-top-color:#6E56CF;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.ck{width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700}
+.tg{width:44px;height:26px;border-radius:999px;position:relative;display:block}
+.tg i{position:absolute;top:3px;width:20px;height:20px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+@media (prefers-reduced-motion:reduce){
+.sp{animation:none}
+*{transition:none!important}
+}
+@media (max-width:900px){
+.layout{grid-template-columns:1fr}
+.side{display:none}
+.w2{grid-column:auto}
+}
+</style>
+</helmet>
+
+<div style="font-family:'Schibsted Grotesk',system-ui,sans-serif;color:#1A2238;background:#F6F7FB;line-height:1.55;overflow-x:hidden">
+
+<header style="max-width:1240px;margin:0 auto;padding:24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;box-sizing:border-box">
+<a href="#" class="disp" style="font-weight:800;font-size:22px">Radix Themes Native</a>
+<nav style="display:flex;align-items:center;gap:28px;font-size:15px;font-weight:500;flex-wrap:wrap">
+<a href="#" style="border-bottom:2px solid #6E56CF">Components</a>
+<a href="/theming">Theming</a>
+<a href="https://copylabs.mintlify.site/getting-started/introduction.md">Docs</a>
+<a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a>
+</nav>
+</header>
+
+<section style="max-width:1240px;margin:0 auto;padding:56px 24px 64px;box-sizing:border-box">
+<h1 class="disp" style="margin:0 0 20px;font-size:clamp(48px,7vw,104px);line-height:.95;font-weight:800">Components</h1>
+<p style="margin:0;font-size:20px;color:#4A5268;max-width:560px">Eight families of composable, accessible building blocks, all themed from one provider.</p>
+</section>
+
+<div class="layout">
+<nav class="side" aria-label="Component families">
+<a href="#layout">Layout</a><a href="#typography">Typography</a><a href="#forms">Forms</a><a href="#data">Data display</a><a href="#nav">Navigation</a><a href="#overlays">Overlays</a><a href="#disclosure">Disclosure</a><a href="#utilities">Utilities</a>
+</nav>
+<main>
+<ComponentGallery client:visible />
+</main>
+</div>
+
+<footer style="border-top:1px solid #D5D8E2;padding:28px 24px;box-sizing:border-box">
+<div style="max-width:1240px;margin:0 auto;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px;color:#4A5268">
+<span>MIT licensed. Inspired by Radix Themes from the WorkOS team.</span>
+<span style="display:flex;gap:20px"><a href="https://copylabs.mintlify.site/getting-started/introduction.md">Docs</a><a href="https://github.com/Copy-Labs/radix-native-ui">GitHub</a><a href="https://www.npmjs.com/package/radix-native-ui">npm</a></span>
+</div></footer>
+
+</div>
+
+
+
+
+
+
+<!-- Small live demos: each tile answers a click with a visible state change. -->
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Layout: the Box tile becomes a visible flex column (Demo of Flex)
+    const boxTile = document.querySelector('#demo-box-tile');
+    if (boxTile) {
+      boxTile.addEventListener('click', () => boxTile.classList.toggle('open'));
+    }
+    // Spinner tile: toggles between hidden and animated
+    const spinnerTile = document.querySelector('#demo-spinner-tile');
+    if (spinnerTile) {
+      spinnerTile.addEventListener('click', () => spinnerTile.classList.toggle('open'));
+    }
+    // Dialog tile: reveals the small card
+    const dialogTile = document.querySelector('#demo-dialog-tile');
+    if (dialogTile) {
+      dialogTile.addEventListener('click', () => dialogTile.classList.toggle('open'));
+    }
+    // Tabs demo: labels share the .active state
+    document.querySelectorAll('.tabs-demo .sl').forEach((tab) =>
+      tab.addEventListener('click', () =>
+        document.querySelectorAll('.tabs-demo .sl').forEach((t) => t.classList.toggle('active', t === tab)),
+      ),
+    );
+  });
+</script>
+  </main>
+</Site>

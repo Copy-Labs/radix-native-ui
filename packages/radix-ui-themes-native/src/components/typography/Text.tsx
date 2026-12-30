@@ -1,12 +1,22 @@
-import type { ColorValue } from '../../theme/types';
+import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type TextStyle, Text as RNText } from 'react-native';
-import { Slot } from '../../components';
+import {
+  StyleSheet,
+  type StyleProp,
+  type TextProps as RNTextProps,
+  type TextStyle,
+  Text as RNText,
+} from 'react-native';
+import { Slot } from '../utilities/Slot';
 import { PrimitiveText as RnText } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import { Color } from '../../theme';
+import { getColorScale } from '../../theme/color-helpers';
+import { fontWeightToKey, resolveFontForWeight } from '../../theme/typography';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
-interface TextProps {
+type TextSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+
+interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
   /**
    * Whether to merge props onto the immediate child
    */
@@ -20,14 +30,14 @@ interface TextProps {
    */
   style?: StyleProp<TextStyle>;
   /**
-   * Text size (1-9)
+   * Text size (1-9, accepts number or string for Radix web compatibility)
    * @default 3
    */
-  size?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  size?: SizeInput<TextSize>;
   /**
    * Font weight
    */
-  weight?: 'light' | 'regular' | 'medium' | 'bold';
+  weight?: FontWeightKey;
   /**
    * Text align
    */
@@ -45,7 +55,7 @@ interface TextProps {
    */
   numberOfLines?: number;
   /**
-   * Font family
+   * Font family override
    */
   fontFamily?: string;
   /**
@@ -65,12 +75,14 @@ interface TextProps {
    */
   textDecorationLine?: 'none' | 'underline' | 'line-through' | 'underline line-through';
   /**
+   * Enable tabular numerals (`fontVariant: ['tabular-nums']`) for aligned prices, counters, and timers.
+   */
+  tabularNums?: boolean;
+  /**
    * Opacity
    */
   opacity?: number;
 }
-
-type StyleProp<T> = T | T[];
 
 const TextComponent = React.memo(
   React.forwardRef<React.ComponentRef<typeof RNText>, TextProps>(
@@ -90,6 +102,7 @@ const TextComponent = React.memo(
         lineHeight,
         letterSpacing,
         textDecorationLine,
+        tabularNums = false,
         opacity,
         ...rest
       },
@@ -99,51 +112,80 @@ const TextComponent = React.memo(
       const mode = useThemeMode();
       const isDark = mode === 'dark';
       const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-      const fontSizes = theme.typography.fontSizes[size];
+      const numericSize = (toNumericSize(size) ?? 3) as TextSize;
+      const fontSizes = theme.typography.fontSizes[numericSize] ?? theme.typography.fontSizes[3];
       const fontWeights = theme.typography.fontWeights;
+      const bodyFont = theme.typography.fonts.body;
 
-      // Determine font weight
-      const fontWeight = weight ? fontWeights[weight] : undefined;
+      // When theme configures a per-weight font-family map (e.g. Inter on Android),
+      // also honor `style.fontWeight` if passed via style so no component or caller
+      // accidentally combines a mapped face with numeric fontWeight (which causes
+      // Android to fall back to Roboto).
+      const styleFlat = bodyFont?.weights && style ? StyleSheet.flatten(style) : undefined;
+      const effectiveWeight =
+        weight ??
+        (!fontFamily && !styleFlat?.fontFamily
+          ? fontWeightToKey(styleFlat?.fontWeight)
+          : undefined);
 
-      // Determine text color
-      const textColor =
-        (theme.colors as Record<string, Record<string, string> | string | undefined>)[color!]?.[
-          '11'
-        ] ||
-        color ||
-        colors[12];
+      // Resolve custom font face + weight (prevents Roboto fallback on Android)
+      const resolvedFont = resolveFontForWeight(
+        bodyFont,
+        effectiveWeight,
+        fontWeights,
+        fontFamily
+      );
+      const mappedWeightOverride: TextStyle | undefined =
+        bodyFont?.weights &&
+        !fontFamily &&
+        !styleFlat?.fontFamily &&
+        resolvedFont.fontFamily !== undefined
+          ? { fontFamily: resolvedFont.fontFamily, fontWeight: undefined }
+          : undefined;
+
+      // Determine text color (mode-aware for Radix theme tokens, pass-through for custom color strings)
+      const isThemeColor = Boolean(
+        color &&
+          color in theme.colors &&
+          typeof (theme.colors as unknown as Record<string, Record<string, unknown>>)[color]?.['11'] === 'string' &&
+          'dark' in ((theme.colors as unknown as Record<string, Record<string, unknown>>)[color] || {})
+      );
+      const textColor = isThemeColor
+        ? getColorScale(theme, color as Color, mode)['11']
+        : color || colors[12];
 
       // Determine truncation
       const truncateLines = truncate
         ? typeof truncate === 'number'
           ? truncate
-          : numberOfLines
+          : (numberOfLines ?? 1)
         : numberOfLines;
 
-      // console.log("fontSize", fontSizes, size, children)
       const textStyle: TextStyle = useMemo(
         () => ({
           fontSize: fontSizes.fontSize,
-          lineHeight: fontSizes.lineHeight,
-          letterSpacing: fontSizes.letterSpacing,
-          fontFamily,
-          fontWeight,
+          lineHeight: lineHeight ?? fontSizes.lineHeight,
+          letterSpacing: letterSpacing ?? fontSizes.letterSpacing,
+          ...(resolvedFont.fontFamily !== undefined && { fontFamily: resolvedFont.fontFamily }),
+          ...(resolvedFont.fontWeight !== undefined && { fontWeight: resolvedFont.fontWeight }),
           fontStyle,
           textAlign: align,
           color: textColor,
           textDecorationLine,
+          ...(tabularNums && { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }),
           opacity,
-          // For character truncation, we need a different approach
-          // This is a simplified version - full token/character truncation would need more work
         }),
         [
           fontSizes,
-          fontFamily,
-          fontWeight,
+          lineHeight,
+          letterSpacing,
+          resolvedFont.fontFamily,
+          resolvedFont.fontWeight,
           fontStyle,
           align,
           textColor,
           textDecorationLine,
+          tabularNums,
           opacity,
         ]
       );
@@ -151,7 +193,12 @@ const TextComponent = React.memo(
       const Comp = asChild ? Slot : RnText;
 
       return (
-        <Comp ref={ref} style={[textStyle, style]} numberOfLines={truncateLines} {...rest}>
+        <Comp
+          ref={ref}
+          style={mappedWeightOverride ? [textStyle, style, mappedWeightOverride] : [textStyle, style]}
+          numberOfLines={truncateLines}
+          {...rest}
+        >
           {children}
         </Comp>
       );

@@ -1,18 +1,19 @@
-import React, { forwardRef, useRef, useEffect, useMemo } from 'react';
+import React, { forwardRef, useRef, useEffect, useMemo, useState, useCallback } from 'react';
 import {
   StyleSheet,
   type StyleProp,
+  type LayoutChangeEvent,
   ViewStyle,
   Animated,
   View as RNView,
 } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
 import {
   getGrayAlpha,
-  getAccentColor,
   getColorScale,
-  getColorAlpha,
   getVariantColors,
 } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
@@ -97,37 +98,57 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
-    const grayAlpha = getGrayAlpha(theme);
+    const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
     const colorScale = getColorScale(theme, activeColor, mode);
-    const colorAlpha = getColorAlpha(theme, activeColor);
 
     // Radius handling
     const radii = theme.radii[radius] ?? theme.radii.full;
     const selectedRadius = radius === 'full' ? 9999 : radii;
 
-    // Get variant colors for the slider
+    // Get variant colors for the progress bar
     const variantColors = useMemo(
       () => getVariantColors(theme, activeColor, mode, variant, highContrast),
       [theme, activeColor, mode, variant, highContrast]
     );
 
-    // Calculate progress percentage (clamped between 0 and 1)
-    const progress = useMemo(() => Math.min(Math.max(value / max, 0), 1), [value, max]);
+    // Calculate progress percentage (clamped between 0 and 1, guarding max <= 0)
+    const progress = useMemo(
+      () => (max <= 0 ? 0 : Math.min(Math.max(value / max, 0), 1)),
+      [value, max]
+    );
 
-    // Animated value for smooth transitions
-    const animatedProgress = useRef(new Animated.Value(0)).current;
+    // Track width for native-driver scaleX + translateX animation (zero Yoga relayout)
+    const [trackWidth, setTrackWidth] = useState(0);
+    const handleTrackLayout = useCallback((event: LayoutChangeEvent) => {
+      const nextWidth = event.nativeEvent.layout.width;
+      setTrackWidth((prev) => (prev === nextWidth ? prev : nextWidth));
+    }, []);
 
-    // Animate when progress changes
+    // Animated value initialized to current progress so initial render has no flash
+    const animatedProgress = useRef(new Animated.Value(progress)).current;
+
+    // Animate on the native UI thread when progress changes (respecting reduced motion)
     useEffect(() => {
-      Animated.timing(animatedProgress, {
+      const effectiveDuration = getMotionDuration(duration, reducedMotion);
+      if (effectiveDuration === 0) {
+        animatedProgress.setValue(progress);
+        return;
+      }
+      const anim = Animated.timing(animatedProgress, {
         toValue: progress,
-        duration: duration,
-        useNativeDriver: false, // width cannot use native driver
+        duration: effectiveDuration,
+        easing: theme.motion.easings.easeOut,
+        useNativeDriver: true,
         isInteraction: false,
-      }).start();
-    }, [progress, animatedProgress, duration]);
+      });
+      anim.start();
+      return () => {
+        anim.stop();
+      };
+    }, [progress, animatedProgress, duration, reducedMotion, theme.motion.easings.easeOut]);
 
     // Get size values
     const sizeValues = useMemo(() => {
@@ -141,13 +162,6 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
           return { height: 8, borderRadius: 4 };
       }
     }, [size]);
-
-    // Get border radius from theme or size defaults
-    const borderRadius = useMemo(() => {
-      if (radius === 'full') return 9999;
-      const themeRadius = theme.radii[radius];
-      return themeRadius ?? sizeValues.borderRadius;
-    }, [radius, theme.radii, sizeValues.borderRadius]);
 
     // Get indicator color based on variant and highContrast
     const indicatorColor = useMemo(() => {
@@ -164,12 +178,12 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
           return 'transparent';
         case 'surface':
         case 'soft':
-          return variantColors.backgroundColor; // colorAlpha['3'];
+          return variantColors.backgroundColor;
         case 'solid':
         default:
-          return isDark ? theme.colors['gray'].dark['4'] : grayAlpha['6'];
+          return isDark ? theme.colors.gray.dark['4'] : grayAlpha['6'];
       }
-    }, [variant, isDark, grayAlpha, colorAlpha]);
+    }, [variant, isDark, grayAlpha, theme.colors.gray.dark, variantColors.backgroundColor]);
 
     const trackBorder = useMemo(() => {
       switch (variant) {
@@ -177,22 +191,31 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
         case 'outline':
           return {
             borderWidth: 0.4,
-            borderColor: variantColors.borderColor, // colorScale[8]
+            borderColor: variantColors.borderColor,
           };
         default:
           return { borderWidth: 0.5, borderColor: 'transparent' };
       }
-    }, [variant, colorAlpha]);
+    }, [variant, variantColors.borderColor]);
 
-    // Interpolate animated width
-    const animatedWidth = animatedProgress.interpolate({
-      inputRange: [0, 1],
-      outputRange: ['0%', '100%'],
-    });
+    // Left-anchored scaleX via translateX(-W*(1-p)/2) + scaleX(p), running on native driver
+    const indicatorTransform = useMemo(() => {
+      if (trackWidth <= 0) return undefined;
+      return [
+        {
+          translateX: animatedProgress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [-trackWidth / 2, 0],
+          }),
+        },
+        { scaleX: animatedProgress },
+      ];
+    }, [animatedProgress, trackWidth]);
 
     return (
       <View
         ref={ref}
+        onLayout={handleTrackLayout}
         style={[
           styles.track,
           {
@@ -217,8 +240,15 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
         <Animated.View
           style={[
             styles.indicator,
+            trackWidth > 0
+              ? {
+                  width: '100%',
+                  transform: indicatorTransform,
+                }
+              : {
+                  width: `${progress * 100}%`,
+                },
             {
-              width: animatedWidth,
               backgroundColor: indicatorColor,
               borderRadius: selectedRadius,
             },

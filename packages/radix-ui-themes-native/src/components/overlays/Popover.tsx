@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import {
+  Animated,
   View,
   StyleSheet,
   Pressable,
@@ -11,6 +12,9 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
@@ -77,13 +81,15 @@ export const PopoverRoot = ({
   const theme = useTheme();
   const mode = useThemeMode();
   const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
   const accentColor = getAccentColor(theme, mode)[9];
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 
-  return (
-    <PopoverContext.Provider value={{
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       colors,
@@ -93,7 +99,12 @@ export const PopoverRoot = ({
       anchorRef,
       anchorPosition,
       measureAnchor,
-    }}>
+    }),
+    [open, handleOpenChange, colors, grayAlpha, accentColor, radii, anchorRef, anchorPosition, measureAnchor]
+  );
+
+  return (
+    <PopoverContext.Provider value={contextValue}>
       {children}
     </PopoverContext.Provider>
   );
@@ -146,18 +157,16 @@ interface PopoverPortalProps {
 }
 
 export const PopoverPortal = ({ children }: PopoverPortalProps) => {
-  const { open } = usePopover();
+  const popoverContext = usePopover();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={popoverContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => popoverContext.onOpenChange(false)}
     >
-      {children}
-    </Modal>
+      <PopoverContext.Provider value={popoverContext}>{children}</PopoverContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -218,7 +227,7 @@ export const PopoverContent = ({
   size = 2,
   style,
 }: PopoverContentProps) => {
-  const { colors, grayAlpha, radii, onOpenChange, anchorPosition } = usePopover();
+  const { open, colors, grayAlpha, radii, onOpenChange, anchorPosition } = usePopover();
   const theme = useTheme();
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
@@ -289,25 +298,31 @@ export const PopoverContent = ({
   // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
+  const isPositioned = hasValidPosition && hasContentSize;
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   return (
     <TouchableWithoutFeedback>
-      <View
-        ref={contentRef}
+      <Animated.View
+        ref={contentRef as any}
         onLayout={handleLayout}
         style={[
           styles.content,
           {
-            backgroundColor: colors['1'] || grayAlpha['12'],
+            backgroundColor: colors['2'] || colors['1'] || grayAlpha['12'],
             borderRadius: radii.medium,
+            ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
             borderWidth: 1,
-            borderColor: grayAlpha['7'],
+            borderColor: colors['5'] || grayAlpha['6'],
             // Apply size-based styles
             padding: sizeStyles.padding,
             minWidth: sizeStyles.minWidth,
             maxWidth: sizeStyles.maxWidth,
             // Only apply position styles when we have valid measurements
-            ...(hasValidPosition && hasContentSize ? {
+            ...(isPositioned ? {
               position: 'absolute',
               top: position.top ?? 0,
               left: position.left ?? 0,
@@ -317,11 +332,12 @@ export const PopoverContent = ({
               opacity: 0,
             }),
           },
+          isPositioned ? popInStyle : undefined,
           style,
         ]}
       >
         {children}
-      </View>
+      </Animated.View>
     </TouchableWithoutFeedback>
   );
 };

@@ -1,16 +1,20 @@
 ---
 title: FloatingTabBar
-description: Floating, elevated bottom tab bar with an animated active pill — iOS "floater" / Material 3 style.
+description: Floating, elevated bottom tab bar with a sliding active capsule — iOS 26 Liquid Glass / Material 3 style.
 ---
 
 # FloatingTabBar
 
-`FloatingTabBar` is a floating bottom navigation bar: a rounded, shadowed surface hovering above the page, with icon + label items. One shared soft-accent pill is owned by the bar and **slides between item centers** — on taps and under the finger. Press a tab and drag sideways: the pill tracks your finger with a subtle liquid stretch, ticking a haptic as it crosses each item, and the release commits the hovered tab (the Apple "linear" tab-bar gesture). Everything is opacity and transform driven, so every animation runs on the native driver — no Reanimated, no new dependencies.
+`FloatingTabBar` is a floating bottom navigation bar: a rounded, elevated capsule hovering above your screen with a shared active capsule that **glides smoothly between tabs** — both on taps and under your finger. Press and slide sideways across the bar to scrub between tabs with subtle liquid stretch and haptic ticks; releasing commits the hovered tab (skipping disabled items).
+
+By default, every animation uses React Native's native driver (`transform` + `opacity`) with **zero runtime dependencies**. For 120Hz UI-thread finger tracking and dynamic capsule width springs, import the drop-in Reanimated build from `radix-native-ui/reanimated`.
 
 ## Usage
 
 ```tsx
 import { FloatingTabBar } from 'radix-native-ui';
+// Or for 120Hz UI-thread scrubbing (optional peer deps):
+// import { FloatingTabBar } from 'radix-native-ui/reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 
@@ -20,57 +24,98 @@ function Screen() {
   return (
     <>
       {/* your page content */}
-      <FloatingTabBar.Root value={tab} onValueChange={setTab}>
-        <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-        <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-        <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail" />} badge={3} />
-        <FloatingTabBar.Item value="settings" label="Settings" icon={<Ionicons name="settings" />} />
+      <FloatingTabBar.Root
+        value={tab}
+        onValueChange={setTab}
+        onReselect={(t) => console.log('Scroll to top:', t)}
+        floating
+        bottomOffset={20}
+      >
+        <FloatingTabBar.Item
+          value="home"
+          label="Home"
+          icon={<Ionicons name="home-outline" />}
+          activeIcon={<Ionicons name="home" />}
+        />
+        <FloatingTabBar.Item
+          value="search"
+          label="Search"
+          icon={<Ionicons name="search-outline" />}
+          activeIcon={<Ionicons name="search" />}
+        />
+        <FloatingTabBar.Item
+          value="inbox"
+          label="Inbox"
+          icon={<Ionicons name="mail-outline" />}
+          activeIcon={<Ionicons name="mail" />}
+          badge={3}
+        />
+        <FloatingTabBar.Item
+          value="settings"
+          label="Settings"
+          icon={<Ionicons name="settings-outline" />}
+          activeIcon={<Ionicons name="settings" />}
+        />
       </FloatingTabBar.Root>
     </>
   );
 }
 ```
 
+## Variants
+
+| Variant | Look | When to use |
+|---------|------|-------------|
+| `dock` (default) | Frosted capsule bar with a **neutral raised inner capsule** framing the active icon + label | The recommended default — iOS 26 / Apple Music floating dock feel |
+| `pill` | Clean floating bar with a **soft Radix accent-tinted capsule** framing the active icon + label | Brand-forward apps that want accent color prominently in navigation |
+| `icons` | Compact **icon-only floating rail** with optically centered icons and zero label height | Minimalist toolbars and dense icon-first layouts |
+
+```tsx
+<FloatingTabBar.Root defaultValue="home" variant="dock">…</FloatingTabBar.Root>
+<FloatingTabBar.Root defaultValue="home" variant="pill">…</FloatingTabBar.Root>
+<FloatingTabBar.Root defaultValue="home" variant="icons">…</FloatingTabBar.Root>
+```
+
+All three variants share concentric corner radii, uniform inner padding, drag-to-select scrubbing, badges, accessibility, and haptics.
+
 ## Root props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
 | `value` | `string` | — | Active item value (controlled). Omit with `onValueChange` for an uncontrolled bar. |
-| `onValueChange` | `(value: string) => void` | — | Called when an item is selected. |
+| `onValueChange` | `(value: string) => void` | — | Called when a different tab is selected. |
+| `onReselect` | `(value: string) => void` | — | Called when the already-active tab is tapped (ideal for scroll-to-top / pop-to-root). |
 | `defaultValue` | `string` | — | Initial value for an uncontrolled bar. |
-| `color` | `Color` | theme accent | Accent used by the active pill, tint and badge. |
-| `size` | `1 \| 2 \| 3 \| 4` | `3` | Icon, label and pill dimensions. |
-| `radius` | `RadiusSize` | `'full'` | Corner rounding of the floating surface. |
-| `elevation` | `0 \| 1 \| 2 \| 3` | `2` | Shadow strength; `0` disables the shadow. |
-| `inset` | `number` | `16` | Horizontal margin on each side of the bar. `0` for edge-to-edge. |
-| `dragToSelect` | `boolean` | `true` | Press-and-drag across the bar slides the pill under the finger; release commits the hovered item. Needs two or more measured items. |
-| `disabled` | `boolean` | `false` | Disables all items. |
-| `hapticFeedback` | `boolean` | `true` | Light haptic on selection. |
-| `style` | `StyleProp<ViewStyle>` | — | Merged into the floating surface. |
+| `variant` | `'dock' \| 'pill' \| 'icons'` | `'dock'` | Visual direction — see [Variants](#variants). |
+| `color` | `Color` | theme accent | Accent used by active icon/label tint, soft pill, and badges. |
+| `size` | `1 \| 2 \| 3 \| 4` | `3` | Icon, label, padding, and bar height scale (`3` matches iOS ~62pt standard). |
+| `radius` | `RadiusSize` | `'full'` | Outer corner rounding (inner capsule automatically computes concentric radius). |
+| `elevation` | `0 \| 1 \| 2 \| 3` | `2` | Shadow level mapped through `theme.shadows` (`boxShadow` + native shadows); `0` disables. |
+| `inset` | `number` | `16` | Horizontal margin on each side of the bar (`0` for edge-to-edge). |
+| `floating` | `boolean` | `false` | Anchors the bar at the bottom of its container inside a `pointerEvents="box-none"` overlay wrapper. |
+| `bottomOffset` | `number` | `16` | Bottom offset in pixels when `floating={true}` (combine with safe-area bottom inset). |
+| `dragToSelect` | `boolean` | `true` | Press-and-drag across the bar to scrub the capsule between enabled tabs. |
+| `disabled` | `boolean` | `false` | Disables all items and drag gestures. |
+| `hapticFeedback` | `boolean` | `true` | Fires subtle haptics on selection and drag boundary ticks. |
+| `accessibilityLabel` | `string` | `'Tab bar'` | Accessible label for the `tablist` container. |
+| `style` | `StyleProp<ViewStyle>` | — | Merged into the floating bar surface. |
 
 ## Item props
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `value` | `string` | required | Unique value for this item. |
-| `label` | `ReactNode` | required | Label under the icon; also used as the accessibility label when it is a string. |
-| `icon` | `ReactElement` | required | Icon element — cloned with themed `size` and state-aware `color` (explicit props on the icon win). |
-| `badge` | `number \| ReactNode` | — | Count bubble on the icon's top-right. Numbers render a themed bubble (`99+` past 99); any element renders as-is (e.g. a plain dot). |
-| `disabled` | `boolean` | `false` | Disables this item. |
+| `value` | `string` | required | Unique value identifying this item. |
+| `label` | `ReactNode` | — | Label below the icon (optional; omitted in `variant="icons"`). |
+| `icon` | `ReactElement` | required | Default icon — cloned with themed `size` and state-aware `color` unless explicitly set. |
+| `activeIcon` | `ReactElement` | — | Optional alternate icon rendered when the tab is active or hovered mid-drag (e.g. filled icon). |
+| `badge` | `number \| ReactNode` | — | Count bubble on the icon's top-right (`99+` past 99) or any custom element (e.g. unread dot). |
+| `disabled` | `boolean` | `false` | Disables this item (excluded from taps, drag commits, and keyboard navigation). |
+| `accessibilityLabel` | `string` | `label \| value` | Explicit accessible label override. |
 | `style` | `StyleProp<ViewStyle>` | — | Merged into the item container. |
 
-## How it behaves
+## Platform & accessibility behavior
 
-- **Shared sliding pill** — one accent circle owned by the Root, positioned from the items' measured layouts. It springs between tab centers on selection (220 ms timing / spring settle, transform only) and the icon scales `1 → 1.08` in sync. The pill fades in once the active tab has been measured, so there is no jump before layout.
-- **Drag to select** — horizontal-dominant drags (captured with the same responder model as `Sidebar`, so vertical scrolls and plain taps are untouched) move the pill with the finger, clamped between the first and last centers. Crossing an item fires a selection haptic and previews that item's tint; releasing over an item commits it via `onValueChange`, releasing in a gap (or a controlled parent rejecting the change) springs the pill back. The pill gains a velocity-based stretch along the drag axis that decays on release.
-- **Theming** — pill and tints come from `getVariantColors` `soft`/`solid` of the selected `color`, so light/dark mode and every accent scale automatically. The badge uses the solid accent; gray bars get a dark neutral bubble.
-- **Icons** — pass any icon element (`Ionicons`, `Lucide…`); the bar clones it with the right size and color unless you set those props yourself.
-- **Accessibility** — items expose `accessibilityRole="tab"` with `selected`/`disabled` state; the drag preview never changes what assistive tech sees until the commit lands.
-- **Safe areas** — the bar has no built-in insets. Place it above the home indicator with a margin (e.g. `style={{ marginBottom: 24 }}`) or inside your layout's safe-area wrapper.
-
-## Notes
-
-- Items share the bar's width equally (`flex: 1`); four to five items is the sweet spot.
-- With `dragToSelect` on, the bar captures horizontal drags that start anywhere on it. If you host it inside a horizontally scrollable row, disable it so the two gestures do not fight.
-- Pair with expo-router: keep `value` in sync with the active tab segment and drive navigation from `onValueChange` — use it inside a `(tabs)` layout with `headerShown: false` in place of the native tab bar. Drag commits arrive through the same callback.
-- The floating surface casts a shadow; on Android the shadow is approximated with `elevation`.
+- **iOS, Android & Web parity**: Uses translucent glass tint on iOS, true `backdropFilter` frosted glass + hover states on Web, and opaque Radix surface tokens on Android so hardware elevation never darkens the pill interior.
+- **Motion & Reduced Motion**: Driven by `theme.motion.springs.snappy` and automatically respects `useReducedMotion()` (instant capsule snaps and no stretch when OS Reduce Motion is enabled).
+- **WAI-ARIA & Web keyboard nav**: `Root` exposes `accessibilityRole="tablist"`, items expose `accessibilityRole="tab"` with `{ selected, disabled }`, and on Web `ArrowLeft`, `ArrowRight`, `Home`, and `End` move focus/selection across enabled tabs.
+- **Safe areas**: When using `floating`, pass `bottomOffset={Math.max(16, insets.bottom + 8)}` from `react-native-safe-area-context` so the bar clears the iOS home indicator and Android gesture bar.

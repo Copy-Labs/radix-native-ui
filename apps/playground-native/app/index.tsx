@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { Link, type Href } from 'expo-router';
 import { Box, Button, Card, Flex, Heading, Text, ThemeProvider } from 'radix-native-ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -61,6 +61,26 @@ export default function App() {
               </Flex>
             </Card>
             <Flex direction={'column'} gap={12} paddingVertical={12}>
+              <Card color={'indigo'} radius={'large'} size={3} variant={'soft'}>
+                <Flex direction={'column'} gap={12}>
+                  <Text size={5} weight={'semibold'}>
+                    Reanimated 120Hz &amp; Polish Showcase
+                  </Text>
+                  <Text color={'gray'}>
+                    Test radix-native-ui/reanimated UI-thread gestures, dynamic keyboard-aware
+                    BottomSheet, nested Select + Toast, pressable Cards, autoGrow composer, and
+                    monochrome high-contrast mode.
+                  </Text>
+                  <Link asChild href={'/demo/reanimated_polish' as Href}>
+                    <Button size={2} variant={'solid'}>
+                      Open Showcase
+                      <Button.Icon>
+                        <Ionicons name={'flash'} />
+                      </Button.Icon>
+                    </Button>
+                  </Link>
+                </Flex>
+              </Card>
               <Card color={'black'} radius={'large'} size={3}>
                 <Flex direction={'column'} gap={16}>
                   <Text color={'white'} size={5} weight={'regular'}>

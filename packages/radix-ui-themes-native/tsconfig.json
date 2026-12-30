@@ -4,7 +4,7 @@
     "declaration": true,
     "target": "ES2020",
     "module": "ESNext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "jsx": "react-native",
     "strict": true,
     "esModuleInterop": true,
@@ -22,7 +22,9 @@
   "exclude": [
     "node_modules",
     "dist",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
   ],
   "extends": "expo/tsconfig.base"
 }

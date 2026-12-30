@@ -1,8 +1,14 @@
-import type { ColorValue } from '../../theme/types';
+import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type TextStyle, Text as RNText } from 'react-native';
-import { Slot, Text } from '../../components';
+import { StyleSheet, type StyleProp, type TextStyle, Text as RNText } from 'react-native';
+import { Slot } from '../utilities/Slot';
+import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { getColorScale } from '../../theme/color-helpers';
+import { fontWeightToKey, resolveFontForWeight } from '../../theme/typography';
+import { toNumericSize, type SizeInput } from '../../utils/size';
+
+type HeadingSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 interface HeadingProps {
   /**
@@ -18,15 +24,15 @@ interface HeadingProps {
    */
   style?: StyleProp<TextStyle>;
   /**
-   * Heading size (1-5)
+   * Heading size (1-9, accepts number or string for Radix web compatibility)
    * @default 4
    */
-  size?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  size?: SizeInput<HeadingSize>;
   /**
    * Font weight
    * @default 'bold'
    */
-  weight?: 'light' | 'regular' | 'medium' | 'bold';
+  weight?: FontWeightKey;
   /**
    * Text align
    */
@@ -48,12 +54,18 @@ interface HeadingProps {
    */
   fontFamily?: string;
   /**
+   * Letter spacing override
+   */
+  letterSpacing?: number;
+  /**
+   * Enable tabular numerals (`fontVariant: ['tabular-nums']`)
+   */
+  tabularNums?: boolean;
+  /**
    * Opacity
    */
   opacity?: number;
 }
-
-type StyleProp<T> = T | T[];
 
 const Heading = React.memo(
   React.forwardRef<React.ComponentRef<typeof RNText>, HeadingProps>(
@@ -69,6 +81,8 @@ const Heading = React.memo(
         truncate,
         numberOfLines,
         fontFamily,
+        letterSpacing,
+        tabularNums = false,
         opacity,
         ...rest
       },
@@ -78,43 +92,79 @@ const Heading = React.memo(
       const mode = useThemeMode();
       const isDark = mode === 'dark';
       const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-      const fontSizes = theme.typography.fontSizes[size];
+      const numericSize = (toNumericSize(size) ?? 4) as HeadingSize;
+      const fontSizes = theme.typography.fontSizes[numericSize] ?? theme.typography.fontSizes[4];
       const fontWeights = theme.typography.fontWeights;
       const headingFont = theme.typography.fonts.heading;
 
-      // Map size 1-5 to fontSizes index (5 = size 7, 4 = size 6, 3 = size 5, 2 = size 4, 1 = size 3)
-      const sizeMap: Record<number, keyof typeof theme.typography.fontSizes> = {
-        1: 3,
-        2: 4,
-        3: 5,
-        4: 6,
-        5: 7,
-      };
-      const fontSizeKey = sizeMap[size] || 6;
-      const fontSizeSpec = theme.typography.fontSizes[fontSizeKey];
+      const styleFlat = headingFont?.weights && style ? StyleSheet.flatten(style) : undefined;
+      const effectiveWeight =
+        (!fontFamily && !styleFlat?.fontFamily && styleFlat?.fontWeight
+          ? fontWeightToKey(styleFlat.fontWeight)
+          : undefined) ?? weight;
+
+      const resolvedFont = resolveFontForWeight(
+        headingFont,
+        effectiveWeight,
+        fontWeights,
+        fontFamily,
+        {
+          useTokenDefaultWeight: true,
+        }
+      );
+      const mappedWeightOverride: TextStyle | undefined =
+        headingFont?.weights &&
+        !fontFamily &&
+        !styleFlat?.fontFamily &&
+        resolvedFont.fontFamily !== undefined
+          ? { fontFamily: resolvedFont.fontFamily, fontWeight: undefined }
+          : undefined;
+
+      const isThemeColor = Boolean(
+        color &&
+          color in theme.colors &&
+          typeof (theme.colors as unknown as Record<string, Record<string, unknown>>)[color]?.['11'] === 'string' &&
+          'dark' in ((theme.colors as unknown as Record<string, Record<string, unknown>>)[color] || {})
+      );
+      const textColor = isThemeColor
+        ? getColorScale(theme, color as Color, mode)['11']
+        : color || colors[12];
 
       const textStyle: TextStyle = useMemo(
         () => ({
           fontSize: fontSizes.fontSize,
           lineHeight: fontSizes.lineHeight,
-          letterSpacing: fontSizes.letterSpacing,
-          fontFamily: fontFamily || headingFont.fontFamily,
-          fontWeight: fontWeights[weight] || headingFont.fontWeight,
+          letterSpacing: letterSpacing ?? fontSizes.letterSpacing,
+          ...(resolvedFont.fontFamily !== undefined && { fontFamily: resolvedFont.fontFamily }),
+          ...(resolvedFont.fontWeight !== undefined && { fontWeight: resolvedFont.fontWeight }),
           fontStyle: headingFont.fontStyle,
           textAlign: align,
-          color: color || colors[12],
+          color: textColor,
+          ...(tabularNums && { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }),
           opacity,
         }),
-        [fontSizes, fontFamily, headingFont, fontWeights, weight, align, color, opacity, colors]
+        [
+          fontSizes,
+          letterSpacing,
+          resolvedFont.fontFamily,
+          resolvedFont.fontWeight,
+          headingFont.fontStyle,
+          align,
+          textColor,
+          tabularNums,
+          opacity,
+        ]
       );
 
+      const resolvedNumberOfLines = truncate ? (numberOfLines ?? 1) : numberOfLines;
       const Comp = asChild ? Slot : Text;
 
       return (
         <Comp
           ref={ref}
-          style={[textStyle, style]}
-          numberOfLines={truncate ? numberOfLines : undefined}
+          accessibilityRole="header"
+          style={mappedWeightOverride ? [textStyle, style, mappedWeightOverride] : [textStyle, style]}
+          numberOfLines={resolvedNumberOfLines}
           {...rest}
         >
           {children}

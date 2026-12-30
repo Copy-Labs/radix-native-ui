@@ -38,20 +38,32 @@ import { Card, Text, Heading, Flex } from 'radix-native-ui';
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
   </Prop>
-  <Prop name="variant" type="'solid' | 'soft' | 'surface' | 'outline' | 'ghost'" default="'solid'">
+  <Prop name="variant" type="'solid' | 'soft' | 'surface' | 'classic' | 'outline' | 'ghost'" default="'solid'">
     Visual style variant.
   </Prop>
-  <Prop name="size" type="1 | 2 | 3 | 4" default="2">
+  <Prop name="size" type="SizeInput<1 | 2 | 3 | 4>" default="2">
     Size of the card padding.
   </Prop>
   <Prop name="color" type="Color">
     Accent color.
   </Prop>
   <Prop name="radius" type="RadiusSize" default="'medium'">
-    Border radius override.
+    Border radius override (applies `borderCurve: 'continuous'` on iOS when not `'full'`).
   </Prop>
   <Prop name="highContrast" type="boolean" default="false">
-    Uses high contrast colors.
+    Uses high contrast colors (inherits `ThemeProvider`'s `highContrast` if omitted).
+  </Prop>
+  <Prop name="onPress" type="(event: GestureResponderEvent) => void">
+    Makes the card interactive using `AnimatedPressable` (tactile scale/opacity press feedback, haptics, and web focus rings).
+  </Prop>
+  <Prop name="onLongPress" type="(event: GestureResponderEvent) => void">
+    Long-press handler (also renders the card as `AnimatedPressable`).
+  </Prop>
+  <Prop name="disabled" type="boolean" default="false">
+    Disables press interaction when `onPress`/`onLongPress` is provided.
+  </Prop>
+  <Prop name="hapticFeedback" type="boolean" default="true">
+    Toggles haptic feedback for pressable cards.
   </Prop>
 </PropTable>
 

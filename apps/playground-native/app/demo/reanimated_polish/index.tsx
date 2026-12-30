@@ -1,0 +1,406 @@
+import React, { useState } from 'react';
+import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  Badge,
+  Box,
+  Button,
+  Card,
+  Flex,
+  Heading,
+  IconButton,
+  Select,
+  Separator,
+  Text,
+  TextArea,
+  TextField,
+  ThemeProvider,
+  useToast,
+} from 'radix-native-ui';
+import {
+  Accordion as ReanimatedAccordion,
+  BottomSheet as ReanimatedBottomSheet,
+  FloatingTabBar as ReanimatedFloatingTabBar,
+  Sidebar as ReanimatedSidebar,
+  Slider as ReanimatedSlider,
+} from 'radix-native-ui/reanimated';
+import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
+import { ThemeToggle } from '@/components/ThemeToggle';
+
+export default function ReanimatedPolishShowcase() {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
+
+  // FloatingTabBar state
+  const [tab, setTab] = useState('home');
+  const [reselects, setReselects] = useState(0);
+
+  // Slider state
+  const [volume, setVolume] = useState(64);
+  const [budget, setBudget] = useState<[number, number]>([25000, 145000]);
+
+  // Dynamic BottomSheet + Keyboard + Nested Select state
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [currency, setCurrency] = useState('ngn');
+  const [taskTitle, setTaskTitle] = useState('');
+
+  // AutoGrow Chat Composer state
+  const [message, setMessage] = useState('');
+
+  // Pressable Card counter
+  const [cardTaps, setCardTaps] = useState(0);
+
+  // Reanimated Sidebar state
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  return (
+    <PageContainer>
+      <PageHeader showBackButton>
+        <Flex align="center" justify="space-between" style={{ flex: 1 }}>
+          <Box>
+            <Heading size={6}>Reanimated &amp; Polish</Heading>
+            <Text color="gray" size={2}>
+              120Hz UI-thread subpath &amp; iOS/Android parity
+            </Text>
+          </Box>
+          <ThemeToggle />
+        </Flex>
+      </PageHeader>
+      <PageBody>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
+          {/* 1. Reanimated FloatingTabBar */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={12}>
+              <Flex align="center" justify="space-between">
+                <Heading size={4}>120Hz FloatingTabBar</Heading>
+                <Badge color="indigo" size={1}>
+                  radix-native-ui/reanimated
+                </Badge>
+              </Flex>
+              <Text color="gray" size={2}>
+                Press and scrub horizontally across tabs for UI-thread capsule physics, activeIcon
+                swapping, and onReselect ({reselects}x).
+              </Text>
+              <ReanimatedFloatingTabBar.Root
+                value={tab}
+                onValueChange={setTab}
+                onReselect={() => setReselects((c) => c + 1)}
+                inset={0}
+              >
+                <ReanimatedFloatingTabBar.Item
+                  value="home"
+                  label="Home"
+                  icon={<Ionicons name="home-outline" />}
+                  activeIcon={<Ionicons name="home" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="explore"
+                  label="Explore"
+                  icon={<Ionicons name="compass-outline" />}
+                  activeIcon={<Ionicons name="compass" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="inbox"
+                  label="Inbox"
+                  icon={<Ionicons name="mail-outline" />}
+                  activeIcon={<Ionicons name="mail" />}
+                  badge={5}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="pro"
+                  label="Locked"
+                  icon={<Ionicons name="lock-closed-outline" />}
+                  disabled
+                />
+              </ReanimatedFloatingTabBar.Root>
+            </Flex>
+          </Card>
+
+          {/* 2. Dynamic BottomSheet + Keyboard + Nested Select + Toast */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={12}>
+              <Flex align="center" justify="space-between">
+                <Heading size={4}>Dynamic BottomSheet + ModalOverlayHost</Heading>
+                <Badge color="jade" size={1}>
+                  120Hz + Stacking
+                </Badge>
+              </Flex>
+              <Text color="gray" size={2}>
+                Hugs content height (dynamicSizing), shifts above the keyboard when typing, hosts
+                a nested Select without a second native Modal, and shows Toasts above the sheet.
+              </Text>
+
+              <Button onPress={() => setSheetOpen(true)}>Open Dynamic Form Sheet</Button>
+
+              <ReanimatedBottomSheet.Root
+                open={sheetOpen}
+                onOpenChange={setSheetOpen}
+                dynamicSizing
+                maxDynamicHeight="85%"
+                safeAreaInsets={{ top: insets.top, bottom: insets.bottom }}
+              >
+                <ReanimatedBottomSheet.Portal>
+                  <ReanimatedBottomSheet.Overlay />
+                  <ReanimatedBottomSheet.Content>
+                    <Flex direction="column" gap={14} paddingVertical={8}>
+                      <ReanimatedBottomSheet.Title>New Payment Task</ReanimatedBottomSheet.Title>
+                      <ReanimatedBottomSheet.Description>
+                        Try opening the currency Select or triggering a Toast while this sheet is
+                        open.
+                      </ReanimatedBottomSheet.Description>
+
+                      <TextField
+                        label="Task title"
+                        placeholder="e.g. Settle Q4 invoice"
+                        value={taskTitle}
+                        onChangeText={setTaskTitle}
+                      />
+
+                      <Select.Root value={currency} onValueChange={setCurrency}>
+                        <Select.Trigger>
+                          <Select.Value placeholder="Select currency" />
+                        </Select.Trigger>
+                        <Select.Portal>
+                          <Select.Overlay />
+                          <Select.Content>
+                            <Select.Item value="ngn">NGN (₦ Nigerian Naira)</Select.Item>
+                            <Select.Item value="usd">USD ($ US Dollar)</Select.Item>
+                            <Select.Item value="gbp">GBP (£ British Pound)</Select.Item>
+                          </Select.Content>
+                        </Select.Portal>
+                      </Select.Root>
+
+                      <ReanimatedBottomSheet.Footer>
+                        <Button
+                          variant="soft"
+                          color="gray"
+                          onPress={() =>
+                            toast.info({
+                              title: 'Toast above BottomSheet',
+                              description: `Active currency: ${currency.toUpperCase()}`,
+                            })
+                          }
+                        >
+                          Show Toast
+                        </Button>
+                        <Button
+                          onPress={() => {
+                            toast.success({
+                              title: 'Task created',
+                              description: taskTitle || 'Untitled payment task',
+                            });
+                            setSheetOpen(false);
+                          }}
+                        >
+                          Save
+                        </Button>
+                      </ReanimatedBottomSheet.Footer>
+                    </Flex>
+                  </ReanimatedBottomSheet.Content>
+                </ReanimatedBottomSheet.Portal>
+              </ReanimatedBottomSheet.Root>
+            </Flex>
+          </Card>
+
+          {/* 3. Reanimated Slider + Tabular Numbers */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={14}>
+              <Flex align="center" justify="space-between">
+                <Heading size={4}>120Hz Slider &amp; Tabular Numbers</Heading>
+                <Text weight="semibold" tabularNums color="indigo">
+                  {volume}%
+                </Text>
+              </Flex>
+              <ReanimatedSlider
+                value={volume}
+                onValueChange={(v) => setVolume(v as number)}
+                min={0}
+                max={100}
+                label="Playback Volume"
+              />
+              <Separator />
+              <Flex align="center" justify="space-between">
+                <Text size={2} color="gray">
+                  Budget Range
+                </Text>
+                <Text size={2} weight="semibold" tabularNums>
+                  ₦{budget[0].toLocaleString()} – ₦{budget[1].toLocaleString()}
+                </Text>
+              </Flex>
+              <ReanimatedSlider
+                value={budget}
+                onValueChange={(v) => setBudget(v as [number, number])}
+                min={0}
+                max={250000}
+                step={5000}
+                color="jade"
+              />
+            </Flex>
+          </Card>
+
+          {/* 4. Pressable Card + Continuous Squircle Corners + Monochrome High Contrast */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={12}>
+              <Heading size={4}>Pressable Cards &amp; Monochrome High-Contrast</Heading>
+              <Text color="gray" size={2}>
+                Cards accept onPress directly (AnimatedPressable + borderCurve: continuous + no
+                Android ripple). Tapped {cardTaps}x.
+              </Text>
+              <Flex direction="row" gap={12}>
+                <Card
+                  variant="classic"
+                  radius="large"
+                  onPress={() => setCardTaps((c) => c + 1)}
+                  style={{ flex: 1 }}
+                >
+                  <Flex direction="column" gap={6}>
+                    <Ionicons name="sparkles-outline" size={20} color="#3E63DD" />
+                    <Text weight="semibold" size={3}>
+                      Classic Tile
+                    </Text>
+                    <Text color="gray" size={1}>
+                      Tap for haptic scale
+                    </Text>
+                  </Flex>
+                </Card>
+                <Card
+                  variant="soft"
+                  color="violet"
+                  radius="large"
+                  onPress={() => setCardTaps((c) => c + 1)}
+                  style={{ flex: 1 }}
+                >
+                  <Flex direction="column" gap={6}>
+                    <Ionicons name="layers-outline" size={20} color="#6E56CF" />
+                    <Text weight="semibold" size={3}>
+                      Soft Tile
+                    </Text>
+                    <Text color="gray" size={1}>
+                      Squircle corners
+                    </Text>
+                  </Flex>
+                </Card>
+              </Flex>
+
+              <ThemeProvider accentColor="gray" highContrast>
+                <Flex direction="row" gap={10} align="center">
+                  <Button onPress={() => toast.success({ title: 'Monochrome CTA pressed' })}>
+                    Monochrome Primary
+                  </Button>
+                  <Button variant="outline">Outline</Button>
+                </Flex>
+              </ThemeProvider>
+            </Flex>
+          </Card>
+
+          {/* 5. Auto-Growing Chat Composer (TextArea autoGrow + Slots) */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={10}>
+              <Heading size={4}>Auto-Growing Composer (TextArea)</Heading>
+              <Text color="gray" size={2}>
+                Uses autoGrow with minHeight=44, maxHeight=140, and left/right TextArea.Slot
+                actions.
+              </Text>
+              <TextArea.Root
+                autoGrow
+                minHeight={44}
+                maxHeight={140}
+                radius="large"
+                placeholder="Ask anything…"
+                value={message}
+                onChangeText={setMessage}
+              >
+                <TextArea.Slot side="left" paddingLeft={6}>
+                  <IconButton
+                    size={1}
+                    variant="ghost"
+                    color="gray"
+                    accessibilityLabel="Attach"
+                    onPress={() => toast.info({ title: 'Attachment picker' })}
+                  >
+                    <Ionicons name="add" />
+                  </IconButton>
+                </TextArea.Slot>
+                <TextArea.Slot side="right" paddingRight={6}>
+                  <IconButton
+                    size={1}
+                    variant="solid"
+                    accessibilityLabel="Send"
+                    disabled={!message.trim()}
+                    onPress={() => {
+                      toast.success({ title: 'Sent', description: message.trim() });
+                      setMessage('');
+                    }}
+                  >
+                    <Ionicons name="arrow-up" />
+                  </IconButton>
+                </TextArea.Slot>
+              </TextArea.Root>
+            </Flex>
+          </Card>
+
+          {/* 6. Reanimated Accordion + Sidebar */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={12}>
+              <Heading size={4}>120Hz Accordion &amp; Sidebar</Heading>
+              <ReanimatedAccordion.Root type="single" collapsible defaultValue="motion">
+                <ReanimatedAccordion.Item value="motion">
+                  <ReanimatedAccordion.Header>
+                    <ReanimatedAccordion.Trigger>
+                      Why opt-in radix-native-ui/reanimated?
+                    </ReanimatedAccordion.Trigger>
+                  </ReanimatedAccordion.Header>
+                  <ReanimatedAccordion.Content>
+                    <Text size={2} color="gray">
+                      The default radix-native-ui entry stays 100% zero-dependency. Apps that
+                      already ship Reanimated &amp; Gesture Handler can flip individual imports for
+                      120Hz UI-thread gestures.
+                    </Text>
+                  </ReanimatedAccordion.Content>
+                </ReanimatedAccordion.Item>
+                <ReanimatedAccordion.Item value="fonts">
+                  <ReanimatedAccordion.Header>
+                    <ReanimatedAccordion.Trigger>
+                      Android Inter font-weight mapping
+                    </ReanimatedAccordion.Trigger>
+                  </ReanimatedAccordion.Header>
+                  <ReanimatedAccordion.Content>
+                    <Text size={2} color="gray">
+                      Pass per-weight faces via ThemeProvider fonts.body.weights so medium/semibold
+                      weights never fall back to Roboto on Android.
+                    </Text>
+                  </ReanimatedAccordion.Content>
+                </ReanimatedAccordion.Item>
+              </ReanimatedAccordion.Root>
+
+              <View>
+                <ReanimatedSidebar.Root open={sidebarOpen} onOpenChange={setSidebarOpen} side="left">
+                  <ReanimatedSidebar.Trigger>
+                    <Button variant="soft" color="gray">
+                      Open 120Hz Reanimated Sidebar
+                    </Button>
+                  </ReanimatedSidebar.Trigger>
+                  <ReanimatedSidebar.Portal>
+                    <ReanimatedSidebar.Overlay />
+                    <ReanimatedSidebar.Content>
+                      <ReanimatedSidebar.Header>
+                        <Heading size={4}>Workspace</Heading>
+                      </ReanimatedSidebar.Header>
+                      <ReanimatedSidebar.Item onPress={() => setSidebarOpen(false)}>
+                        <Text>Overview</Text>
+                      </ReanimatedSidebar.Item>
+                      <ReanimatedSidebar.Item onPress={() => setSidebarOpen(false)}>
+                        <Text>Settings</Text>
+                      </ReanimatedSidebar.Item>
+                    </ReanimatedSidebar.Content>
+                  </ReanimatedSidebar.Portal>
+                </ReanimatedSidebar.Root>
+              </View>
+            </Flex>
+          </Card>
+        </ScrollView>
+      </PageBody>
+    </PageContainer>
+  );
+}

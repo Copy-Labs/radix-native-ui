@@ -37,8 +37,17 @@ import { TextArea } from 'radix-native-ui';
   <Prop name="placeholder" type="string">
     Placeholder text.
   </Prop>
-  <Prop name="variant" type="'surface' | 'soft' | 'outline'" default="'outline'">
-    Visual style variant.
+  <Prop name="variant" type="'surface' | 'soft' | 'outline' | 'filled' | 'underline' | 'floating'" default="'outline'">
+    Visual style. `underline` is a single bottom rule — useful for a large, single-input screen.
+  </Prop>
+  <Prop name="status" type="'error' | 'success'">
+    Semantic state. `error` takes precedence when set.
+  </Prop>
+  <Prop name="message" type="string">
+    Helper / supporting text below the field.
+  </Prop>
+  <Prop name="counter" type="boolean" default="false">
+    Show `length / maxLength` beside the helper text.
   </Prop>
   <Prop name="size" type="SizeInput<1 | 2 | 3>" default="2">
     Size of the input.
@@ -62,7 +71,16 @@ import { TextArea } from 'radix-native-ui';
     Number of visible lines.
   </Prop>
   <Prop name="autoGrow" type="boolean" default="false">
-    Auto-grow height.
+    Automatically grows height as the user types, bounded by `minHeight` and `maxHeight` (ideal for chat composers with `TextArea.Slot` actions).
+  </Prop>
+  <Prop name="minHeight" type="number" default="44 (autoGrow) / 116">
+    Minimum input height in pixels.
+  </Prop>
+  <Prop name="maxHeight" type="number" default="160 (autoGrow) / 220">
+    Maximum input height in pixels before scrolling.
+  </Prop>
+  <Prop name="slotAlign" type="'top' | 'center' | 'bottom'" default="'bottom' (autoGrow) / 'top'">
+    Vertical alignment for `TextArea.Slot` children (anchors actions like Send/Mic to the bottom edge for multi-line chat composers).
   </Prop>
   <Prop name="numberOfLines" type="number" default="4">
     Number of visible lines.
@@ -151,6 +169,36 @@ import { SearchIcon } from './icons';
     <SearchIcon />
   </TextArea.Slot>
 </TextArea.Root>
+```
+
+## Modern variants
+
+TextArea shares the TextField visual language, including the underline variant — useful for a
+large, single-input screen such as a notes prompt.
+
+### Visual design
+
+The modern variants use Apple-inspired design principles matching TextField:
+
+- **Translucent fills** — `rgba(120,120,128,0.10)` in light mode and `rgba(255,255,255,0.07)` in dark mode create a frosted-glass surface feel.
+- **Soft focus rings** — `rgba(0,122,255,0.14)` accent ring that blends smoothly instead of a harsh overlay.
+- **Error & success rings** — soft translucent colors (`rgba(255,59,48,0.12)` for error, `rgba(52,199,89,0.12)` for success) instead of solid theme colors.
+- **Asymmetric padding** — 8px left padding brings text closer to the edge, while 20px right padding provides a visual "stop" for balanced readability.
+- **Floating label animation** — the label scales down from `transformOrigin: 'left top'` with a smooth `translateY(-11px)` lift, keeping the left edge anchored.
+- **Smooth transitions** — on web, state changes (focus, hover, status) animate with `180ms cubic-bezier(0.23, 1, 0.32, 1)` easing.
+- **Min-height** — 116px minimum height with vertical scrolling support up to 220px max height.
+
+```tsx
+<TextArea variant="filled" label="Bio" placeholder="A line about you"
+  message="Shown on your public profile." />
+
+<TextArea variant="floating" label="Feedback" placeholder="Tell us what you think…" />
+
+<TextArea variant="underline" label="Short bio" rows={2}
+  value={bio} onChangeText={setBio} maxLength={120} counter
+  message="One rule, no box." />
+
+<TextArea variant="outline" label="Description" status="success" message="Looks good." />
 ```
 
 ## Related

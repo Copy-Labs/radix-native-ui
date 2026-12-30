@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { type StyleProp, type ViewStyle, type ViewProps, View as RNView } from 'react-native';
-import { Slot } from '../../components';
+import { Slot } from '../utilities/Slot';
 import { View } from '../primitives';
 import { useTheme } from '../../hooks/useTheme';
 

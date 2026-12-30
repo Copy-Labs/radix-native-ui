@@ -1,0 +1,258 @@
+---
+import Site from '../layouts/site.astro';
+import TabBarNativeShowcase from '../components/react/TabBarNativeShowcase.tsx';
+import TabBarWebShowcase from '../components/TabBarWebShowcase.astro';
+
+const title = 'FloatingTabBar — native vs web-native';
+const description = 'A side-by-side look at the library FloatingTabBar variants and their web-native design guide.';
+
+const variants = [
+  { name: 'dock', desc: 'Glass bar with a raised pill. Label revealed on the active tab only.' },
+  { name: 'icons', desc: 'Compact icon rail. No labels — just icons and a soft-tinted active state.' },
+  { name: 'pill', desc: 'Every label visible. Active item gets a soft-tinted background pill.' },
+];
+---
+
+<Site title={title} description={description}>
+  <!-- Hero -->
+  <section class="tabbar-hero" data-reveal>
+    <div class="wrap">
+      <p class="step-label">Navigation</p>
+      <h1 class="display">FloatingTabBar</h1>
+      <p class="lead">
+        Three visual directions, two rendering paths. The published component rendered through
+        react-native-web sits beside a web-native HTML/CSS version. Both are live — tap a tab to see
+        the pill move.
+      </p>
+    </div>
+  </section>
+
+  <!-- Variants overview -->
+  <section class="tabbar-variants" data-reveal>
+    <div class="wrap">
+      <div class="variants-grid">
+        {variants.map((v) => (
+          <div class="variant-card">
+            <code class="variant-name">variant="{v.name}"</code>
+            <p>{v.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Side-by-side comparison -->
+  <section class="tabbar-compare" data-reveal>
+    <div class="wrap">
+      <div class="columns">
+        <div class="column">
+          <div class="column-head">
+            <div>
+              <span class="column-title">Library components</span>
+              <span class="column-sub">Rendered through react-native-web</span>
+            </div>
+            <code>radix-native-ui</code>
+          </div>
+          <div class="column-body native">
+            <TabBarNativeShowcase client:load />
+          </div>
+        </div>
+        <div class="column">
+          <div class="column-head">
+            <div>
+              <span class="column-title">Web-native</span>
+              <span class="column-sub">Pure HTML, CSS, and vanilla JS</span>
+            </div>
+            <code>HTML + CSS</code>
+          </div>
+          <div class="column-body web">
+            <TabBarWebShowcase />
+          </div>
+        </div>
+      </div>
+
+      <div class="compare-note">
+        <span class="note-icon" aria-hidden="true">✦</span>
+        <p>All three variants share the same gesture, sizing, badges and haptics. The glass dock is the recommended default: a neutral raised pill, an accented icon and a revealed label — never a saturated capsule.</p>
+      </div>
+    </div>
+  </section>
+</Site>
+
+<style>
+  /* ---------------------------------------------------------- hero */
+  .tabbar-hero {
+    padding: 80px 0 48px;
+  }
+
+  .tabbar-hero .display {
+    margin: 0;
+    font-size: clamp(2.75rem, 5.5vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+
+  .tabbar-hero .lead {
+    margin: 20px 0 0;
+    max-width: 64ch;
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  /* ------------------------------------------------------ variants */
+  .tabbar-variants {
+    padding: 0 0 64px;
+  }
+
+  .variants-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .variant-card {
+    padding: 28px 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+
+  .variant-name {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--signal);
+    background: var(--line);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .variant-card p {
+    margin: 14px 0 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 40ch;
+  }
+
+  /* --------------------------------------------------- comparison */
+  .tabbar-compare {
+    padding: 0 0 100px;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px;
+    align-items: start;
+  }
+
+  .column {
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .column-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 18px 22px;
+    border-bottom: 1px solid var(--line);
+    background: var(--paper);
+  }
+
+  .column-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .column-sub {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .column-head code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    background: var(--line);
+    padding: 3px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+  }
+
+  .column-body {
+    padding: 28px 22px;
+    display: flex;
+    justify-content: center;
+  }
+
+  :global(.native button:focus) {
+    outline: none !important;
+  }
+
+  /* -------------------------------------------------------- note */
+  .compare-note {
+    margin-top: 40px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px 24px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+
+  .note-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background: var(--line);
+    color: var(--signal);
+    font-size: 14px;
+  }
+
+  .compare-note p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--muted);
+    max-width: 64ch;
+  }
+
+  /* ----------------------------------------------------- responsive */
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .variants-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .tabbar-hero {
+      padding: 56px 0 32px;
+    }
+
+    .tabbar-variants {
+      padding: 0 0 40px;
+    }
+  }
+</style>

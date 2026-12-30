@@ -1,7 +1,10 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
-import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from 'react';
+import { Animated, View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, RadiusScale } from '../../theme';
 import {
@@ -88,8 +91,15 @@ export const ContextMenuRoot = ({
   // Default size is 2, will be overridden by ContextMenuContent
   const [size, setSize] = useState<ContextMenuSize>(2);
 
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, position, setPosition, colors, radii, size }),
+    [open, handleOpenChange, position, colors, radii, size]
+  );
+
   return (
-    <ContextMenuContext.Provider value={{ open, onOpenChange: handleOpenChange, position, setPosition, colors, radii, size }}>
+    <ContextMenuContext.Provider value={contextValue}>
       {children}
     </ContextMenuContext.Provider>
   );
@@ -129,6 +139,18 @@ export const ContextMenuTrigger = ({
     }
   };
 
+  const handleWebContextMenu = (event: any) => {
+    if (Platform.OS !== 'web') return;
+    event?.preventDefault?.();
+    const x = event?.nativeEvent?.pageX ?? event?.clientX ?? 0;
+    const y = event?.nativeEvent?.pageY ?? event?.clientY ?? 0;
+    setPosition({ x, y });
+    onOpenChange(true);
+  };
+
+  const webContextMenuProps =
+    Platform.OS === 'web' ? ({ onContextMenu: handleWebContextMenu } as Record<string, unknown>) : undefined;
+
   if (asChild && React.isValidElement(children)) {
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
@@ -137,6 +159,7 @@ export const ContextMenuTrigger = ({
         child.props?.onLongPress?.(e);
         handleLongPress(e);
       },
+      ...webContextMenuProps,
     });
   }
 
@@ -147,6 +170,7 @@ export const ContextMenuTrigger = ({
       pressedOpacity={0.95}
       animationDuration={100}
       hapticFeedback={false}
+      {...webContextMenuProps}
     >
       {children}
     </AnimatedPressable>
@@ -162,19 +186,17 @@ interface ContextMenuPortalProps {
 }
 
 export const ContextMenuPortal = ({ children }: ContextMenuPortalProps) => {
-  const { open, onOpenChange } = useContextMenuContext();
+  const contextMenu = useContextMenuContext();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={contextMenu.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => onOpenChange(false)}
+      onRequestClose={() => contextMenu.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <ContextMenuContext.Provider value={contextMenu}>{children}</ContextMenuContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -266,7 +288,7 @@ export const ContextMenuContent = ({
   size = 2,
   style,
 }: ContextMenuContentProps) => {
-  const { colors, radii, position } = useContextMenuContext();
+  const { open, colors, radii, position } = useContextMenuContext();
   const theme = useTheme();
   const mode = useThemeMode();
   const contentRef = useRef<View>(null);
@@ -306,20 +328,28 @@ export const ContextMenuContent = ({
   // Get context value and update with size
   const contextValue = useContextMenuContext();
   const contextWithSize = { ...contextValue, size };
+  const isPositioned = Boolean(calculatedPosition);
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   return (
     <TouchableWithoutFeedback>
       <ContextMenuContext.Provider value={contextWithSize}>
-        <View
-          ref={contentRef}
+        <Animated.View
+          ref={contentRef as any}
           onLayout={handleLayout}
           style={[
             styles.content,
             {
-              backgroundColor: mode === 'dark' ? colors[3] : colors[1],
+              backgroundColor: mode === 'dark' ? colors[2] : colors[1],
               borderRadius: theme.radii[theme.radius] || radii.medium,
-              // borderWidth: 1,
-              borderColor: colors[2],
+              ...((theme.radii[theme.radius] || radii.medium) > 0 && theme.radius !== 'full'
+                ? { borderCurve: 'continuous' as const }
+                : null),
+              borderWidth: 1,
+              borderColor: mode === 'dark' ? colors[5] : colors[4],
               paddingVertical: sizeStyles.paddingVertical,
               paddingHorizontal: sizeStyles.paddingHorizontal,
               minWidth: sizeStyles.minWidth,
@@ -334,13 +364,14 @@ export const ContextMenuContent = ({
                 opacity: 0,
               }),
             },
+            isPositioned ? popInStyle : undefined,
             style,
           ]}
         >
           <View style={{ paddingVertical: theme.space[1] }}>
             {children}
           </View>
-        </View>
+        </Animated.View>
       </ContextMenuContext.Provider>
     </TouchableWithoutFeedback>
   );

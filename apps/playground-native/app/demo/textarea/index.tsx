@@ -16,6 +16,7 @@ import { LucideMail } from 'lucide-react-native';
 
 export default function TextAreas() {
   const [textValue, setTextValue] = useState<string>('text example text');
+  const [underlineValue, setUnderlineValue] = useState<string>('A line about me');
 
   return (
     <ThemeProvider
@@ -151,6 +152,37 @@ export default function TextAreas() {
                 // numberOfLines={3}
                 accessibilityLabel={''}
                 secureTextEntry={false}
+              />
+            </Flex>
+
+            {/* Modern Apple-inspired variants (new, additive API) */}
+            <Flex direction="column" gap={12}>
+              <Heading>Modern Variants</Heading>
+              <TextArea
+                variant="filled"
+                label="Bio"
+                placeholder="A line about you"
+                message="Shown on your public profile."
+              />
+              <TextArea
+                variant="floating"
+                label="Feedback"
+                defaultValue="The haptics feel great."
+              />
+              <TextArea
+                variant="underline"
+                label="Short bio"
+                value={underlineValue}
+                onChangeText={setUnderlineValue}
+                maxLength={120}
+                counter
+                message="One rule, no box."
+              />
+              <TextArea
+                variant="outline"
+                label="Description"
+                status="success"
+                defaultValue="Looks good."
               />
             </Flex>
           </Flex>

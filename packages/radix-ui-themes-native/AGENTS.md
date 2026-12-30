@@ -61,8 +61,8 @@ Radix Native UI supports:
 
 Ensure the environment includes:
 
-- **React Native** >= 0.70
-- **Expo** >= 48
+- **React Native** >= 0.76
+- **Expo** >= 51 *(optional)*
 
 ---
 
@@ -74,7 +74,60 @@ Components must always be imported from the package:
 import { Button, Text, Box } from 'radix-native-ui';
 ```
 
-Do NOT import primitives from react-native when equivalents exist in the library.
+For 120Hz UI-thread gesture animations in apps that already install `react-native-reanimated` and `react-native-gesture-handler`, drop-in replacements for gesture-heavy components are exported from the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
+
+Do NOT import primitives from react-native when equivalents exist in the library, and do NOT import from `radix-native-ui/reanimated` unless the target app has Reanimated and Gesture Handler installed.
+
+---
+
+# Motion & Reduced Motion
+
+- Read motion durations, easings, and springs from `theme.motion` rather than hardcoding animation numbers.
+- Use `useReducedMotion()` (and `getMotionDuration(ms, reducedMotion)`) when writing custom animations so OS Reduce Motion preferences are respected automatically.
+- On web (`react-native-web`), interactive surfaces include hover/focus-visible styles, and overlays automatically handle `Escape`-to-close via `useWebOverlayKeybindings`.
+
+---
+
+# Haptics
+
+Haptics are enabled by default and are controlled at two levels:
+
+- **Global:** `<ThemeProvider haptics={false}>` disables haptics for the whole app (default is
+  `true`). `useHaptics()` returns this global boolean and throws outside a `ThemeProvider`.
+- **Local:** interactive components (Button, IconButton, Switch, Checkbox, Radio, Slider,
+  SegmentedControl, menus, etc.) accept a `hapticFeedback?: boolean` prop (default `true`).
+  Feedback fires only when **both** the global setting and the local prop are enabled.
+
+For custom interactions, fire a haptic directly with the exported helper:
+
+```tsx
+import React, { useState } from 'react';
+import { Box, Button, Switch, triggerHaptic, type HapticFeedbackType } from 'radix-native-ui';
+
+function NotificationSettings() {
+  const [enabled, setEnabled] = useState(false);
+  const notify = (type: HapticFeedbackType) => triggerHaptic(type);
+
+  return (
+    <Box gap={3}>
+      <Switch checked={enabled} onCheckedChange={setEnabled} hapticFeedback />
+      <Button onPress={() => notify('notificationSuccess')}>Save</Button>
+    </Box>
+  );
+}
+```
+
+`HapticFeedbackType` is one of: `'selection'`, `'press'`, `'toggleOn'`, `'toggleOff'`,
+`'impactLight'`, `'impactMedium'`, `'impactHeavy'`, `'notificationSuccess'`, `'notificationWarning'`,
+`'notificationError'`.
+
+`expo-haptics` is an optional peer dependency. iOS uses the Taptic Engine; Android prefers
+expo-haptics' `performAndroidHapticsAsync` (system haptics) and only falls back to a short vibration
+as a last resort.
 
 ---
 
@@ -167,14 +220,14 @@ Most components have built-in props for common styling:
 // Button has variant props
 <Button variant="solid" size={2} color="blue">Submit</Button>
 
-// Text has variant props
-<Text variant="title">Welcome</Text>
+// Text has typography props
+<Text size={6} weight="bold">Welcome</Text>
 ```
 
 ### Available Semantic Props
 
 **Box/Layout:**
-- `padding`, `margin` (0-9 maps to theme space)
+- `padding`, `margin`, `gap` (numeric pixel values; use `theme.space[1..9]` for scaled spacing)
 - `flexDirection`: 'row' | 'column'
 - `justifyContent`: 'flex-start' | 'center' | 'flex-end' | 'space-between'
 - `alignItems`: 'flex-start' | 'center' | 'flex-end'
@@ -185,9 +238,11 @@ Most components have built-in props for common styling:
 - `size`: 1 | 2 | 3 | 4
 
 **Text:**
-- `variant`: 'title' | 'body' | 'caption' | etc.
-- `weight`: 'normal' | 'bold'
+- `size`: 1..9 (default 3)
+- `weight`: 'light' | 'regular' | 'medium' | 'bold'
 - `align`: 'left' | 'center' | 'right'
+- `color`: Theme color name
+- `style`: Custom React Native text styles
 
 ---
 
@@ -203,19 +258,19 @@ Text, Heading, Blockquote, Code, Em, Kbd, Link, Strong
 
 ## Forms & Inputs
 
-Button, IconButton, TextField, TextArea, Checkbox, CheckboxCards, Radio, RadioCards, Switch, Select, Slider
+Button, IconButton, TextField, TextArea, Checkbox, CheckboxGroup, CheckboxCards, Radio, RadioGroup, RadioCards, Switch, Select, Slider
 
 ## Navigation
 
-Tabs, TabNav, SegmentedControl, BottomSheet (NOT Sheet), Dialog, DropdownMenu, ContextMenu, Popover, Tooltip
+Tabs, TabNav, SegmentedControl, FloatingTabBar
 
 ## Overlays
 
-AlertDialog, Toast, Portal
+Dialog, AlertDialog, Popover, Tooltip, DropdownMenu, ContextMenu, Toast, BottomSheet (NOT Sheet), Sidebar, Portal
 
 ## Data Display
 
-Avatar, Badge, Card, Callout, DataList, FancyList, Progress, Spinner, Table
+Avatar, Badge, Card, Callout, DataList, FancyList, Progress, Skeleton, Spinner, Table
 
 ## Disclosure
 
@@ -235,7 +290,7 @@ import { Box, Text, TextField, Button, Stack, Center } from 'radix-native-ui';
 export default function LoginScreen() {
   return (
     <Flex align={'center'} direction={'column'} flex={1} gap={8} justify={'center'} maxWidth={400} padding={4}>
-        <Text variant="title">Welcome Back</Text>
+        <Text size={6} weight="bold">Welcome Back</Text>
         
         <TextField placeholder="Email" />
         
@@ -265,7 +320,7 @@ export default function ProfileScreen() {
           radius="full" 
         />
         
-        <Text variant="title">John Doe</Text>
+        <Text size={6} weight="bold">John Doe</Text>
         
         <Button variant="outline">
           Edit Profile
@@ -278,6 +333,25 @@ export default function ProfileScreen() {
 ---
 
 # Code Generation Rules
+
+## Web-to-native pixel identity (standing rule)
+
+Every component must aim for **1:1 pixel identity** between its web-native rendering and its
+React Native rendering. The web design is the reference: when a component exists on both
+platforms, the native version must use the same dimensions, spacing, typography, radii, colors
+and state transitions as the web version, read from the same theme tokens.
+
+Concretely:
+- Use theme tokens (`theme.space`, `theme.radii`, `theme.typography`, mode-aware gray/accent
+  scales) rather than hardcoded pixel values, so `appearance`, `radius`, `scaling`, `accentColor`
+  and `grayColor` change web and native identically.
+- Match the web's geometry: field heights, paddings, font sizes, border widths and focus rings
+  must be the same numbers on both platforms. Draw focus rings as overlays so focus never shifts
+  layout.
+- Dark mode is not optional: every surface, border, label and helper color must resolve from the
+  current mode. Verify both schemes before considering a component done.
+- The marketing page keeps an HTML/CSS reference for each showcase plus a `/fields` comparison
+  page. Use them to check identity whenever a component's visuals change.
 
 When generating UI code:
 

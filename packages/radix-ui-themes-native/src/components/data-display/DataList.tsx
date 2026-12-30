@@ -1,4 +1,4 @@
-import React, { createContext, useContext, type ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { View, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { Text } from '../typography';
@@ -88,8 +88,13 @@ const DataListRoot = ({
     trimStyles.marginBottom = -theme.space[2];
   }
 
+  const contextValue = useMemo(
+    () => ({ orientation, size, trim }),
+    [orientation, size, trim]
+  );
+
   return (
-    <DataListContext.Provider value={{ orientation, size, trim }}>
+    <DataListContext.Provider value={contextValue}>
       <View style={[styles.root, rootStyle, trimStyles, style]}>
         {children}
       </View>
@@ -118,10 +123,17 @@ const DataListItem = ({
   const theme = useTheme();
   const sizeConfig = getSizeConfig(size, theme.space);
 
+  const resolvedAlignItems: ViewStyle['alignItems'] =
+    align === 'start'
+      ? 'flex-start'
+      : align === 'end'
+        ? 'flex-end'
+        : align;
+
   const itemStyle: ViewStyle = orientation === 'horizontal'
     ? {
         flexDirection: 'row',
-        alignItems: align === 'baseline' ? 'baseline' : align,
+        alignItems: resolvedAlignItems,
         gap: sizeConfig.gap,
       }
     : {

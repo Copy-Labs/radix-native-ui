@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { type ViewStyle, View as RNView } from 'react-native';
-import { Slot } from '../../components';
+import { Slot } from '../utilities/Slot';
 import { View } from '../primitives';
-import { useTheme } from '../../hooks/useTheme';
+import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import type { BoxProps } from './Box.props';
 import type { RadiusSize } from '../../theme/types';
 
@@ -62,16 +62,17 @@ const Box = React.memo(
       ref
     ) => {
       const theme = useTheme();
-      const colors = theme.colors.gray;
+      const mode = useThemeMode();
+      const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
       const radii = theme.radii;
 
-      // Determine background color
-      let bgColor = colors[1];
+      // Determine background color only when explicitly requested
+      let bgColor: string | undefined;
       if (backgroundColor === 'transparent') {
         bgColor = 'transparent';
-      } else if (typeof backgroundColor === 'string' && !backgroundColor.startsWith('gray')) {
-        bgColor = backgroundColor;
-      } else if (backgroundColor && backgroundColor !== 'gray') {
+      } else if (backgroundColor === 'gray') {
+        bgColor = colors[2];
+      } else if (backgroundColor) {
         bgColor = backgroundColor;
       }
 
@@ -136,8 +137,11 @@ const Box = React.memo(
           paddingVertical,
           borderWidth,
           borderRadius: radiusValue ?? borderRadiusProp,
+          ...(radius !== 'full' && (radiusValue ?? borderRadiusProp ?? 0) > 0
+            ? { borderCurve: 'continuous' as const }
+            : null),
           borderColor,
-          // backgroundColor: bgColor,
+          ...(bgColor !== undefined && { backgroundColor: bgColor }),
           opacity,
           elevation,
         }),
