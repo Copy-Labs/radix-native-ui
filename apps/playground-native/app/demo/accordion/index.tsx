@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
-  Accordion,
+  Accordion as CoreAccordion,
   Box,
   Text,
   Heading,
   Flex,
 } from 'radix-native-ui';
+import { Accordion as ReanimatedAccordion } from 'radix-native-ui/reanimated';
 import { PageBody, PageContainer, PageHeader, PageHeading } from '@/components/PageSection';
+import { MotionEngineSwitch, type MotionEngine } from '@/components/MotionEngineSwitch';
 
 export default function AccordionScreen() {
+  const [engine, setEngine] = useState<MotionEngine>('core');
+  const Accordion = engine === 'reanimated' ? ReanimatedAccordion : CoreAccordion;
   const [singleValue, setSingleValue] = useState<string | string[]>('item-1');
   const [multipleValue, setMultipleValue] = useState<string[]>(['item-1']);
 
@@ -20,11 +24,12 @@ export default function AccordionScreen() {
       </PageHeader>
       <PageBody>
         <ScrollView style={styles.container}>
-          <Box paddingHorizontal={12}>
+          <Box paddingHorizontal={12} style={{ gap: 12 }}>
             <Text color={'gray'} size={4}>
               A vertically stacked set of interactive headings that each reveal an associated
               section of content.
             </Text>
+            <MotionEngineSwitch value={engine} onValueChange={setEngine} />
           </Box>
 
           <Box style={styles.section}>

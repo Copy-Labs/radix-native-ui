@@ -1,7 +1,18 @@
-import { Box, Button, Card, Flex, FloatingTabBar, Heading, Text, ThemeProvider } from 'radix-native-ui';
+import {
+  Box,
+  Button,
+  Card,
+  Flex,
+  FloatingTabBar as CoreFloatingTabBar,
+  Heading,
+  Text,
+  ThemeProvider,
+} from 'radix-native-ui';
+import { FloatingTabBar as ReanimatedFloatingTabBar } from 'radix-native-ui/reanimated';
 import React, { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
+import { MotionEngineSwitch, type MotionEngine } from '@/components/MotionEngineSwitch';
 import { Ionicons } from '@expo/vector-icons';
 
 const TABS = [
@@ -12,10 +23,12 @@ const TABS = [
 ] as const;
 
 export default function FloatingTabBarDemo() {
+  const [engine, setEngine] = useState<MotionEngine>('core');
   const [tab, setTab] = useState<string>('home');
   const [inboxCount, setInboxCount] = useState<number>(3);
   const [reselectCount, setReselectCount] = useState<number>(0);
 
+  const FloatingTabBar = engine === 'reanimated' ? ReanimatedFloatingTabBar : CoreFloatingTabBar;
   const active = TABS.find((t) => t.value === tab)!;
 
   return (
@@ -32,6 +45,7 @@ export default function FloatingTabBarDemo() {
         <PageBody>
           <ScrollView>
             <Flex direction={'column'} gap={24} padding={12}>
+              <MotionEngineSwitch value={engine} onValueChange={setEngine} />
               {/* Interactive app-like preview */}
               <Card radius={'large'}>
                 <Flex direction={'column'} gap={12}>

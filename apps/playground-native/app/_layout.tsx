@@ -2,6 +2,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { ThemeProvider, useTheme, useThemeActions, useThemeMode } from 'radix-native-ui';
@@ -33,12 +34,14 @@ export default function RootLayout() {
   const colorScheme = useColorScheme();
 
   return (
-    <ThemeProvider
-      accentColor="indigo"
-      radius="large"
-      scaling={1}
-    >
-      <AppContent />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider
+        accentColor="indigo"
+        radius="large"
+        scaling={1}
+      >
+        <AppContent />
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }

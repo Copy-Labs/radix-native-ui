@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import {
+  Badge,
   Box,
   Button,
   Card,
@@ -11,7 +12,50 @@ import {
   Text,
   Sidebar,
 } from 'radix-native-ui';
+import { Sidebar as ReanimatedSidebar } from 'radix-native-ui/reanimated';
 import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
+
+function ReanimatedSidebarDemo() {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <Card variant="surface">
+      <Flex align="center" justify="space-between" style={{ marginBottom: 8 }}>
+        <Heading size={4}>120Hz Reanimated Sidebar</Heading>
+        <Badge color="indigo" size={1}>
+          radix-native-ui/reanimated
+        </Badge>
+      </Flex>
+      <Text size={2} color="gray" style={{ marginBottom: 14 }}>
+        UI-thread swipe-to-dismiss with live backdrop opacity interpolation and velocity flick
+        physics.
+      </Text>
+      <ReanimatedSidebar.Root open={open} onOpenChange={setOpen} side="left" variant="overlay">
+        <ReanimatedSidebar.Trigger>
+          <Button>Open 120Hz Sidebar</Button>
+        </ReanimatedSidebar.Trigger>
+        <ReanimatedSidebar.Portal>
+          <ReanimatedSidebar.Overlay />
+          <ReanimatedSidebar.Content>
+            <ReanimatedSidebar.Header>
+              <Heading size={4}>Reanimated Drawer</Heading>
+            </ReanimatedSidebar.Header>
+            <ReanimatedSidebar.Item onPress={() => setOpen(false)}>
+              <Text>Dashboard</Text>
+            </ReanimatedSidebar.Item>
+            <ReanimatedSidebar.Item onPress={() => setOpen(false)}>
+              <Text>Projects</Text>
+            </ReanimatedSidebar.Item>
+            <ReanimatedSidebar.Separator />
+            <ReanimatedSidebar.Item onPress={() => setOpen(false)}>
+              <Text>Settings</Text>
+            </ReanimatedSidebar.Item>
+          </ReanimatedSidebar.Content>
+        </ReanimatedSidebar.Portal>
+      </ReanimatedSidebar.Root>
+    </Card>
+  );
+}
 
 export default function SidebarDemo() {
   return (
@@ -27,6 +71,7 @@ export default function SidebarDemo() {
       <PageBody>
         <ScrollView style={styles.container}>
           <Flex direction="column" gap={16} padding={16}>
+            <ReanimatedSidebarDemo />
             {/* Basic Sidebar - Left */}
             <Card>
               <Heading size={4} style={{ marginBottom: 12 }}>

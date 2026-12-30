@@ -35,18 +35,26 @@ config.resolver.blockList = [
   new RegExp(`node_modules[/\\\\]\\.pnpm[/\\\\]react-test-renderer@18`),
 ];
 
-// Singleton guard: every react / react-native import from ANY file in the
-// workspace resolves to the app's copy.
+// Singleton guard: every react / react-native / reanimated / gesture-handler
+// import from ANY file in the workspace resolves to the app's copy.
 const appReact = require.resolve('react', { paths: [projectRoot] });
 const appReactNative = require.resolve('react-native', { paths: [projectRoot] });
+const appReanimated = require.resolve('react-native-reanimated', { paths: [projectRoot] });
+const appGestureHandler = require.resolve('react-native-gesture-handler', { paths: [projectRoot] });
 const defaultResolveRequest = config.resolver.resolveRequest;
 
 config.resolver.resolveRequest = (context, moduleName, platform) => {
-  if (moduleName === 'react' || moduleName === 'react-native') {
-    return {
-      type: 'sourceFile',
-      filePath: moduleName === 'react' ? appReact : appReactNative,
-    };
+  if (moduleName === 'react') {
+    return { type: 'sourceFile', filePath: appReact };
+  }
+  if (moduleName === 'react-native') {
+    return { type: 'sourceFile', filePath: appReactNative };
+  }
+  if (moduleName === 'react-native-reanimated') {
+    return { type: 'sourceFile', filePath: appReanimated };
+  }
+  if (moduleName === 'react-native-gesture-handler') {
+    return { type: 'sourceFile', filePath: appGestureHandler };
   }
   if (moduleName.startsWith('react-native/')) {
     // Deep import: resolve it from inside the app's react-native package so
