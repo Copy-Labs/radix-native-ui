@@ -74,16 +74,21 @@ Content panel for each tab.
   <Prop name="onValueChange" type="(value: string) => void">
     Callback when tab changes.
   </Prop>
-  <Prop name="style" type="StyleProp<ViewStyle>">
-    Custom styles.
+  <Prop name="hapticFeedback" type="boolean" default="true">
+    Enable selection haptic feedback when switching tabs.
   </Prop>
 </PropTable>
 
 ### Tabs.List
 
+Renders the tab bar with a hairline track rule and a native-driver spring-sliding active underline indicator (respecting `useReducedMotion()`).
+
 <PropTable>
   <Prop name="children" type="ReactNode">
     Tab triggers.
+  </Prop>
+  <Prop name="showUnderline" type="boolean" default="true">
+    Show the hairline bottom rule and animated underline indicator.
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
@@ -99,11 +104,11 @@ Content panel for each tab.
   <Prop name="children" type="ReactNode">
     Trigger content.
   </Prop>
+  <Prop name="icon" type="ReactNode">
+    Optional leading icon (automatically tinted to match active/inactive state).
+  </Prop>
   <Prop name="disabled" type="boolean" default="false">
     Whether the tab is disabled.
-  </Prop>
-  <Prop name="style" type="StyleProp<ViewStyle>">
-    Custom styles.
   </Prop>
 </PropTable>
 

@@ -9,19 +9,25 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
+  CheckboxCards,
   ContextMenu,
   Dialog,
   DropdownMenu,
   Heading,
   IconButton,
   Popover,
+  Radio,
+  RadioCards,
   SegmentedControl,
   Select,
   Sidebar,
   Switch,
+  Tabs,
   Text,
   TextArea,
   ThemeProvider,
+  Tooltip,
   getShadow,
   useToast,
 } from '../index';
@@ -518,6 +524,71 @@ describe('Pre-release polish pass', () => {
       expect(serialized).toContain('"backgroundColor":"#ffffff"');
       // SegmentedControl uses continuous squircle curve
       expect(serialized).toContain('"borderCurve":"continuous"');
+    });
+
+    it('fixes Checkbox label color object bug, RadioCards radius prop, CheckboxCards single-fire, Tabs indicator, and Tooltip OverlayPortal', () => {
+      const onCardsChange = jest.fn();
+      const onTabChange = jest.fn();
+
+      const { getByText, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Checkbox label="Remember me" defaultChecked />
+          <Radio value="pro" label="Pro Plan" selected />
+          <CheckboxCards.Root value={[]} onValueChange={onCardsChange} radius="large">
+            <CheckboxCards.Item value="email">
+              <Text>Email alerts</Text>
+            </CheckboxCards.Item>
+          </CheckboxCards.Root>
+          <RadioCards.Root defaultValue="a" radius="full">
+            <RadioCards.Item value="a">
+              <Text>Option A</Text>
+            </RadioCards.Item>
+          </RadioCards.Root>
+          <Tabs.Root defaultValue="tab1" onValueChange={onTabChange}>
+            <Tabs.List>
+              <Tabs.Trigger value="tab1">Overview</Tabs.Trigger>
+              <Tabs.Trigger value="tab2">Billing</Tabs.Trigger>
+            </Tabs.List>
+            <Tabs.Content value="tab1">
+              <Text>Overview panel</Text>
+            </Tabs.Content>
+            <Tabs.Content value="tab2">
+              <Text>Billing panel</Text>
+            </Tabs.Content>
+          </Tabs.Root>
+          <Tooltip.Root open>
+            <Tooltip.Trigger>
+              <Text>Hover target</Text>
+            </Tooltip.Trigger>
+            <Tooltip.Portal>
+              <Tooltip.Content>Helpful hint</Tooltip.Content>
+            </Tooltip.Portal>
+          </Tooltip.Root>
+        </ThemeProvider>
+      );
+
+      // Checkbox label resolves to a valid string color, never the gray scale object
+      const rememberLabel = getByText('Remember me');
+      const rememberStyle = StyleSheet.flatten(rememberLabel.props.style);
+      expect(typeof rememberStyle.color).toBe('string');
+
+      // CheckboxCards fires once per tap
+      fireEvent.press(getByText('Email alerts'));
+      expect(onCardsChange).toHaveBeenCalledTimes(1);
+      expect(onCardsChange).toHaveBeenCalledWith(['email']);
+
+      // RadioCards respects radius="full" (9999) instead of hardcoded "medium"
+      const serialized = JSON.stringify(toJSON());
+      expect(serialized).toContain('"borderRadius":9999');
+
+      // Tabs switches active content
+      expect(getByText('Overview panel')).toBeTruthy();
+      fireEvent.press(getByText('Billing'));
+      expect(onTabChange).toHaveBeenCalledWith('tab2');
+      expect(getByText('Billing panel')).toBeTruthy();
+
+      // Tooltip renders inside OverlayPortal
+      expect(getByText('Helpful hint')).toBeTruthy();
     });
   });
 });

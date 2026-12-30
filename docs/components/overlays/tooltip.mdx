@@ -73,7 +73,7 @@ Element that triggers the tooltip.
 
 ### Tooltip.Portal
 
-Renders tooltip content in a Modal.
+Renders tooltip content through `OverlayPortal` (so tooltips work reliably even when opened inside a `BottomSheet`, `Dialog`, or `Sidebar`), with spring pop-in animation and continuous rounded corners.
 
 <PropTable>
   <Prop name="children" type="ReactNode">
