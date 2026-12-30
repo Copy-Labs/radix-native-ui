@@ -140,8 +140,8 @@ export default function ReanimatedPolishShowcase() {
                     radius="medium"
                   >
                     <SegmentedControl.Item value="solid">Solid</SegmentedControl.Item>
-                    <SegmentedControl.Item value="blur">GPU Blur</SegmentedControl.Item>
-                    <SegmentedControl.Item value="glass">Liquid Glass</SegmentedControl.Item>
+                    <SegmentedControl.Item value="blur">Blur</SegmentedControl.Item>
+                    <SegmentedControl.Item value="glass">Glass</SegmentedControl.Item>
                   </SegmentedControl.Root>
 
                   {/* Vibrant color tiles so blur & glass refraction are unmistakable */}
@@ -271,8 +271,10 @@ export default function ReanimatedPolishShowcase() {
           {/* 2. Dynamic BottomSheet + Keyboard + Nested Select + Toast */}
           <Card variant="surface" radius="large">
             <Flex direction="column" gap={12}>
-              <Flex align="center" justify="space-between">
-                <Heading size={4}>Dynamic BottomSheet + ModalOverlayHost</Heading>
+              <Flex align="center" justify="space-between" gap={8}>
+                <Heading size={4} style={{ flexShrink: 1 }}>
+                  Dynamic BottomSheet + ModalOverlayHost
+                </Heading>
                 <Badge color="jade" size={1}>
                   120Hz + Stacking
                 </Badge>
@@ -302,6 +304,7 @@ export default function ReanimatedPolishShowcase() {
                       </ReanimatedBottomSheet.Description>
 
                       <TextField
+                        variant="surface"
                         label="Task title"
                         placeholder="e.g. Settle Q4 invoice"
                         value={taskTitle}
@@ -616,7 +619,7 @@ export default function ReanimatedPolishShowcase() {
                               Design System
                             </Text>
                             <Text size={1} color="gray">
-                              v0.2 · 120Hz Reanimated
+                              v0.3 · 120Hz + Glass
                             </Text>
                           </Box>
                           <IconButton

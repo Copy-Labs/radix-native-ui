@@ -95,17 +95,63 @@ export const SurfaceBackdrop: React.FC<SurfaceBackdropProps> = ({
   // 1. iOS 26+ Native Liquid Glass (`expo-glass-effect` GlassView)
   if (resolved === 'glass' && surfaces?.glassComponent) {
     const GlassComp = surfaces.glassComponent;
+    const BlurComp = surfaces.blurComponent;
+
+    // Interactive floating chrome (FloatingTabBar) uses pure Liquid Glass lensing with a gentle
+    // contrast tint so live optical refraction shines while keeping inactive labels legible.
+    if (interactive) {
+      const chromeTint =
+        surfaces.glassTintColor ??
+        (isDark ? 'rgba(24, 24, 30, 0.24)' : 'rgba(255, 255, 255, 0.34)');
+      return (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, cornerStyle]}>
+          <GlassComp
+            style={[StyleSheet.absoluteFillObject, cornerStyle]}
+            glassEffectStyle={glassEffectStyle ?? surfaces.glassEffectStyle ?? 'regular'}
+            tintColor={chromeTint}
+            colorScheme={isDark ? 'dark' : 'light'}
+            isInteractive
+            pointerEvents="none"
+          />
+        </View>
+      );
+    }
+
+    // Content-bearing overlays (Popover, DropdownMenu, ContextMenu, Select, Dialog, BottomSheet,
+    // Sidebar, Toast) render inside RN Modals (separate UIWindows) where UIGlassEffect alone does
+    // not Gaussian-blur underlying window text. Layering BlurView (or a frosted scrim) underneath
+    // GlassView preserves genuine Liquid Glass specular rim + lensing with guaranteed legibility.
+    const resolvedIntensity = intensity ?? surfaces.blurIntensity ?? (isDark ? 55 : 65);
+    const contentTint =
+      surfaces.glassTintColor ??
+      (BlurComp
+        ? isDark
+          ? 'rgba(24, 24, 28, 0.52)'
+          : 'rgba(255, 255, 255, 0.58)'
+        : isDark
+          ? 'rgba(22, 22, 26, 0.78)'
+          : 'rgba(255, 255, 255, 0.80)');
+
     return (
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFillObject, styles.clipLayer, cornerStyle]}
       >
+        {BlurComp ? (
+          <BlurComp
+            style={StyleSheet.absoluteFillObject}
+            intensity={resolvedIntensity}
+            tint={isDark ? 'systemChromeMaterialDark' : 'systemChromeMaterialLight'}
+            experimentalBlurMethod={surfaces.androidBlurMethod ?? 'dimezisBlurView'}
+            pointerEvents="none"
+          />
+        ) : null}
         <GlassComp
-          style={StyleSheet.absoluteFillObject}
+          style={[StyleSheet.absoluteFillObject, cornerStyle]}
           glassEffectStyle={glassEffectStyle ?? surfaces.glassEffectStyle ?? 'regular'}
-          tintColor={surfaces.glassTintColor}
+          tintColor={contentTint}
           colorScheme={isDark ? 'dark' : 'light'}
-          isInteractive={interactive}
+          isInteractive={false}
           pointerEvents="none"
         />
       </View>

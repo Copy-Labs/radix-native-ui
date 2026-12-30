@@ -269,8 +269,23 @@ export function resolveFloatingTabBarVisuals(params: {
   inset: number;
   metrics: FloatingTabBarMetrics;
   translucent?: boolean;
+  material?: 'solid' | 'blur' | 'glass';
 }): FloatingTabBarVisualTokens {
-  const { theme, mode, color, variant, radius, elevation, inset, metrics, translucent = false } = params;
+  const {
+    theme,
+    mode,
+    color,
+    variant,
+    radius,
+    elevation,
+    inset,
+    metrics,
+    translucent = false,
+    material,
+  } = params;
+  const effectiveMaterial = material ?? (translucent ? 'blur' : 'solid');
+  const isTranslucent = effectiveMaterial !== 'solid';
+  const isGlass = effectiveMaterial === 'glass';
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const activeColor: Color = color || theme.accentColor;
@@ -298,7 +313,7 @@ export function resolveFloatingTabBarVisuals(params: {
   const isAndroid = Platform.OS === 'android';
 
   let surfaceBackgroundColor: string;
-  if (translucent) {
+  if (isTranslucent) {
     surfaceBackgroundColor = 'transparent';
   } else if (isAndroid) {
     surfaceBackgroundColor = isDark
@@ -320,7 +335,7 @@ export function resolveFloatingTabBarVisuals(params: {
         : 'rgba(255, 255, 255, 0.92)';
   }
 
-  const surfaceBorderColor = translucent
+  const surfaceBorderColor = isTranslucent
     ? isDark
       ? 'rgba(255, 255, 255, 0.16)'
       : 'rgba(255, 255, 255, 0.55)'
@@ -339,6 +354,8 @@ export function resolveFloatingTabBarVisuals(params: {
       }
     : {};
 
+  // On iOS 26 Liquid Glass, GlassView renders Apple's native specular edge highlight — omit
+  // the manual 1px border so there is no double rim around the glass capsule.
   const surfaceStyle: ViewStyle = {
     backgroundColor: surfaceBackgroundColor,
     borderRadius: rawRadius,
@@ -346,8 +363,8 @@ export function resolveFloatingTabBarVisuals(params: {
     marginHorizontal: inset,
     padding: metrics.barPadding,
     flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: surfaceBorderColor,
+    borderWidth: isGlass ? 0 : 1,
+    borderColor: isGlass ? 'transparent' : surfaceBorderColor,
     ...(barShadow ?? {}),
     ...(webGlassStyle as ViewStyle),
   };
@@ -374,13 +391,23 @@ export function resolveFloatingTabBarVisuals(params: {
   };
 
   const badgeRingColor = isDark ? grayScale['2'] : variant === 'dock' ? '#FFFFFF' : grayScale['1'];
+  const inactiveTintColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.76)'
+      : 'rgba(18, 18, 24, 0.76)'
+    : grayScale['10'];
+  const disabledTintColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.42)'
+      : 'rgba(18, 18, 24, 0.42)'
+    : grayScale['7'];
 
   return {
     surfaceStyle,
     pillBaseStyle,
     activeTintColor: softColors.textColor,
-    inactiveTintColor: grayScale['10'],
-    disabledTintColor: grayScale['7'],
+    inactiveTintColor,
+    disabledTintColor,
     hoverBgColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
     badgeBackgroundColor: activeColor === 'gray' ? grayScale['11'] : solidColors.backgroundColor,
     badgeTextColor: grayScale['1'],

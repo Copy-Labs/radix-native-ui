@@ -116,7 +116,7 @@ describe('Opt-in Native GPU Blur & iOS 26 Liquid Glass surfaces', () => {
       const origOS = Platform.OS;
       Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
       try {
-        const { getAllByTestId, queryByTestId } = render(
+        const { getAllByTestId } = render(
           <ThemeProvider
             panelBackground="translucent"
             surfaces={{
@@ -157,9 +157,11 @@ describe('Opt-in Native GPU Blur & iOS 26 Liquid Glass surfaces', () => {
 
         const glassLayers = getAllByTestId('mock-glass-view');
         expect(glassLayers.length).toBe(4);
-        // FloatingTabBar enables interactive Liquid Glass shimmer
+        // FloatingTabBar enables interactive Liquid Glass shimmer without a backing BlurView
         expect(glassLayers[0].props.accessibilityHint).toBe('regular:interactive');
-        expect(queryByTestId('mock-blur-view')).toBeNull();
+        // Content-bearing modal overlays (BottomSheet, Sidebar, Dialog) pair GlassView with a
+        // backing BlurView so underlying window text stays frosted across iOS Modal boundaries.
+        expect(getAllByTestId('mock-blur-view').length).toBe(3);
       } finally {
         Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
       }

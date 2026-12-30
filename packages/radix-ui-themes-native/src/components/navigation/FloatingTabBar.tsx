@@ -138,7 +138,6 @@ const FloatingTabBarRoot = ({
   const globalHaptics = useHaptics();
   const reducedMotion = useReducedMotion();
   const resolvedMaterial = useResolvedSurfaceMaterial(material);
-  const isTranslucent = resolvedMaterial !== 'solid';
 
   const metrics = FLOATING_TAB_BAR_METRICS[size];
   const visuals = useMemo(
@@ -152,9 +151,9 @@ const FloatingTabBarRoot = ({
         elevation,
         inset,
         metrics,
-        translucent: isTranslucent,
+        material: resolvedMaterial,
       }),
-    [theme, mode, color, variant, radius, elevation, inset, metrics, isTranslucent]
+    [theme, mode, color, variant, radius, elevation, inset, metrics, resolvedMaterial]
   );
 
   // Controlled vs uncontrolled active state.
