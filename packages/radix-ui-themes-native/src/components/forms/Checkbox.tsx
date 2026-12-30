@@ -1,14 +1,10 @@
 import type { SizeInput } from '../../utils/size';
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, type ViewStyle, Vibration } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, StyleSheet, type ViewStyle } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import {
-  getAccentColor,
-  getContrast,
-  getGrayAlpha,
-  getVariantColors,
-} from '../../theme/color-helpers';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import type { Color } from '../../theme';
 import { Text } from '../typography/Text';
@@ -38,7 +34,7 @@ interface CheckboxProps {
   size?: SizeInput<1 | 2 | 3>;
   /**
    * Checkbox variant
-   * @default 'soft'
+   * @default 'solid'
    */
   variant?: 'solid' | 'soft' | 'surface' | 'outline';
   /**
@@ -92,76 +88,92 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
     },
     ref
   ) => {
-    // Determine if uncontrolled mode
     const isControlled = checked !== undefined;
     const [internalChecked, setInternalChecked] = useState(defaultChecked);
-
-    // Use controlled value if provided, otherwise use internal state
     const isChecked = isControlled ? checked : internalChecked;
+    const isActive = Boolean(isChecked || indeterminate);
 
     const theme = useTheme();
     const mode = useThemeMode();
     const globalHaptics = useHaptics();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
-    const accentScale = getAccentColor(theme, mode);
-    const checkboxColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
-    const checkboxContrast = getContrast(theme, activeColor, mode, highContrast);
-    // Get colors based on variant and mode using the helper function
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
 
-    const sizeValues = useMemo(
-      () => {
-        switch (Number(size)) {
-          case 1:
-            return {
-              boxSize: 20,
-              iconSize: 11,
-              fontSize: theme.typography.fontSizes[1].fontSize,
-              gap: theme.space[1],
-              borderWidth: 1,
-              height: 2.5,
-            };
-          case 3:
-            return {
-              boxSize: 28,
-              iconSize: 16,
-              fontSize: theme.typography.fontSizes[3].fontSize,
-              gap: theme.space[3],
-              borderWidth: 1,
-              height: 3,
-            };
-          case 2:
-          default:
-            return {
-              boxSize: 24,
-              iconSize: 12,
-              fontSize: theme.typography.fontSizes[2].fontSize,
-              gap: theme.space[2],
-              borderWidth: 1,
-              height: 2.7,
-            };
-        }
-      },
-      [size, theme.typography.fontSizes, theme.space]
-    );
+    const checkAnim = useRef(new Animated.Value(isActive ? 1 : 0)).current;
+    useEffect(() => {
+      const target = isActive ? 1 : 0;
+      if (reducedMotion) {
+        checkAnim.setValue(target);
+        return;
+      }
+      const anim = Animated.spring(checkAnim, {
+        toValue: target,
+        tension: theme.motion.springs.snappy.tension,
+        friction: theme.motion.springs.snappy.friction,
+        useNativeDriver: true,
+      });
+      anim.start();
+      return () => anim.stop();
+    }, [
+      isActive,
+      reducedMotion,
+      checkAnim,
+      theme.motion.springs.snappy.tension,
+      theme.motion.springs.snappy.friction,
+    ]);
+
+    const sizeValues = useMemo(() => {
+      switch (Number(size)) {
+        case 1:
+          return {
+            boxSize: 18,
+            radius: 5,
+            checkW: 5,
+            checkH: 9,
+            stroke: 1.75,
+            fontSize: theme.typography.fontSizes[1].fontSize,
+            gap: theme.space[2],
+          };
+        case 3:
+          return {
+            boxSize: 26,
+            radius: 7,
+            checkW: 7,
+            checkH: 13,
+            stroke: 2.25,
+            fontSize: theme.typography.fontSizes[3].fontSize,
+            gap: theme.space[3],
+          };
+        case 2:
+        default:
+          return {
+            boxSize: 22,
+            radius: 6,
+            checkW: 6,
+            checkH: 11,
+            stroke: 2,
+            fontSize: theme.typography.fontSizes[2].fontSize,
+            gap: theme.space[2],
+          };
+      }
+    }, [size, theme.typography.fontSizes, theme.space]);
 
     const handlePress = () => {
       if (!disabled) {
         const newChecked = isControlled ? !checked : !internalChecked;
-
         if (isControlled) {
           onCheckedChange?.(!checked);
         } else {
           setInternalChecked(newChecked);
           onCheckedChange?.(newChecked);
         }
-
-        // Trigger haptic feedback on toggle (check both global and local settings)
         if (globalHaptics && hapticFeedback) {
-          triggerHaptic(newChecked ? 'toggleOn' : 'toggleOff')
+          triggerHaptic(newChecked ? 'toggleOn' : 'toggleOff');
         }
       }
     };
@@ -169,22 +181,27 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
     const boxStyle: ViewStyle = {
       width: sizeValues.boxSize,
       height: sizeValues.boxSize,
-      borderRadius: 5,
-      borderWidth: sizeValues.borderWidth,
-      borderColor: isChecked || indeterminate ? variantColors.borderColor : isDark ? grayScale['6'] : grayAlpha['8'],
-      backgroundColor: isChecked || indeterminate ? variantColors.backgroundColor : isDark ? grayScale['3'] : 'transparent',
+      borderRadius: sizeValues.radius,
+      borderCurve: 'continuous',
+      borderWidth: 1.25,
+      borderColor: isActive ? variantColors.borderColor : isDark ? grayAlpha[7] : grayAlpha[8],
+      backgroundColor: isActive
+        ? variantColors.backgroundColor
+        : isDark
+          ? grayScale[2]
+          : 'transparent',
       justifyContent: 'center',
       alignItems: 'center',
-      opacity: disabled ? 0.5 : 1,
+      opacity: disabled ? 0.45 : 1,
     };
 
-    const iconStyle: ViewStyle = {
-      width: sizeValues.iconSize,
-      height: sizeValues.iconSize,
-    };
+    const checkScale = checkAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0.55, 1],
+    });
 
     const labelStyle = {
-      color: theme.colors.gray || grayScale[12],
+      color: grayScale[12],
       fontSize: sizeValues.fontSize,
     };
 
@@ -200,62 +217,51 @@ const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Ch
           accessibilityHint || (indeterminate ? 'Partially selected' : 'Toggle checkbox')
         }
         accessibilityState={{ checked: isChecked ? true : indeterminate ? 'mixed' : false, disabled }}
-        pressedScale={0.975}
+        pressedScale={0.94}
         pressedOpacity={0.9}
-        animationDuration={100}
+        animationDuration={90}
         hapticFeedback={false}
         {...rest}
       >
         <View style={[styles.checkbox, boxStyle]}>
-          {(isChecked || indeterminate) && (
-            <View style={[styles.icon, iconStyle]}>
+          {isActive ? (
+            <Animated.View
+              style={[
+                styles.icon,
+                {
+                  opacity: checkAnim,
+                  transform: [{ scale: checkScale }],
+                },
+              ]}
+            >
               {indeterminate ? (
-                // Indeterminate dash
                 <View
                   style={{
-                    width: sizeValues.iconSize * 0.9,
-                    height: 2.8,
+                    width: Math.round(sizeValues.boxSize * 0.5),
+                    height: sizeValues.stroke,
                     backgroundColor: variantColors.textColor,
-                    borderRadius: 3,
+                    borderRadius: 2,
                   }}
                 />
               ) : (
-                // Checkmark - composed of two rotated lines
-                <>
-                  <View
-                    style={{
-                      position: 'absolute',
-                      width: sizeValues.iconSize * 0.46,
-                      height: sizeValues.height,
-                      backgroundColor: variantColors.textColor,
-                      borderRadius: 1,
-                      transform: [
-                        { translateX: sizeValues.iconSize * -0.36 },
-                        { translateY: sizeValues.iconSize * 0.18 },
-                        { rotate: '45deg' },
-                      ],
-                    }}
-                  />
-                  <View
-                    style={{
-                      position: 'absolute',
-                      width: sizeValues.iconSize * 1.1,
-                      height: sizeValues.height,
-                      backgroundColor: variantColors.textColor,
-                      borderRadius: 3,
-                      transform: [
-                        { translateX: sizeValues.iconSize * 0.1 },
-                        { translateY: sizeValues.iconSize * 0.0001 },
-                        { rotate: '-55deg' },
-                      ],
-                    }}
-                  />
-                </>
+                <View
+                  style={{
+                    width: sizeValues.checkW,
+                    height: sizeValues.checkH,
+                    borderRightWidth: sizeValues.stroke,
+                    borderBottomWidth: sizeValues.stroke,
+                    borderColor: variantColors.textColor,
+                    borderRadius: 1,
+                    transform: [{ translateY: -1.5 }, { rotate: '45deg' }],
+                  }}
+                />
               )}
-            </View>
-          )}
+            </Animated.View>
+          ) : null}
         </View>
-        {label && <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>}
+        {label ? (
+          <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>
+        ) : null}
       </AnimatedPressable>
     );
   }

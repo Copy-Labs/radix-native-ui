@@ -1,25 +1,38 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
+  KeyboardAvoidingView,
   Modal,
   Platform,
   TouchableWithoutFeedback,
   View,
   StyleSheet,
   type StyleProp,
-  ViewStyle,
-  Pressable,
+  type ViewStyle,
   ScrollView,
-  Dimensions,
-  TextStyle,
+  useWindowDimensions,
 } from 'react-native';
+import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
+import { getGrayAlpha } from '../../theme/color-helpers';
+import { getMotionDuration } from '../../theme/motion';
+import { XIcon } from '../utilities/icons';
 import type { BaseColorScale, Color, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import type { HeadingProps } from '../typography/Heading';
@@ -33,6 +46,7 @@ interface AlertDialogContextValue {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   colors: ColorScale | BaseColorScale;
+  grayAlpha: ReturnType<typeof getGrayAlpha>;
   radii: RadiusScale;
 }
 
@@ -63,30 +77,32 @@ export const AlertDialogRoot = ({
 }: AlertDialogRootProps) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const handleOpenChange = useCallback((newOpen: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(newOpen);
-    }
-    onOpenChange?.(newOpen);
-  }, [controlledOpen, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      if (controlledOpen === undefined) {
+        setInternalOpen(newOpen);
+      }
+      onOpenChange?.(newOpen);
+    },
+    [controlledOpen, onOpenChange]
+  );
 
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
+  const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
   useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
-    () => ({ open, onOpenChange: handleOpenChange, colors, radii }),
-    [open, handleOpenChange, colors, radii]
+    () => ({ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }),
+    [open, handleOpenChange, colors, grayAlpha, radii]
   );
 
   return (
-    <AlertDialogContext.Provider value={contextValue}>
-      {children}
-    </AlertDialogContext.Provider>
+    <AlertDialogContext.Provider value={contextValue}>{children}</AlertDialogContext.Provider>
   );
 };
 
@@ -116,9 +132,15 @@ export const AlertDialogTrigger = ({ children, asChild = true }: AlertDialogTrig
   }
 
   return (
-    <Pressable onPress={handlePress}>
+    <AnimatedPressable
+      onPress={handlePress}
+      pressedScale={0.98}
+      pressedOpacity={0.92}
+      animationDuration={100}
+      hapticFeedback={false}
+    >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 };
 
@@ -131,14 +153,15 @@ interface AlertDialogPortalProps {
   hostId?: string;
 }
 
-export const AlertDialogPortal = ({ children, hostId }: AlertDialogPortalProps) => {
+export const AlertDialogPortal = ({ children }: AlertDialogPortalProps) => {
   const { open } = useAlertDialog();
 
   return (
     <Modal
       transparent
       visible={open}
-      animationType="fade"
+      animationType="none"
+      statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={() => {}}
     >
@@ -156,20 +179,39 @@ interface AlertDialogOverlayProps {
 }
 
 export const AlertDialogOverlay = ({ style }: AlertDialogOverlayProps) => {
-  const mode = useThemeMode();
-  const isDark = mode === 'dark';
+  const { open } = useAlertDialog();
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const isDark = useThemeMode() === 'dark';
 
-  // Use alpha black for overlay based on theme - matches radix-ui styling
-  // Light mode: rgba(10, 10, 10, 0.6) | Dark mode: rgba(0, 0, 0, 0.6)
-  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(10, 10, 10, 0.6)';
+  const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  useEffect(() => {
+    const duration = getMotionDuration(theme.motion.timings.popover.duration, reducedMotion);
+    if (!open || duration === 0) {
+      opacity.setValue(open ? 1 : 0);
+      return;
+    }
+    opacity.setValue(0);
+    const anim = Animated.timing(opacity, {
+      toValue: 1,
+      duration,
+      easing: theme.motion.timings.popover.easing,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [open, reducedMotion, opacity, theme.motion.timings.popover.duration, theme.motion.timings.popover.easing]);
+
+  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.45)';
 
   return (
     <TouchableWithoutFeedback>
-      <View
+      <Animated.View
         style={[
           styles.overlay,
           {
             backgroundColor: overlayColor,
+            opacity,
           },
           style,
         ]}
@@ -182,39 +224,34 @@ export const AlertDialogOverlay = ({ style }: AlertDialogOverlayProps) => {
 // Size configuration matching radix-ui-themes
 // ============================================================================
 
-const getSizeStyles = (
-  size: 1 | 2 | 3 | 4,
-  space: SpaceScale,
-  radii: RadiusScale
-) => {
+const getSizeStyles = (size: 1 | 2 | 3 | 4, space: SpaceScale, radii: RadiusScale) => {
   const sizeConfig = {
     1: {
-      paddingHorizontal: space[3],
-      paddingVertical: space[3],
-      radius: radii.small,
-    },
-    2: {
       paddingHorizontal: space[4],
       paddingVertical: space[4],
-      radius: radii.medium,
+      radius: Math.max(14, radii.medium),
+    },
+    2: {
+      paddingHorizontal: space[5],
+      paddingVertical: space[5],
+      radius: Math.max(18, radii.large),
     },
     3: {
       paddingHorizontal: space[5],
       paddingVertical: space[5],
-      radius: radii.medium,
+      radius: Math.max(20, radii.large),
     },
     4: {
       paddingHorizontal: space[6],
       paddingVertical: space[6],
-      radius: radii.large,
+      radius: Math.max(22, radii.large),
     },
   };
   return sizeConfig[size];
 };
 
-
 // ============================================================================
-// AlertDialog.Content - The actual alert dialog content
+// AlertDialog.Content - Centered, keyboard-avoiding alert dialog surface
 // ============================================================================
 
 interface AlertDialogContentProps {
@@ -230,95 +267,103 @@ export const AlertDialogContent = ({
   hideCloseButton = true,
   size = 2,
 }: AlertDialogContentProps) => {
-  const { open, onOpenChange, radii } = useAlertDialog();
+  const { open, onOpenChange, grayAlpha, radii } = useAlertDialog();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.95 });
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.94 });
 
-  // Get size-specific styles
   const sizeStyles = getSizeStyles(size, theme.space, radii);
-
-  // Get shadow for current theme mode
   const shadow = getShadow(6, isDark);
 
   const handleClose = () => {
     onOpenChange(false);
   };
 
+  const maxWidth = Math.min(screenWidth - 40, 400);
+  const maxHeight = Math.max(220, Math.round(screenHeight * 0.8));
+
   return (
-    <Animated.View
-      style={[
-        styles.content,
-        {
-          backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
-          borderRadius: sizeStyles.radius,
-          ...(sizeStyles.radius > 0 ? { borderCurve: 'continuous' as const } : null),
-          borderWidth: 1,
-          borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
-          paddingHorizontal: sizeStyles.paddingHorizontal,
-          paddingVertical: sizeStyles.paddingVertical,
-          minWidth: Math.min(screenWidth - 128, 400),
-          maxWidth: Math.min(screenWidth - 64, 400),
-          top: screenHeight / 2 - 100, // Approximate vertical centering
-          ...(shadow
-            ? {
-                ...shadow,
-                ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
-              }
-            : null),
-        },
-        popInStyle,
-        style,
-      ]}
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      pointerEvents="box-none"
+      style={styles.centeringWrapper}
     >
-      {/* Scroll container matching radix-ui structure */}
-      <ScrollView
-        style={styles.scrollContent}
-        contentContainerStyle={styles.scrollContentContainer}
-        showsVerticalScrollIndicator={true}
-        bounces={true}
+      <Animated.View
+        style={[
+          styles.content,
+          {
+            backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
+            borderRadius: sizeStyles.radius,
+            borderCurve: 'continuous',
+            borderWidth: 1,
+            borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
+            width: '100%',
+            maxWidth,
+            maxHeight,
+            ...(shadow || {}),
+          },
+          popInStyle,
+          style,
+        ]}
       >
-        {children}
-      </ScrollView>
-      {!hideCloseButton && (
-        <Pressable
-          onPress={handleClose}
+        <View
           style={[
-            styles.closeButton,
+            styles.contentClip,
             {
-              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)',
+              borderRadius: Math.max(0, sizeStyles.radius - 1),
+              borderCurve: 'continuous',
+              maxHeight: maxHeight - 2,
             },
           ]}
-          accessibilityRole="button"
-          accessibilityLabel="Close dialog"
         >
-          <Text
-            style={{
-              color: isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12],
-              fontSize: 16,
-              fontWeight: '600',
+          <ScrollView
+            bounces={false}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: sizeStyles.paddingHorizontal,
+              paddingVertical: sizeStyles.paddingVertical,
             }}
           >
-            ✕
-          </Text>
-        </Pressable>
-      )}
-    </Animated.View>
+            {children}
+          </ScrollView>
+        </View>
+        {!hideCloseButton && (
+          <AnimatedPressable
+            onPress={handleClose}
+            pressedScale={0.92}
+            pressedOpacity={0.8}
+            animationDuration={90}
+            hapticFeedback={false}
+            style={[
+              styles.closeButton,
+              {
+                backgroundColor: grayAlpha[3],
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="Close dialog"
+          >
+            <XIcon
+              width={13}
+              height={13}
+              color={isDark ? theme.colors.gray.dark[11] : theme.colors.gray[11]}
+            />
+          </AnimatedPressable>
+        )}
+      </Animated.View>
+    </KeyboardAvoidingView>
   );
-};;
+};
 
 // ============================================================================
 // AlertDialog.Title - Accessible title for screen readers
-// Extends HeadingProps to allow all Heading default props
 // ============================================================================
 
 interface AlertDialogTitleProps extends Omit<HeadingProps, 'children'> {
   children: ReactNode;
-  /**
-   * @deprecated Use 'asChild' directly on the component if needed
-   */
   style?: HeadingProps['style'];
 }
 
@@ -336,10 +381,8 @@ export const AlertDialogTitle = ({
   asChild = false,
   ...rest
 }: AlertDialogTitleProps) => {
-  const { colors } = useAlertDialog();
   const theme = useTheme();
-  const mode = useThemeMode();
-  const isDark = mode === 'dark';
+  const isDark = useThemeMode() === 'dark';
   const dialogColors = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
   return (
@@ -363,14 +406,10 @@ export const AlertDialogTitle = ({
 
 // ============================================================================
 // AlertDialog.Description - Accessible description
-// Extends TextProps to allow all Text default props
 // ============================================================================
 
 interface AlertDialogDescriptionProps extends Omit<TextProps, 'children'> {
   children: ReactNode;
-  /**
-   * @deprecated Use 'asChild' directly on the component if needed
-   */
   style?: TextProps['style'];
 }
 
@@ -392,10 +431,8 @@ export const AlertDialogDescription = ({
   asChild = false,
   ...rest
 }: AlertDialogDescriptionProps) => {
-  const { colors } = useAlertDialog();
   const theme = useTheme();
-  const mode = useThemeMode();
-  const isDark = mode === 'dark';
+  const isDark = useThemeMode() === 'dark';
   const dialogColors = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
   return (
@@ -433,7 +470,7 @@ interface AlertDialogActionProps extends Omit<ButtonProps, 'children'> {
 export const AlertDialogAction = ({
   children,
   onPress,
-  ...buttonProps  // Pass remaining props to Button
+  ...buttonProps
 }: AlertDialogActionProps) => {
   const { onOpenChange } = useAlertDialog();
 
@@ -496,7 +533,6 @@ interface AlertDialogProps {
   children?: ReactNode;
 }
 
-// Convenience component that wraps the AlertDialog pattern
 export const AlertDialog = ({
   open,
   onOpenChange,
@@ -514,13 +550,15 @@ export const AlertDialog = ({
         <AlertDialogOverlay />
         <AlertDialogContent>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          {description && (
-            <AlertDialogDescription>{description}</AlertDialogDescription>
-          )}
+          {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
           {children}
           <View style={styles.actionRow}>
             {cancel && (
-              <AlertDialogCancel variant="ghost">
+              <AlertDialogCancel
+                variant="soft"
+                color="gray"
+                onPress={cancel.onPress}
+              >
                 {cancel.label || 'Cancel'}
               </AlertDialogCancel>
             )}
@@ -547,43 +585,33 @@ export const AlertDialog = ({
 };
 
 // ============================================================================
-// Styles - Updated to match radix-ui proper styling
+// Styles
 // ============================================================================
 
 const styles = StyleSheet.create({
   overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    ...StyleSheet.absoluteFillObject,
+  },
+  centeringWrapper: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 32,
   },
   content: {
-    flex: 1,
-    position: 'absolute',
-    // alignItems: 'center',
-    // Flexbox centering with margin: auto - proper radix-ui centering
-    alignSelf: 'center',
-    justifyContent: 'center',
-    margin: 'auto',
-    // Scroll container structure
-    maxHeight: '90%',
-    // Padding for alert dialog content
-    padding: 20,
-    // Shadow applied dynamically
-    elevation: 4,
+    position: 'relative',
   },
-  scrollContent: {
-    flex: 1,
-  },
-  scrollContentContainer: {
-    flexGrow: 1,
-    paddingBottom: 4,
+  contentClip: {
+    overflow: 'hidden',
   },
   closeButton: {
     position: 'absolute',
     top: 12,
     right: 12,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -625,6 +653,5 @@ export type {
   AlertDialogProps,
 };
 
-// For backward compatibility
 const AlertDialogExport = AlertDialogComponent;
 export default AlertDialogExport;

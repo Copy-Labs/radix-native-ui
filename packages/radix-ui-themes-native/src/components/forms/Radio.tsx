@@ -1,14 +1,12 @@
 import type { SizeInput } from '../../utils/size';
-import React, { type ReactNode } from 'react';
-import { StyleSheet, type ViewStyle, Vibration } from 'react-native';
+import React, { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { Animated, StyleSheet, type ViewStyle } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { Text } from '../typography/Text';
-import { Color, getContrast, getVariantColors } from '../../theme';
-import {
-  getAccentColor,
-  getGrayAlpha,
-} from '../../theme/color-helpers';
+import { type Color, getVariantColors } from '../../theme';
+import { getGrayAlpha } from '../../theme/color-helpers';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import { triggerHaptic } from '../../utils';
 
@@ -55,8 +53,8 @@ interface RadioProps {
    */
   highContrast?: boolean;
   /**
-   * Badge variant
-   * @default 'soft'
+   * Radio variant
+   * @default 'solid'
    */
   variant?: 'solid' | 'soft' | 'surface' | 'outline';
   /**
@@ -87,7 +85,7 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
       color,
       label,
       children,
-      highContrast = false,
+      highContrast,
       accessibilityLabel,
       accessibilityHint,
       hapticFeedback = true,
@@ -98,36 +96,53 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
     const theme = useTheme();
     const mode = useThemeMode();
     const globalHaptics = useHaptics();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
-    const accentScale = getAccentColor(theme, mode);
-    const selectedColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
-    const radioContrast = getContrast(theme, activeColor, mode, highContrast);
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
-    // Internal state for uncontrolled mode
-    const [isInternallySelected, setIsInternallySelected] = React.useState(defaultChecked ?? false);
+    const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
 
-    // Use controlled state if provided, otherwise use internal state
+    const [isInternallySelected, setIsInternallySelected] = React.useState(defaultChecked ?? false);
     const isSelected = selected !== undefined ? selected : isInternallySelected;
 
-    // Get size values
-    const getSizeValues = () => {
+    const dotAnim = useRef(new Animated.Value(isSelected ? 1 : 0)).current;
+    useEffect(() => {
+      const target = isSelected ? 1 : 0;
+      if (reducedMotion) {
+        dotAnim.setValue(target);
+        return;
+      }
+      const anim = Animated.spring(dotAnim, {
+        toValue: target,
+        tension: theme.motion.springs.snappy.tension,
+        friction: theme.motion.springs.snappy.friction,
+        useNativeDriver: true,
+      });
+      anim.start();
+      return () => anim.stop();
+    }, [
+      isSelected,
+      reducedMotion,
+      dotAnim,
+      theme.motion.springs.snappy.tension,
+      theme.motion.springs.snappy.friction,
+    ]);
+
+    const sizeValues = useMemo(() => {
       switch (Number(size)) {
         case 1:
           return {
             boxSize: 18,
-            innerSize: 6,
-            iconSize: 8,
+            innerSize: 7,
             fontSize: theme.typography.fontSizes[1].fontSize,
-            gap: theme.space[1],
+            gap: theme.space[2],
           };
         case 3:
           return {
-            boxSize: 28,
-            innerSize: 12,
-            iconSize: 16,
+            boxSize: 26,
+            innerSize: 11,
             fontSize: theme.typography.fontSizes[3].fontSize,
             gap: theme.space[3],
           };
@@ -136,27 +151,22 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
           return {
             boxSize: 22,
             innerSize: 9,
-            iconSize: 12,
             fontSize: theme.typography.fontSizes[2].fontSize,
             gap: theme.space[2],
           };
       }
-    };
-
-    const sizeValues = getSizeValues();
+    }, [size, theme.typography.fontSizes, theme.space]);
 
     const handlePress = () => {
       if (!disabled) {
         if (onSelect) {
           onSelect(value);
         }
-        // If uncontrolled, update internal state
         if (selected === undefined) {
           setIsInternallySelected(true);
         }
-        // Trigger haptic feedback on select (check both global and local settings)
         if (globalHaptics && hapticFeedback) {
-          triggerHaptic('toggleOn')
+          triggerHaptic('toggleOn');
         }
       }
     };
@@ -166,24 +176,48 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
       height: sizeValues.boxSize,
       borderRadius: sizeValues.boxSize / 2,
       borderWidth: 1.25,
-      borderColor: isSelected ? disabled ? grayScale['8'] : variantColors.borderColor : variant !== 'soft' ? grayScale['8'] : variantColors.borderColor,
-      backgroundColor: isSelected ? disabled ? (variant === 'solid' ? grayScale['8'] : grayScale['4']) : variantColors.backgroundColor : variant === 'soft' ? variantColors.backgroundColor : 'transparent',
-      opacity: disabled ? 0.5 : 1,
+      borderColor: isSelected
+        ? disabled
+          ? grayScale[8]
+          : variantColors.borderColor
+        : variant === 'soft'
+          ? variantColors.borderColor
+          : isDark
+            ? grayAlpha[7]
+            : grayAlpha[8],
+      backgroundColor: isSelected
+        ? disabled
+          ? variant === 'solid'
+            ? grayScale[8]
+            : grayScale[4]
+          : variantColors.backgroundColor
+        : variant === 'soft'
+          ? variantColors.backgroundColor
+          : isDark
+            ? grayScale[2]
+            : 'transparent',
+      opacity: disabled ? 0.45 : 1,
       justifyContent: 'center',
       alignItems: 'center',
     };
 
-    const innerStyle: ViewStyle = {
+    const innerStyle: Animated.WithAnimatedValue<ViewStyle> = {
       width: sizeValues.innerSize,
       height: sizeValues.innerSize,
-      borderRadius: 100, // sizeValues.boxSize * 2,
-      // backgroundColor: 'transparent',
-      backgroundColor: isSelected ? disabled ? (variant === 'solid' ? grayScale['2'] : grayScale['8']) : variantColors.textColor : 'transparent',
+      borderRadius: sizeValues.innerSize / 2,
+      backgroundColor: disabled
+        ? variant === 'solid'
+          ? grayScale[2]
+          : grayScale[8]
+        : variantColors.textColor,
+      opacity: dotAnim,
+      transform: [{ scale: dotAnim }],
     };
 
     const labelStyle = {
       color: grayScale[12],
       fontSize: sizeValues.fontSize,
+      marginLeft: sizeValues.gap,
     };
 
     return (
@@ -196,19 +230,19 @@ const Radio = React.forwardRef<React.ComponentRef<typeof AnimatedPressable>, Rad
         accessibilityLabel={accessibilityLabel || label}
         accessibilityHint={accessibilityHint || 'Select option'}
         accessibilityState={{ checked: isSelected, disabled }}
-        pressedScale={0.975}
+        pressedScale={0.94}
         pressedOpacity={0.9}
-        animationDuration={100}
+        animationDuration={90}
         hapticFeedback={false}
         {...rest}
       >
         <View style={[styles.radioOuter, outerStyle]}>
-          <View style={[styles.radioInner, innerStyle]} />
+          <Animated.View style={[styles.radioInner, innerStyle]} />
         </View>
         {children ? (
-          <View style={styles.content}>{children}</View>
+          <View style={[styles.content, { marginLeft: sizeValues.gap }]}>{children}</View>
         ) : label ? (
-          <Text style={[styles.label, labelStyle]}>{label}</Text>
+          <Text style={labelStyle}>{label}</Text>
         ) : null}
       </AnimatedPressable>
     );
@@ -226,12 +260,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  radioInner: {borderRadius: 100},
-  label: {
-    marginLeft: 8,
-  },
+  radioInner: {},
   content: {
-    marginLeft: 8,
     flex: 1,
   },
 });

@@ -1,26 +1,17 @@
 import React, {
   createContext,
+  useCallback,
   useContext,
+  useMemo,
   useState,
   type ReactNode,
   type ComponentRef,
 } from 'react';
-import {
-  StyleSheet,
-  type ViewStyle,
-  type StyleProp,
-  TouchableOpacity as RNTouchableOpacity,
-  Vibration,
-} from 'react-native';
+import { StyleSheet, type ViewStyle, type StyleProp } from 'react-native';
 import type { SizeInput } from '../../utils/size';
-import { TouchableOpacity, View } from '../primitives';
+import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import {
-  getAccentColor,
-  getGrayAlpha,
-  getVariantColors,
-  getContrast,
-} from '../../theme/color-helpers';
+import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import type { Color, RadiusSize } from '../../theme';
 import { Checkbox } from './Checkbox';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
@@ -33,8 +24,8 @@ interface CheckboxCardsContextValue {
   variant: 'solid' | 'soft' | 'surface' | 'outline';
   size: SizeInput<1 | 2 | 3>;
   color?: Color;
-  highContrast: boolean;
-  radius: RadiusSize;
+  highContrast?: boolean;
+  radius?: RadiusSize;
   side: 'left' | 'right';
   disabled: boolean;
 }
@@ -51,106 +42,35 @@ const useCheckboxCardsContext = () => {
 
 // Root Props
 interface CheckboxCardsRootProps {
-  /**
-   * Selected values (controlled mode)
-   */
   value?: string[];
-  /**
-   * Default selected values (uncontrolled mode)
-   */
   defaultValue?: string[];
-  /**
-   * Callback when selection changes
-   */
   onValueChange?: (value: string[]) => void;
-  /**
-   * Card variant
-   * @default 'surface'
-   */
   variant?: 'solid' | 'soft' | 'surface' | 'outline';
-  /**
-   * Size variant
-   * @default '2'
-   */
   size?: SizeInput<1 | 2 | 3>;
-  /**
-   * Custom color
-   */
   color?: Color;
-  /**
-   * High contrast mode
-   */
   highContrast?: boolean;
-  /**
-   * Border radius
-   * @default 'medium'
-   */
   radius?: RadiusSize;
-  /**
-   * Layout direction
-   * @default 'column'
-   */
   direction?: 'row' | 'column';
-  /**
-   * Gap between items
-   */
   gap?: number;
-  /**
-   * Indicator position for all children
-   * @default 'right'
-   */
   side?: 'left' | 'right';
-  /**
-   * Whether all items are disabled
-   */
   disabled?: boolean;
-  /**
-   * Custom style
-   */
   style?: StyleProp<ViewStyle>;
-  /**
-   * Children (CheckboxCards.Item components)
-   */
   children: ReactNode;
 }
 
 // Item Props
 interface CheckboxCardsItemProps {
-  /**
-   * Unique value for this item
-   */
   value: string;
-  /**
-   * Indicator position override
-   */
   side?: 'left' | 'right';
-  /**
-   * Whether this item is disabled
-   */
   disabled?: boolean;
-  /**
-   * Custom style
-   */
   style?: StyleProp<ViewStyle>;
-  /**
-   * Content
-   */
   children?: ReactNode;
-  /**
-   * Accessibility label
-   */
   accessibilityLabel?: string;
-  /**
-   * Accessibility hint
-   */
   accessibilityHint?: string;
 }
 
 // Root Component
-const CheckboxCardsRoot = React.forwardRef<
-  ComponentRef<typeof View>,
-  CheckboxCardsRootProps
->(
+const CheckboxCardsRoot = React.forwardRef<ComponentRef<typeof View>, CheckboxCardsRootProps>(
   (
     {
       value: controlledValue,
@@ -159,10 +79,10 @@ const CheckboxCardsRoot = React.forwardRef<
       variant = 'surface',
       size = '2',
       color,
-      highContrast = false,
-      radius = 'medium',
+      highContrast,
+      radius,
       direction = 'column',
-      gap,
+      gap = 10,
       side = 'right',
       disabled = false,
       style,
@@ -172,31 +92,36 @@ const CheckboxCardsRoot = React.forwardRef<
   ) => {
     const isControlled = controlledValue !== undefined;
     const [internalValue, setInternalValue] = useState<string[]>(defaultValue);
-
     const currentValue = isControlled ? controlledValue : internalValue;
 
-    const handleValueChange = (newValue: string[]) => {
-      if (!isControlled) {
-        setInternalValue(newValue);
-      }
-      onValueChange?.(newValue);
-    };
+    const handleValueChange = useCallback(
+      (newValue: string[]) => {
+        if (!isControlled) {
+          setInternalValue(newValue);
+        }
+        onValueChange?.(newValue);
+      },
+      [isControlled, onValueChange]
+    );
 
-    const contextValue: CheckboxCardsContextValue = {
-      value: currentValue,
-      onValueChange: handleValueChange,
-      variant,
-      size,
-      color,
-      highContrast,
-      radius,
-      side,
-      disabled,
-    };
+    const contextValue = useMemo<CheckboxCardsContextValue>(
+      () => ({
+        value: currentValue,
+        onValueChange: handleValueChange,
+        variant,
+        size,
+        color,
+        highContrast,
+        radius,
+        side,
+        disabled,
+      }),
+      [currentValue, handleValueChange, variant, size, color, highContrast, radius, side, disabled]
+    );
 
     const containerStyle: ViewStyle = {
       flexDirection: direction,
-      gap: gap,
+      gap,
     };
 
     return (
@@ -251,47 +176,31 @@ const CheckboxCardsItem = React.forwardRef<
     } = context;
 
     const isChecked = selectedValues.includes(value);
-    const isDisabled = rootDisabled || itemDisabled;
+    const isDisabled = Boolean(rootDisabled || itemDisabled);
     const indicatorSide = itemSide || rootSide;
 
+    const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
-    const accentScale = getAccentColor(theme, mode);
     const activeColor = color || theme.accentColor;
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
 
-    // Get size values
-    const getSizeValues = () => {
+    const padding = useMemo(() => {
       switch (Number(size)) {
         case 1:
-          return {
-            padding: theme.space[3],
-            indicatorSize: 18,
-            innerIndicatorSize: 6,
-            borderWidth: 1,
-            checkHeight: 2.2,
-          };
+          return theme.space[3];
         case 3:
-          return {
-            padding: theme.space[5],
-            indicatorSize: 26,
-            innerIndicatorSize: 10,
-            borderWidth: 1.5,
-            checkHeight: 2.8,
-          };
+          return theme.space[5];
         case 2:
         default:
-          return {
-            padding: theme.space[4],
-            indicatorSize: 22,
-            innerIndicatorSize: 8,
-            borderWidth: 1,
-            checkHeight: 2.5,
-          };
+          return theme.space[4];
       }
-    };
+    }, [size, theme.space]);
 
-    const sizeValues = getSizeValues();
-    const radii = theme.radii[radius] ?? theme.radii.medium;
+    const resolvedRadiusKey = radius ?? theme.radius;
+    const radii = theme.radii[resolvedRadiusKey] ?? theme.radii.medium;
+    const isFullRadius = resolvedRadiusKey === 'full';
+    const resolvedRadius = isFullRadius ? 9999 : Math.max(10, radii);
 
     const handlePress = () => {
       if (!isDisabled) {
@@ -300,44 +209,31 @@ const CheckboxCardsItem = React.forwardRef<
         } else {
           onValueChange([...selectedValues, value]);
         }
-        // Trigger haptic feedback (check global setting)
         if (globalHaptics) {
-          triggerHaptic(isChecked ? 'toggleOff' : 'toggleOn')
+          triggerHaptic(isChecked ? 'toggleOff' : 'toggleOn');
         }
       }
     };
 
-    // Card styling
     const cardStyle: ViewStyle = {
-      padding: sizeValues.padding,
-      borderRadius: radius === 'full' ? 9999 : radii,
-      borderWidth: isChecked ? 1.5 : 1,
+      padding,
+      borderRadius: resolvedRadius,
+      ...(!isFullRadius && resolvedRadius > 0 ? { borderCurve: 'continuous' as const } : null),
+      borderWidth: 1,
       borderColor: isChecked
         ? variantColors.borderColor
         : isDark
-          ? grayAlpha['6']
-          : grayAlpha['6'],
+          ? grayScale[5]
+          : grayAlpha[5],
       backgroundColor: isChecked
         ? variantColors.backgroundColor
         : isDark
-          ? grayAlpha['2']
-          : grayAlpha['2'],
-      opacity: isDisabled ? 0.5 : 1,
+          ? grayScale[2]
+          : '#ffffff',
+      opacity: isDisabled ? 0.45 : 1,
       flexDirection: indicatorSide === 'left' ? 'row' : 'row-reverse',
       alignItems: 'center',
       gap: theme.space[3],
-    };
-
-    // Indicator styling
-    const indicatorStyle: ViewStyle = {
-      width: sizeValues.indicatorSize,
-      height: sizeValues.indicatorSize,
-      borderRadius: 4,
-      borderWidth: sizeValues.borderWidth,
-      borderColor: isChecked ? variantColors.borderColor : grayAlpha['8'],
-      backgroundColor: isChecked ? variantColors.backgroundColor : 'transparent',
-      justifyContent: 'center',
-      alignItems: 'center',
     };
 
     return (
@@ -351,29 +247,22 @@ const CheckboxCardsItem = React.forwardRef<
         accessibilityHint={accessibilityHint || 'Toggle selection'}
         accessibilityState={{ checked: isChecked, disabled: isDisabled }}
         accessibilityActions={[{ name: 'activate', label: 'Toggle' }]}
-        pressedScale={0.975}
-        pressedOpacity={0.95}
-        animationDuration={100}
+        pressedScale={0.985}
+        pressedOpacity={0.92}
+        animationDuration={90}
         hapticFeedback={false}
       >
-        {/*<View style={indicatorStyle}>
-          {isChecked && (
-            <View
-              style={{
-                width: sizeValues.indicatorSize * 0.5,
-                height: sizeValues.checkHeight,
-                backgroundColor: variantColors.textColor,
-                borderRadius: 1,
-              }}
-            />
-          )}
-        </View>*/}
-        <Checkbox
-          defaultChecked
-          checked={isChecked}
-          size={size}
-          onCheckedChange={handlePress}
-        />
+        <View pointerEvents="none">
+          <Checkbox
+            checked={isChecked}
+            size={size}
+            color={color}
+            variant={variant === 'surface' ? 'solid' : variant}
+            highContrast={effectiveHighContrast}
+            disabled={isDisabled}
+            hapticFeedback={false}
+          />
+        </View>
         <View style={styles.content}>{children}</View>
       </AnimatedPressable>
     );
@@ -394,7 +283,6 @@ const styles = StyleSheet.create({
   },
 });
 
-// Compound Component
 interface CheckboxCardsCompoundComponent {
   Root: typeof CheckboxCardsRoot;
   Item: typeof CheckboxCardsItem;
@@ -406,8 +294,4 @@ const CheckboxCards = {
 } as CheckboxCardsCompoundComponent;
 
 export { CheckboxCards, CheckboxCardsRoot, CheckboxCardsItem };
-export type {
-  CheckboxCardsRootProps,
-  CheckboxCardsItemProps,
-  CheckboxCardsContextValue,
-};
+export type { CheckboxCardsRootProps, CheckboxCardsItemProps, CheckboxCardsContextValue };

@@ -23,21 +23,22 @@ import { Dialog, Button, Text, Flex } from 'radix-native-ui';
     <Button>Open Dialog</Button>
   </Dialog.Trigger>
 
-  <Dialog.Content>
-    <Dialog.Title>Dialog Title</Dialog.Title>
-    <Dialog.Description>
-      This is the dialog description.
-    </Dialog.Description>
+  <Dialog.Portal>
+    <Dialog.Overlay />
+    <Dialog.Content>
+      <Dialog.Title>Dialog Title</Dialog.Title>
+      <Dialog.Description>
+        This is the dialog description.
+      </Dialog.Description>
 
-    <Flex gap={12} mt={4} justify="end">
-      <Dialog.Close>
-        <Button variant="soft" color="gray">Cancel</Button>
-      </Dialog.Close>
-      <Dialog.Close>
-        <Button>Confirm</Button>
-      </Dialog.Close>
-    </Flex>
-  </Dialog.Content>
+      <Flex gap={12} mt={4} justify="end">
+        <Dialog.Close>
+          <Button variant="soft" color="gray">Cancel</Button>
+        </Dialog.Close>
+        <Dialog.Action>Confirm</Dialog.Action>
+      </Flex>
+    </Dialog.Content>
+  </Dialog.Portal>
 </Dialog.Root>
 ```
 
@@ -53,15 +54,15 @@ Element that opens the dialog.
 
 ### Dialog.Portal
 
-Renders dialog content at the root level using Modal.
+Renders dialog content inside a `Modal` wrapped with `ModalOverlayHost`, so `useToast()` notifications and nested `Select`/`Popover` menus appear above the dialog.
 
 ### Dialog.Overlay
 
-The backdrop that dims the background.
+The backdrop that dims the background with a smooth fade (respecting `useReducedMotion()`).
 
 ### Dialog.Content
 
-The dialog content container.
+The centered, keyboard-avoiding dialog surface with spring pop-in animation, continuous squircle corners, and automatic scroll handling for tall content.
 
 ### Dialog.Title
 
