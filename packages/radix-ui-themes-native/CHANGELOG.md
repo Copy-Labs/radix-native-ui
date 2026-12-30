@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-30
+
+### Added
+- **Floating overlays polish (`Popover`, `DropdownMenu`, `ContextMenu`)**:
+  - Unified floating card chrome across all three menus: `#ffffff` light / `gray.dark[2]` dark surface, continuous squircle corners (`>= 14px`, `borderCurve: 'continuous'`), crisp `gray[4]`/`gray.dark[5]` hairline borders, `getShadow(5, isDark)` (eliminating legacy Android `elevation: 5` double-shadows), reactive `useWindowDimensions()`, and transparent default overlays (`dimmed` opt-in) to avoid double-dimming inside modals.
+  - Added auto-tinted `icon` and mode-aware `destructive` props on `DropdownMenu.Item`, upgraded `DropdownMenu`/`ContextMenu` checkbox & radio items to theme accent fill + crisp geometric checkmark (fixing the React Native `<View>`-inside-`<Text>` layout bug), switched `ContextMenu.Trigger` long-press haptic to `impactMedium`, and upgraded `Popover.Close` to `AnimatedPressable` + `XIcon`.
+- **iOS tactile controls (`Switch` & `SegmentedControl`)**:
+  - Upgraded `Switch` with true iOS `UISwitch` proportions (`38×22 / 18px`, `50×30 / 26px`, `58×34 / 30px`, `2px` inset), unclipped floating white thumb shadow, native-driver **inward thumb stretch-on-press** (`scaleX` + anchored `translateX`), and pure cross-fading unchecked/checked track layers (eliminating gray bleed-through on `soft` and `surface` variants).
+  - Upgraded `SegmentedControl` with native-driver `theme.motion.springs.snappy` pill physics, `useReducedMotion()` support, concentric inner pill radius + `borderCurve: 'continuous'`, elevated pill shadow, subtle iOS vertical hairline dividers between adjacent inactive segments, `SizeInput` support, memoized contexts, and `weight` prop font resolution on Android.
+- **Documentation**: Updated Mintlify component guides for `TextArea`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Switch`, and `SegmentedControl`.
+
+### Fixed
+- Removed double-fade entrance (`animationType="none"`) on `Popover`, `DropdownMenu`, and `ContextMenu` so `useOverlayPopInAnimation` spring pop-ins play crisply on frame 1.
+- Fixed light-only `theme.colors.gray[11]` shortcut text in `DropdownMenu.Item` and light-only `theme.colors.red[11]` destructive text in `ContextMenu.Item` in dark mode.
+- Fixed `Switch` `radius="none"` rendering rounded corners and dark-mode unchecked thumb visibility.
+- Fixed `SegmentedControl` firing `Animated.timing` inside a `setItemLayouts` state updater and duplicate `useSegmentedControlContext()` calls per item.
+
 ## [0.2.1] - 2026-12-30
 
 ### Added

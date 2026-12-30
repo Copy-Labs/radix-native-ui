@@ -71,9 +71,13 @@ import { Switch } from 'radix-native-ui';
   </Prop>
 </PropTable>
 
-### Haptic Feedback
+### Tactile Motion & Haptics
 
-Switches provide haptic feedback by default when toggled. You can disable this with the `hapticFeedback` prop:
+Switches feature native-driver iOS-style physics:
+- **Thumb stretch-on-press** — holding down gently widens the thumb inward (`scaleX`) before springing across with `theme.motion.springs.snappy` on release.
+- **Smooth track cross-fade** — unchecked and checked fills cross-fade cleanly on the native driver (preserving pure translucent tints for `soft` and `surface` variants).
+- **Reduced Motion** — automatically snaps without spring or stretch animations when OS Reduce Motion is enabled.
+- **Haptic feedback** — fires `toggleOn` / `toggleOff` haptics by default; disable per switch with `hapticFeedback={false}`:
 
 ```tsx
 <Switch

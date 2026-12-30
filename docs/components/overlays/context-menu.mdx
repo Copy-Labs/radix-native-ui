@@ -54,7 +54,16 @@ Renders the context menu content in a Modal.
 
 ### ContextMenu.Overlay
 
-Touchable overlay that closes the menu when tapped.
+Transparent tap-outside backdrop by default (pass `dimmed` for a subtle scrim).
+
+<PropTable>
+  <Prop name="dimmed" type="boolean" default="false">
+    Adds a subtle dim scrim behind the context menu when `true`.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles.
+  </Prop>
+</PropTable>
 
 ### ContextMenu.Content
 
@@ -128,7 +137,7 @@ Content for a submenu.
   <Prop name="side" type="'top' | 'bottom' | 'left' | 'right'" default="'bottom'">
     Preferred side to show menu (flips if collision detected).
   </Prop>
-  <Prop name="sideOffset" type="number" default="4">
+  <Prop name="sideOffset" type="number" default="6">
     Distance from touch point to menu.
   </Prop>
   <Prop name="align" type="'start' | 'center' | 'end'" default="'start'">
@@ -164,10 +173,10 @@ Content for a submenu.
     Item color (e.g., 'red' for destructive actions).
   </Prop>
   <Prop name="destructive" type="boolean" default="false">
-    Whether the item is destructive (shows in red).
+    Whether the item is destructive (renders label and icon in mode-aware `red[11]` / `red.dark[11]`).
   </Prop>
   <Prop name="icon" type="ReactNode">
-    Icon to display before the item text.
+    Icon to display before the item text (automatically tinted to match normal, colored, or destructive state).
   </Prop>
   <Prop name="shortcut" type="string">
     Keyboard shortcut to display.

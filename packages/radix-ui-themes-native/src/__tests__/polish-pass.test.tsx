@@ -9,11 +9,16 @@ import {
   Box,
   Button,
   Card,
+  ContextMenu,
   Dialog,
+  DropdownMenu,
   Heading,
   IconButton,
+  Popover,
+  SegmentedControl,
   Select,
   Sidebar,
+  Switch,
   Text,
   TextArea,
   ThemeProvider,
@@ -410,6 +415,109 @@ describe('Pre-release polish pass', () => {
 
       fireEvent.press(getByText('USD ($)'));
       expect(onValueChange).toHaveBeenCalledWith('usd');
+    });
+
+    it('renders Popover, DropdownMenu, and ContextMenu with mode-aware destructive/shortcut colors, non-nested CheckboxItem, and transparent default overlays', () => {
+      const onChecked = jest.fn();
+      const onSelect = jest.fn();
+
+      const { getByText, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Popover.Root open>
+            <Popover.Trigger>
+              <Button>Open Popover</Button>
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Overlay />
+              <Popover.Content>
+                <Popover.Title>Popover Heading</Popover.Title>
+                <Popover.Description>Crisp surface</Popover.Description>
+                <Popover.Close />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover.Root>
+
+          <DropdownMenu.Root open>
+            <DropdownMenu.Trigger>
+              <Button>Actions</Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Overlay />
+              <DropdownMenu.Content>
+                <DropdownMenu.Label>Options</DropdownMenu.Label>
+                <DropdownMenu.CheckboxItem checked onCheckedChange={onChecked}>
+                  Show Grid
+                </DropdownMenu.CheckboxItem>
+                <DropdownMenu.Separator />
+                <DropdownMenu.Item destructive shortcut="⌘⌫" onSelect={onSelect}>
+                  Delete Item
+                </DropdownMenu.Item>
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
+
+          <ContextMenu.Root open>
+            <ContextMenu.Trigger>
+              <Text>Hold me</Text>
+            </ContextMenu.Trigger>
+            <ContextMenu.Portal>
+              <ContextMenu.Overlay />
+              <ContextMenu.Content>
+                <ContextMenu.CheckboxItem checked onCheckedChange={onChecked}>
+                  Pin Note
+                </ContextMenu.CheckboxItem>
+                <ContextMenu.Item destructive onSelect={onSelect}>
+                  Remove Note
+                </ContextMenu.Item>
+              </ContextMenu.Content>
+            </ContextMenu.Portal>
+          </ContextMenu.Root>
+        </ThemeProvider>
+      );
+
+      expect(getByText('Popover Heading')).toBeTruthy();
+      expect(getByText('Show Grid')).toBeTruthy();
+      expect(getByText('Delete Item')).toBeTruthy();
+      expect(getByText('Pin Note')).toBeTruthy();
+      expect(getByText('Remove Note')).toBeTruthy();
+
+      const serialized = JSON.stringify(toJSON());
+      // No hardcoded legacy elevation: 5 or raw unicode ✓ inside checkbox
+      expect(serialized).not.toContain('"elevation":5');
+      expect(serialized).not.toContain('"✓"');
+      // Uses dark-mode red[11] (#ff9592) instead of light-mode red[11] (#ce2c31)
+      expect(serialized).toContain('#ff9592');
+      expect(serialized).not.toContain('#ce2c31');
+
+      fireEvent.press(getByText('Delete Item'));
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders Switch with inset bright thumb + press stretch and SegmentedControl with concentric continuous pill + spring animation', () => {
+      const { getByRole, getByText, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Switch label="Notifications" checked={false} />
+          <SegmentedControl.Root defaultValue="daily" radius="large">
+            <SegmentedControl.Item value="daily">Daily</SegmentedControl.Item>
+            <SegmentedControl.Item value="weekly">Weekly</SegmentedControl.Item>
+            <SegmentedControl.Item value="monthly">Monthly</SegmentedControl.Item>
+          </SegmentedControl.Root>
+        </ThemeProvider>
+      );
+
+      const sw = getByRole('switch');
+      fireEvent(sw, 'pressIn');
+      fireEvent(sw, 'pressOut');
+
+      expect(getByText('Notifications')).toBeTruthy();
+      expect(getByText('Daily')).toBeTruthy();
+      expect(getByText('Weekly')).toBeTruthy();
+
+      const serialized = JSON.stringify(toJSON());
+      // Unchecked dark-mode Switch thumb stays crisp #ffffff (never dim gray.dark[4])
+      expect(serialized).toContain('"backgroundColor":"#ffffff"');
+      // SegmentedControl uses continuous squircle curve
+      expect(serialized).toContain('"borderCurve":"continuous"');
     });
   });
 });

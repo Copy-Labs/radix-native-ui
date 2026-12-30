@@ -1,10 +1,29 @@
-import React, { type ReactNode, createContext, useContext, useState, useCallback, useRef, useEffect, useMemo, isValidElement, type ReactElement } from 'react';
-import { StyleSheet, type StyleProp, ViewStyle, TextStyle, type LayoutChangeEvent, Animated, Easing, Vibration } from 'react-native';
+import React, {
+  type ReactNode,
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  isValidElement,
+  type ReactElement,
+} from 'react';
+import {
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+  type LayoutChangeEvent,
+  Animated,
+} from 'react-native';
 import { View } from '../primitives';
 import { Text } from '../typography';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
-import { BaseColorScale, Color, RadiusSize } from '../../theme';
+import type { BaseColorScale, Color, RadiusSize } from '../../theme';
+import type { SizeInput } from '../../utils/size';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { triggerHaptic } from '../../utils';
 
@@ -32,13 +51,15 @@ interface SegmentedControlContextValue {
     height: number;
     fontSize: number;
     paddingHorizontal: number;
+    inset: number;
   };
   onItemLayout: (value: string, event: LayoutChangeEvent) => void;
   theme: ReturnType<typeof useTheme>;
   pillBackgroundColor: string;
   hapticFeedback: boolean;
   globalHaptics: boolean;
-  // For Value component
+  itemOrder: string[];
+  // For Value / Icon components
   itemValue: string | null;
   isItemSelected: boolean;
   itemDisabled: boolean;
@@ -59,39 +80,39 @@ function useSegmentedControlContext() {
 // ============================================================================
 
 interface SegmentedControlValueProps {
-  /**
-   * Content to display (typically text)
-   */
   children: ReactNode;
 }
 
 const SegmentedControlValue = ({ children }: SegmentedControlValueProps) => {
   const {
-    value: selectedValue,
     color,
-    isDark,
     grayScale,
-    activeColor,
     solidVariantColors,
     softVariantColors,
     sizeValues,
-    theme,
-    itemValue,
     isItemSelected,
     itemDisabled,
   } = useSegmentedControlContext();
 
-  const textStyle = {
-    color: itemDisabled
-      ? grayScale['9']
-      : color
-        ? (isItemSelected ? solidVariantColors.textColor : softVariantColors.textColor)
-        : (isItemSelected ? grayScale[12] : grayScale[10]),
-    fontWeight: isItemSelected ? theme.typography.fontWeights.semibold : theme.typography.fontWeights.regular,
-    fontSize: sizeValues.fontSize,
-  };
+  const textColor = itemDisabled
+    ? grayScale[9]
+    : color
+      ? isItemSelected
+        ? solidVariantColors.textColor
+        : softVariantColors.textColor
+      : isItemSelected
+        ? grayScale[12]
+        : grayScale[10];
 
-  return <Text style={textStyle}>{children}</Text>;
+  return (
+    <Text
+      numberOfLines={1}
+      weight={isItemSelected ? 'semibold' : 'medium'}
+      style={{ color: textColor, fontSize: sizeValues.fontSize }}
+    >
+      {children}
+    </Text>
+  );
 };
 
 SegmentedControlValue.displayName = 'SegmentedControlValue';
@@ -101,45 +122,38 @@ SegmentedControlValue.displayName = 'SegmentedControlValue';
 // ============================================================================
 
 interface SegmentedControlIconProps {
-  /**
-   * Icon element to display
-   */
   children: ReactElement;
 }
 
 const SegmentedControlIcon = ({ children }: SegmentedControlIconProps) => {
   const {
     color,
-    isDark,
     grayScale,
-    activeColor,
     solidVariantColors,
     softVariantColors,
     sizeValues,
-    itemValue,
     isItemSelected,
     itemDisabled,
   } = useSegmentedControlContext();
 
-  // Calculate the icon color based on selection state
   const iconColor = itemDisabled
-    ? grayScale['9']
+    ? grayScale[9]
     : color
-      ? (isItemSelected ? solidVariantColors.textColor : softVariantColors.textColor)
-      : (isItemSelected ? grayScale[12] : grayScale[10]);
+      ? isItemSelected
+        ? solidVariantColors.textColor
+        : softVariantColors.textColor
+      : isItemSelected
+        ? grayScale[12]
+        : grayScale[10];
 
-  // Get the appropriate size for the icon based on the segment size
-  const iconSize = sizeValues.fontSize;
-
-  // Clone the icon element with the appropriate color and size
+  const iconSize = sizeValues.fontSize + 1;
   const childProps = (children.props ?? {}) as { size?: number; color?: string; [key: string]: unknown };
-  const iconElement = React.cloneElement(children as React.ReactElement<any>, {
+
+  return React.cloneElement(children as React.ReactElement<any>, {
     ...childProps,
-    color: iconColor,
+    color: childProps.color ?? iconColor,
     size: childProps.size ?? iconSize,
   });
-
-  return iconElement;
 };
 
 SegmentedControlIcon.displayName = 'SegmentedControlIcon';
@@ -149,31 +163,9 @@ SegmentedControlIcon.displayName = 'SegmentedControlIcon';
 // ============================================================================
 
 interface SegmentedControlItemProps {
-  /**
-   * Unique value for this item
-   */
   value: string;
-  /**
-   * Whether this item is disabled
-   */
   disabled?: boolean;
-  /**
-   * Content to display (can include icons, text, etc.)
-   */
   children: ReactNode;
-}
-
-// Create a nested context for Item to Value communication
-interface SegmentedControlItemContextValue {
-  itemValue: string;
-  isSelected: boolean;
-  isDisabled: boolean;
-}
-
-const SegmentedControlItemContext = createContext<SegmentedControlItemContextValue | null>(null);
-
-function useSegmentedControlItemContext() {
-  return useContext(SegmentedControlItemContext);
 }
 
 const SegmentedControlItem = ({
@@ -181,105 +173,133 @@ const SegmentedControlItem = ({
   disabled: itemDisabled,
   children,
 }: SegmentedControlItemProps) => {
+  const parentContext = useSegmentedControlContext();
   const {
     value: selectedValue,
     onValueChange,
     disabled,
     sizeValues,
-    isDark,
     grayScale,
-    grayAlpha,
-    activeColor,
-    radii,
-    selectedRadius,
     softVariantColors,
     solidVariantColors,
     color,
     onItemLayout,
-    theme,
-    pillBackgroundColor,
     hapticFeedback,
     globalHaptics,
-  } = useSegmentedControlContext();
+    itemOrder,
+    isDark,
+    grayAlpha,
+  } = parentContext;
 
   const isSelected = value === selectedValue;
   const isDisabled = Boolean(disabled || itemDisabled);
 
-  // Check if children is a SegmentedControlValue or SegmentedControlIcon element
-  const hasValueChild = isValidElement(children) &&
-    (children.type as any)?.displayName === 'SegmentedControlValue';
-  const hasIconChild = isValidElement(children) &&
-    (children.type as any)?.displayName === 'SegmentedControlIcon';
+  // Subtle iOS vertical hairline separator between adjacent inactive segments
+  const itemIndex = itemOrder.indexOf(value);
+  const nextValue = itemIndex >= 0 && itemIndex < itemOrder.length - 1 ? itemOrder[itemIndex + 1] : null;
+  const showRightDivider =
+    Boolean(nextValue) && !isSelected && nextValue !== selectedValue;
+  const dividerColor = color
+    ? isDark
+      ? 'rgba(255,255,255,0.12)'
+      : 'rgba(0,0,0,0.08)'
+    : isDark
+      ? grayAlpha[5]
+      : grayAlpha[4];
 
-  // Create item context for nested Value component
-  const itemContextValue: SegmentedControlItemContextValue = {
-    itemValue: value,
-    isSelected,
-    isDisabled,
-  };
+  const hasStructuredChild =
+    isValidElement(children) &&
+    ((children.type as any)?.displayName === 'SegmentedControlValue' ||
+      (children.type as any)?.displayName === 'SegmentedControlIcon');
 
-  // Merge with parent context for Value component
-  const mergedContext = {
-    ...useSegmentedControlContext(),
-    itemValue: value,
-    isItemSelected: isSelected,
-    itemDisabled: isDisabled,
-  };
+  const mergedContext = useMemo<SegmentedControlContextValue>(
+    () => ({
+      ...parentContext,
+      itemValue: value,
+      isItemSelected: isSelected,
+      itemDisabled: isDisabled,
+    }),
+    [parentContext, value, isSelected, isDisabled]
+  );
 
   const handlePress = useCallback(() => {
     if (!isDisabled) {
       onValueChange(value);
-      // Trigger haptic feedback on selection
       if (globalHaptics && hapticFeedback) {
-        triggerHaptic('press')
+        triggerHaptic('selection');
       }
     }
   }, [isDisabled, onValueChange, value, globalHaptics, hapticFeedback]);
 
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    onItemLayout(value, event);
-  }, [onItemLayout, value]);
+  const handleLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      onItemLayout(value, event);
+    },
+    [onItemLayout, value]
+  );
 
   const optionStyle: ViewStyle = {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
     height: '100%',
     paddingHorizontal: sizeValues.paddingHorizontal,
-    opacity: isDisabled ? 0.5 : 1,
+    opacity: isDisabled ? 0.45 : 1,
   };
 
-  const textStyle = {
-    color: isDisabled
-      ? grayScale['9']
-      : color
-        ? (isSelected ? solidVariantColors.textColor : softVariantColors.textColor)
-        : (isSelected ? grayScale[12] : grayScale[10]),
-    fontWeight: isSelected ? theme.typography.fontWeights.semibold : theme.typography.fontWeights.regular,
-    fontSize: sizeValues.fontSize,
-  };
+  const textColor = isDisabled
+    ? grayScale[9]
+    : color
+      ? isSelected
+        ? solidVariantColors.textColor
+        : softVariantColors.textColor
+      : isSelected
+        ? grayScale[12]
+        : grayScale[10];
+
+  const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
 
   return (
-    <SegmentedControlItemContext.Provider value={itemContextValue}>
-      <SegmentedControlContext.Provider value={mergedContext}>
-        <AnimatedPressable
-          style={optionStyle}
-          onPress={handlePress}
-          onLayout={handleLayout}
-          disabled={isDisabled}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: isSelected, disabled: isDisabled }}
-          pressedScale={0.975}
-          pressedOpacity={0.9}
-          animationDuration={100}
-          hapticFeedback={false}
-        >
-          {/* If children is a Value or Icon component, render it directly; otherwise wrap in Text */}
-          {hasValueChild || hasIconChild ? children : <Text style={textStyle}>{children}</Text>}
-        </AnimatedPressable>
-      </SegmentedControlContext.Provider>
-    </SegmentedControlItemContext.Provider>
+    <SegmentedControlContext.Provider value={mergedContext}>
+      <AnimatedPressable
+        style={optionStyle}
+        onPress={handlePress}
+        onLayout={handleLayout}
+        disabled={isDisabled}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: isSelected, disabled: isDisabled }}
+        pressedScale={0.97}
+        pressedOpacity={0.85}
+        animationDuration={90}
+        hapticFeedback={false}
+      >
+        {hasStructuredChild || !isPrimitiveChild ? (
+          children
+        ) : (
+          <Text
+            numberOfLines={1}
+            weight={isSelected ? 'semibold' : 'medium'}
+            style={{ color: textColor, fontSize: sizeValues.fontSize }}
+          >
+            {children}
+          </Text>
+        )}
+        {showRightDivider ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.divider,
+              {
+                height: Math.round(sizeValues.height * 0.38),
+                backgroundColor: dividerColor,
+              },
+            ]}
+          />
+        ) : null}
+      </AnimatedPressable>
+    </SegmentedControlContext.Provider>
   );
 };
 
@@ -290,52 +310,16 @@ SegmentedControlItem.displayName = 'SegmentedControlItem';
 // ============================================================================
 
 interface SegmentedControlRootProps {
-  /**
-   * Default value (uncontrolled mode)
-   */
   defaultValue?: string;
-  /**
-   * Current value (controlled mode)
-   */
   value?: string;
-  /**
-   * Callback when value changes
-   */
   onValueChange?: (value: string) => void;
-  /**
-   * Whether the entire control is disabled
-   */
   disabled?: boolean;
-  /**
-   * Color scheme for the segmented control
-   */
   color?: Color;
-  /**
-   * Radius variant
-   * @default 'medium'
-   */
   radius?: RadiusSize;
-  /**
-   * Size variant
-   * @default 3
-   */
-  size?: 1 | 2 | 3 | 4;
-  /**
-   * Custom style
-   */
+  size?: SizeInput<1 | 2 | 3 | 4>;
   style?: StyleProp<ViewStyle>;
-  /**
-   * High contrast mode for accessibility
-   */
   highContrast?: boolean;
-  /**
-   * Child items
-   */
   children: ReactNode;
-  /**
-   * Enable haptic feedback on segment selection
-   * @default true
-   */
   hapticFeedback?: boolean;
 }
 
@@ -348,58 +332,66 @@ const SegmentedControlRoot = ({
   radius,
   size = 3,
   style,
-  highContrast = false,
+  highContrast,
   children,
   hapticFeedback = true,
 }: SegmentedControlRootProps) => {
   const theme = useTheme();
   const mode = useThemeMode();
   const globalHaptics = useHaptics();
+  const reducedMotion = useReducedMotion();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const grayAlpha = getGrayAlpha(theme, mode);
   const activeColor = color || theme.accentColor;
-  const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
+  const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
   const selectedRadius = radius || theme.radius;
-  const solidVariant = 'solid';
-  const softVariant = 'soft';
-  const solidVariantColors = getVariantColors(theme, activeColor, mode, solidVariant, highContrast);
-  const softVariantColors = getVariantColors(theme, activeColor, mode, softVariant, highContrast);
+  const radii = theme.radii[selectedRadius] ?? theme.radii.medium;
+  const numericSize = (Number(size) as 1 | 2 | 3 | 4) || 3;
 
-  // Get size values
-  const getSizeValues = () => {
-    switch (size) {
+  const solidVariantColors = useMemo(
+    () => getVariantColors(theme, activeColor, mode, 'solid', effectiveHighContrast),
+    [theme, activeColor, mode, effectiveHighContrast]
+  );
+  const softVariantColors = useMemo(
+    () => getVariantColors(theme, activeColor, mode, 'soft', effectiveHighContrast),
+    [theme, activeColor, mode, effectiveHighContrast]
+  );
+
+  const sizeValues = useMemo(() => {
+    switch (numericSize) {
       case 1:
         return {
           height: 32,
           fontSize: theme.typography.fontSizes[1].fontSize,
           paddingHorizontal: theme.space[2],
+          inset: 2,
         };
       case 2:
         return {
           height: 36,
           fontSize: theme.typography.fontSizes[2].fontSize,
           paddingHorizontal: theme.space[3],
+          inset: 3,
         };
       case 4:
         return {
-          height: 56,
+          height: 52,
           fontSize: theme.typography.fontSizes[4].fontSize,
           paddingHorizontal: theme.space[5],
+          inset: 3,
         };
       case 3:
       default:
         return {
-          height: 44,
+          height: 42,
           fontSize: theme.typography.fontSizes[3].fontSize,
           paddingHorizontal: theme.space[4],
+          inset: 3,
         };
     }
-  };
+  }, [numericSize, theme.typography.fontSizes, theme.space]);
 
-  const sizeValues = getSizeValues();
-
-  // Uncontrolled vs controlled state
   const [internalValue, setInternalValue] = useState(defaultValue || '');
   const isControlled = controlledValue !== undefined;
   const currentValue = isControlled ? controlledValue! : internalValue;
@@ -414,76 +406,142 @@ const SegmentedControlRoot = ({
     [isControlled, onValueChange]
   );
 
-  // Item layout tracking for pill animation
   const [itemLayouts, setItemLayouts] = useState<Record<string, { x: number; width: number }>>({});
   const pillPosition = useRef(new Animated.Value(0)).current;
+  const hasSnappedInitial = useRef(false);
+  const springRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  const handleItemLayout = useCallback((value: string, event: LayoutChangeEvent) => {
+  const handleItemLayout = useCallback((itemKey: string, event: LayoutChangeEvent) => {
     const { x, width } = event.nativeEvent.layout;
-    setItemLayouts(prev => {
-      const newLayouts = { ...prev, [value]: { x, width } };
-      // If this is the selected item, update pill position immediately
-      if (value === currentValue) {
-        Animated.timing(pillPosition, {
-          toValue: x,
-          duration: 0,
-          useNativeDriver: true,
-        }).start();
+    setItemLayouts((prev) => {
+      const existing = prev[itemKey];
+      if (existing && existing.x === x && existing.width === width) {
+        return prev;
       }
-      return newLayouts;
+      return { ...prev, [itemKey]: { x, width } };
     });
-  }, [currentValue, pillPosition]);
+  }, []);
 
-  // Animate pill when value changes
   useEffect(() => {
     const selectedLayout = itemLayouts[currentValue];
-    if (selectedLayout) {
-      Animated.timing(pillPosition, {
-        toValue: selectedLayout.x,
-        duration: 250,
-        easing: Easing.inOut(Easing.quad),
-        useNativeDriver: true,
-      }).start();
-    }
-  }, [currentValue, itemLayouts, pillPosition]);
+    if (!selectedLayout) return;
 
-  // Determine pill background color
+    springRef.current?.stop();
+
+    if (!hasSnappedInitial.current || reducedMotion) {
+      hasSnappedInitial.current = true;
+      pillPosition.setValue(selectedLayout.x);
+      return;
+    }
+
+    const anim = Animated.spring(pillPosition, {
+      toValue: selectedLayout.x,
+      tension: theme.motion.springs.snappy.tension,
+      friction: theme.motion.springs.snappy.friction,
+      useNativeDriver: true,
+    });
+    springRef.current = anim;
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [
+    currentValue,
+    itemLayouts,
+    pillPosition,
+    reducedMotion,
+    theme.motion.springs.snappy.tension,
+    theme.motion.springs.snappy.friction,
+  ]);
+
   const pillBackgroundColor = color
     ? solidVariantColors.backgroundColor
-    : isDark ? theme.colors.gray.dark['4'] : theme.colors.gray['1'];
+    : isDark
+      ? theme.colors.gray.dark[5]
+      : '#ffffff';
 
-  const contextValue: SegmentedControlContextValue = {
-    value: currentValue,
-    onValueChange: handleValueChange,
-    disabled,
-    size,
-    color,
-    radius,
-    highContrast,
-    isDark,
-    grayScale,
-    grayAlpha,
-    activeColor,
-    radii,
-    selectedRadius,
-    solidVariantColors,
-    softVariantColors,
-    sizeValues,
-    onItemLayout: handleItemLayout,
-    theme,
-    pillBackgroundColor,
-    hapticFeedback,
-    globalHaptics,
-    // Default values for Value component (overridden by Item when nested)
-    itemValue: null,
-    isItemSelected: false,
-    itemDisabled: false,
-  };
+  const itemOrder = useMemo(() => {
+    const values: string[] = [];
+    React.Children.forEach(children, (child) => {
+      if (isValidElement<{ value?: string }>(child) && typeof child.props?.value === 'string') {
+        values.push(child.props.value);
+      }
+    });
+    return values;
+  }, [children]);
 
-  // Calculate pill dimensions
+  const contextValue = useMemo<SegmentedControlContextValue>(
+    () => ({
+      value: currentValue,
+      onValueChange: handleValueChange,
+      disabled,
+      size: numericSize,
+      color,
+      radius,
+      highContrast: effectiveHighContrast,
+      isDark,
+      grayScale,
+      grayAlpha,
+      activeColor,
+      radii,
+      selectedRadius,
+      solidVariantColors,
+      softVariantColors,
+      sizeValues,
+      onItemLayout: handleItemLayout,
+      theme,
+      pillBackgroundColor,
+      hapticFeedback,
+      globalHaptics,
+      itemOrder,
+      itemValue: null,
+      isItemSelected: false,
+      itemDisabled: false,
+    }),
+    [
+      currentValue,
+      handleValueChange,
+      disabled,
+      numericSize,
+      color,
+      radius,
+      effectiveHighContrast,
+      isDark,
+      grayScale,
+      grayAlpha,
+      activeColor,
+      radii,
+      selectedRadius,
+      solidVariantColors,
+      softVariantColors,
+      sizeValues,
+      handleItemLayout,
+      theme,
+      pillBackgroundColor,
+      hapticFeedback,
+      globalHaptics,
+      itemOrder,
+    ]
+  );
+
   const selectedLayout = itemLayouts[currentValue];
   const pillWidth = selectedLayout?.width || 0;
-  const pillInnerRadius = selectedRadius === 'full' ? 9999 : radii;
+  const isFullRadius = selectedRadius === 'full';
+  const outerRadius = isFullRadius ? 9999 : Math.max(8, radii);
+  const pillInnerRadius = isFullRadius ? 9999 : Math.max(5, outerRadius - sizeValues.inset);
+  const continuousCurve = !isFullRadius ? { borderCurve: 'continuous' as const } : null;
+
+  const trackBg = color
+    ? softVariantColors.backgroundColor
+    : isDark
+      ? grayScale[3]
+      : grayAlpha[3];
+
+  const pillBorderColor = color
+    ? 'transparent'
+    : isDark
+      ? grayAlpha[5]
+      : grayAlpha[3];
 
   return (
     <SegmentedControlContext.Provider value={contextValue}>
@@ -491,26 +549,43 @@ const SegmentedControlRoot = ({
         style={[
           styles.container,
           {
-            backgroundColor: color ? softVariantColors.backgroundColor : isDark ? grayScale['3'] :grayAlpha['3'],
-            borderRadius: radii,
+            backgroundColor: trackBg,
+            borderRadius: outerRadius,
+            ...continuousCurve,
+            borderWidth: color ? 0 : StyleSheet.hairlineWidth,
+            borderColor: color ? 'transparent' : isDark ? grayScale[5] : grayAlpha[4],
             height: sizeValues.height,
+            padding: sizeValues.inset,
           },
           style,
         ]}
         accessibilityRole="radiogroup"
       >
-        {/* Animated Pill Background */}
-        <Animated.View
-          style={[
-            styles.pill,
-            {
-              transform: [{ translateX: pillPosition }],
-              width: pillWidth,
-              backgroundColor: pillBackgroundColor,
-              borderRadius: pillInnerRadius,
-            },
-          ]}
-        />
+        {pillWidth > 0 ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pill,
+              {
+                top: sizeValues.inset,
+                bottom: sizeValues.inset,
+                left: 0,
+                width: pillWidth,
+                backgroundColor: pillBackgroundColor,
+                borderRadius: pillInnerRadius,
+                ...continuousCurve,
+                borderWidth: StyleSheet.hairlineWidth,
+                borderColor: pillBorderColor,
+                shadowColor: '#000000',
+                shadowOffset: { width: 0, height: 1 },
+                shadowOpacity: isDark ? 0.28 : 0.1,
+                shadowRadius: 3,
+                elevation: isDark ? 0 : 1,
+                transform: [{ translateX: pillPosition }],
+              },
+            ]}
+          />
+        ) : null}
         {children}
       </View>
     </SegmentedControlContext.Provider>
@@ -534,19 +609,22 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     width: '100%',
-    overflow: 'hidden',
     position: 'relative',
-    paddingHorizontal: 1,
   },
   pill: {
     position: 'absolute',
-    top: 1,
-    bottom: 1,
-    // Border simulation for the pill
-    borderWidth: 0.5,
-    borderColor: 'transparent',
+  },
+  divider: {
+    position: 'absolute',
+    right: 0,
+    width: StyleSheet.hairlineWidth,
   },
 });
 
 export { SegmentedControl };
-export type { SegmentedControlRootProps, SegmentedControlItemProps, SegmentedControlValueProps, SegmentedControlIconProps };
+export type {
+  SegmentedControlRootProps,
+  SegmentedControlItemProps,
+  SegmentedControlValueProps,
+  SegmentedControlIconProps,
+};

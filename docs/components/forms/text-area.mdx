@@ -171,6 +171,33 @@ import { SearchIcon } from './icons';
 </TextArea.Root>
 ```
 
+### Auto-Growing Chat Composer
+
+Enable `autoGrow` with `TextArea.Slot` to build a pill-shaped multiline chat or comment composer that expands smoothly as the user types (via native Yoga layout on iOS/Android and `onContentSizeChange` on Web) and scrolls once `maxHeight` is reached:
+
+```tsx
+<TextArea.Root
+  autoGrow
+  minHeight={44}
+  maxHeight={140}
+  radius="large"
+  placeholder="Ask anything…"
+  value={message}
+  onChangeText={setMessage}
+>
+  <TextArea.Slot side="left">
+    <IconButton size={1} variant="ghost" color="gray" accessibilityLabel="Attach">
+      <PlusIcon />
+    </IconButton>
+  </TextArea.Slot>
+  <TextArea.Slot side="right">
+    <IconButton size={1} variant="solid" accessibilityLabel="Send">
+      <ArrowUpIcon />
+    </IconButton>
+  </TextArea.Slot>
+</TextArea.Root>
+```
+
 ## Modern variants
 
 TextArea shares the TextField visual language, including the underline variant — useful for a
@@ -178,15 +205,11 @@ large, single-input screen such as a notes prompt.
 
 ### Visual design
 
-The modern variants use Apple-inspired design principles matching TextField:
-
-- **Translucent fills** — `rgba(120,120,128,0.10)` in light mode and `rgba(255,255,255,0.07)` in dark mode create a frosted-glass surface feel.
-- **Soft focus rings** — `rgba(0,122,255,0.14)` accent ring that blends smoothly instead of a harsh overlay.
-- **Error & success rings** — soft translucent colors (`rgba(255,59,48,0.12)` for error, `rgba(52,199,89,0.12)` for success) instead of solid theme colors.
-- **Asymmetric padding** — 8px left padding brings text closer to the edge, while 20px right padding provides a visual "stop" for balanced readability.
-- **Floating label animation** — the label scales down from `transformOrigin: 'left top'` with a smooth `translateY(-11px)` lift, keeping the left edge anchored.
-- **Smooth transitions** — on web, state changes (focus, hover, status) animate with `180ms cubic-bezier(0.23, 1, 0.32, 1)` easing.
-- **Min-height** — 116px minimum height with vertical scrolling support up to 220px max height.
+- **Theme-aware surfaces & focus rings** — fills, borders, placeholders, and the 3px focus ring resolve from the active Radix gray/accent alpha scales (`getColorAlpha` / `grayScale`) in both light and dark mode, including monochrome `accentColor="gray"` themes.
+- **Error & success states** — semantic `ruby` and `green` border/ring accents when `status` or `error` is set.
+- **Continuous squircle corners** — applies `borderCurve: 'continuous'` on rounded variants.
+- **Floating label animation** — the label scales down from `transformOrigin: 'left top'` with a smooth `translateY(-11px)` lift (respecting `useReducedMotion()`).
+- **Native auto-grow** — when `autoGrow` is enabled, `minHeight` (default `44`) and `maxHeight` (default `160`) grow natively without clipping on iOS/Android, while `slotAlign` defaults to `'bottom'` to anchor action buttons along the bottom edge.
 
 ```tsx
 <TextArea variant="filled" label="Bio" placeholder="A line about you"
