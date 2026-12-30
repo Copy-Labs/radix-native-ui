@@ -2,7 +2,13 @@
 
 // FloatingTabBar
 export { FloatingTabBar } from './FloatingTabBar';
-export type { FloatingTabBarRootProps, FloatingTabBarItemProps, FloatingTabBarSize } from './FloatingTabBar';
+export type {
+  FloatingTabBarRootProps,
+  FloatingTabBarItemProps,
+  FloatingTabBarSize,
+  FloatingTabBarVariant,
+  FloatingTabBarZone,
+} from './FloatingTabBar';
 
 // SegmentedControl
 export { SegmentedControl } from './SegmentedControl';

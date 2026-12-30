@@ -5,15 +5,16 @@ import { PageBody, PageContainer, PageHeader } from '@/components/PageSection';
 import { Ionicons } from '@expo/vector-icons';
 
 const TABS = [
-  { value: 'home', label: 'Home', icon: 'home' },
-  { value: 'search', label: 'Search', icon: 'search' },
-  { value: 'inbox', label: 'Inbox', icon: 'mail' },
-  { value: 'settings', label: 'Settings', icon: 'settings' },
+  { value: 'home', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
+  { value: 'search', label: 'Search', icon: 'search-outline', activeIcon: 'search' },
+  { value: 'inbox', label: 'Inbox', icon: 'mail-outline', activeIcon: 'mail' },
+  { value: 'settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
 ] as const;
 
 export default function FloatingTabBarDemo() {
   const [tab, setTab] = useState<string>('home');
   const [inboxCount, setInboxCount] = useState<number>(3);
+  const [reselectCount, setReselectCount] = useState<number>(0);
 
   const active = TABS.find((t) => t.value === tab)!;
 
@@ -24,7 +25,7 @@ export default function FloatingTabBarDemo() {
           <Box>
             <Heading size={6}>Floating Tab Bar</Heading>
             <Text color={'gray'} size={3}>
-              Elevated bottom navigation with animated active pill
+              Elevated bottom navigation with sliding active capsule
             </Text>
           </Box>
         </PageHeader>
@@ -36,9 +37,8 @@ export default function FloatingTabBarDemo() {
                 <Flex direction={'column'} gap={12}>
                   <Heading size={4}>Try it</Heading>
                   <Text color={'gray'} size={3}>
-                    The bar below is controlled - the content area reacts to the active tab. Tap Inbox and it
-                    consumes one unread message. Press a tab and drag sideways: the pill follows your finger and
-                    the release commits whatever tab it hovers.
+                    Controlled bar with activeIcon (outline to filled), live badge, onReselect (tap active tab),
+                    and horizontal drag-to-select scrubbing.
                   </Text>
                   <Box
                     style={{
@@ -50,23 +50,31 @@ export default function FloatingTabBarDemo() {
                     }}
                   >
                     <Flex direction={'column'} align={'center'} gap={8}>
-                      <Ionicons name={active.icon as any} size={28} color={'#6E56CF'} />
+                      <Ionicons name={active.activeIcon as any} size={28} color={'#3E63DD'} />
                       <Text weight={'medium'}>{active.label} screen</Text>
                       {active.value === 'inbox' ? (
                         <Text color={'gray'} size={2}>{inboxCount} unread</Text>
                       ) : null}
+                      {reselectCount > 0 ? (
+                        <Text color={'gray'} size={1}>Reselected active tab {reselectCount}x</Text>
+                      ) : null}
                     </Flex>
                   </Box>
-                  <FloatingTabBar.Root value={tab} onValueChange={(v) => {
-                    setTab(v);
-                    if (v === 'inbox') setInboxCount((c) => Math.max(0, c - 1));
-                  }}>
+                  <FloatingTabBar.Root
+                    value={tab}
+                    onValueChange={(v) => {
+                      setTab(v);
+                      if (v === 'inbox') setInboxCount((c) => Math.max(0, c - 1));
+                    }}
+                    onReselect={() => setReselectCount((c) => c + 1)}
+                  >
                     {TABS.map((t) => (
                       <FloatingTabBar.Item
                         key={t.value}
                         value={t.value}
                         label={t.label}
                         icon={<Ionicons name={t.icon as any} />}
+                        activeIcon={<Ionicons name={t.activeIcon as any} />}
                         badge={t.value === 'inbox' && inboxCount > 0 ? inboxCount : undefined}
                       />
                     ))}
@@ -78,43 +86,63 @@ export default function FloatingTabBarDemo() {
               <Card radius={'large'}>
                 <Flex direction={'column'} gap={16}>
                   <Heading size={4}>Variants</Heading>
-                  {(['dock', 'icons', 'pill'] as const).map((variant) => (
+                  {(['dock', 'pill', 'icons'] as const).map((variant) => (
                     <Box key={variant}>
                       <Text color={'gray'} size={2} style={{ marginBottom: 6 }}>
                         {`variant="${variant}"`}
                       </Text>
                       <FloatingTabBar.Root defaultValue={'home'} variant={variant}>
-                        <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                        <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                        <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail" />} badge={4} />
-                        <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person" />} />
+                        <FloatingTabBar.Item
+                          value="home"
+                          label="Home"
+                          icon={<Ionicons name="home-outline" />}
+                          activeIcon={<Ionicons name="home" />}
+                        />
+                        <FloatingTabBar.Item
+                          value="search"
+                          label="Search"
+                          icon={<Ionicons name="search-outline" />}
+                          activeIcon={<Ionicons name="search" />}
+                        />
+                        <FloatingTabBar.Item
+                          value="inbox"
+                          label="Inbox"
+                          icon={<Ionicons name="mail-outline" />}
+                          activeIcon={<Ionicons name="mail" />}
+                          badge={4}
+                        />
+                        <FloatingTabBar.Item
+                          value="profile"
+                          label="Profile"
+                          icon={<Ionicons name="person-outline" />}
+                          activeIcon={<Ionicons name="person" />}
+                        />
                       </FloatingTabBar.Root>
                     </Box>
                   ))}
                 </Flex>
               </Card>
 
-              {/* Drag-to-select */}
+              {/* Drag-to-select & disabled item */}
               <Card radius={'large'}>
                 <Flex direction={'column'} gap={16}>
-                  <Heading size={4}>Drag to select</Heading>
+                  <Heading size={4}>Drag to select & disabled items</Heading>
                   <Text color={'gray'} size={2}>
-                    {'dragToSelect (default true)'} - press and slide across the bar; the pill tracks the finger
-                    with a liquid stretch and ticks a haptic per item. Release commits.
+                    {'dragToSelect (default true)'} - press and slide across the bar; disabled tabs are skipped.
                   </Text>
                   <FloatingTabBar.Root defaultValue={'home'} color="violet">
-                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                    <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail" />} />
-                    <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person" />} />
+                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                    <FloatingTabBar.Item value="locked" label="Pro" icon={<Ionicons name="lock-closed-outline" />} disabled />
+                    <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person-outline" />} activeIcon={<Ionicons name="person" />} />
                   </FloatingTabBar.Root>
                   <Text color={'gray'} size={2}>
                     {'dragToSelect={false}'} - taps only; horizontal drags pass through to the page.
                   </Text>
                   <FloatingTabBar.Root defaultValue={'search'} dragToSelect={false} color="gray">
-                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                    <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail" />} />
+                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                    <FloatingTabBar.Item value="inbox" label="Inbox" icon={<Ionicons name="mail-outline" />} activeIcon={<Ionicons name="mail" />} />
                   </FloatingTabBar.Root>
                 </Flex>
               </Card>
@@ -129,38 +157,38 @@ export default function FloatingTabBarDemo() {
                         size={'{'}{size}{'}'}
                       </Text>
                       <FloatingTabBar.Root defaultValue={'home'} size={size as 1 | 2 | 3 | 4} elevation={1}>
-                        <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                        <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                        <FloatingTabBar.Item value="alerts" label="Alerts" icon={<Ionicons name="notifications" />} badge={7} />
-                        <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person" />} />
+                        <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                        <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                        <FloatingTabBar.Item value="alerts" label="Alerts" icon={<Ionicons name="notifications-outline" />} activeIcon={<Ionicons name="notifications" />} badge={7} />
+                        <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person-outline" />} activeIcon={<Ionicons name="person" />} />
                       </FloatingTabBar.Root>
                     </Box>
                   ))}
                 </Flex>
               </Card>
 
-              {/* Colors */}
+              {/* Colors & elevation */}
               <Card radius={'large'}>
                 <Flex direction={'column'} gap={16}>
                   <Heading size={4}>Colors & elevation</Heading>
                   <Box>
                     <Text color={'gray'} size={2} style={{ marginBottom: 6 }}>
-                      {'color={"crimson"} elevation={3}'}
+                      {'variant="pill" color="crimson" elevation={3}'}
                     </Text>
-                    <FloatingTabBar.Root defaultValue={'search'} color="crimson" elevation={3}>
-                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                      <FloatingTabBar.Item value="heart" label="Saved" icon={<Ionicons name="heart" />} badge={12} />
+                    <FloatingTabBar.Root defaultValue={'search'} variant="pill" color="crimson" elevation={3}>
+                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                      <FloatingTabBar.Item value="heart" label="Saved" icon={<Ionicons name="heart-outline" />} activeIcon={<Ionicons name="heart" />} badge={12} />
                     </FloatingTabBar.Root>
                   </Box>
                   <Box>
                     <Text color={'gray'} size={2} style={{ marginBottom: 6 }}>
-                      {'color={"gray"} radius={"large"} - neutral selection, no floating margin'}
+                      {'color="gray" radius="large" - neutral selection, no floating margin'}
                     </Text>
                     <FloatingTabBar.Root defaultValue={'settings'} color="gray" radius={'large'} inset={0} elevation={0}>
-                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                      <FloatingTabBar.Item value="settings" label="Settings" icon={<Ionicons name="settings" />} />
+                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                      <FloatingTabBar.Item value="settings" label="Settings" icon={<Ionicons name="settings-outline" />} activeIcon={<Ionicons name="settings" />} />
                     </FloatingTabBar.Root>
                   </Box>
                   <Box>
@@ -168,8 +196,8 @@ export default function FloatingTabBarDemo() {
                       disabled bar
                     </Text>
                     <FloatingTabBar.Root defaultValue={'home'} disabled>
-                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} badge={2} />
+                      <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} />
+                      <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} badge={2} />
                     </FloatingTabBar.Root>
                   </Box>
                 </Flex>
@@ -183,9 +211,9 @@ export default function FloatingTabBarDemo() {
                     Omit value/onValueChange and the bar manages its own state (seeded by defaultValue).
                   </Text>
                   <FloatingTabBar.Root defaultValue={'profile'}>
-                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home" />} />
-                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search" />} />
-                    <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person" />} />
+                    <FloatingTabBar.Item value="home" label="Home" icon={<Ionicons name="home-outline" />} activeIcon={<Ionicons name="home" />} />
+                    <FloatingTabBar.Item value="search" label="Search" icon={<Ionicons name="search-outline" />} activeIcon={<Ionicons name="search" />} />
+                    <FloatingTabBar.Item value="profile" label="Profile" icon={<Ionicons name="person-outline" />} activeIcon={<Ionicons name="person" />} />
                   </FloatingTabBar.Root>
                   <Button size={2} variant={'ghost'} color={'gray'} onPress={() => setTab('home')}>
                     Reset the controlled bar above to Home

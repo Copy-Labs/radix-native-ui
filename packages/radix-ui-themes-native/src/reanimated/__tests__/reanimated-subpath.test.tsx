@@ -118,18 +118,35 @@ describe('radix-native-ui/reanimated opt-in subpath', () => {
     });
   });
 
-  it('FloatingTabBar renders tabs and fires onValueChange on press', () => {
+  it('FloatingTabBar renders tabs, swaps activeIcon, handles onReselect, and skips disabled tabs', () => {
     const onValueChange = jest.fn();
-    const { getByText } = render(
+    const onReselect = jest.fn();
+    const { getByText, queryByText } = render(
       <ThemeProvider>
-        <FloatingTabBar.Root value="home" onValueChange={onValueChange}>
-          <FloatingTabBar.Item value="home" label="Home" icon={<RNView />} />
+        <FloatingTabBar.Root value="home" onValueChange={onValueChange} onReselect={onReselect}>
+          <FloatingTabBar.Item
+            value="home"
+            label="Home"
+            icon={<Text>home-out</Text>}
+            activeIcon={<Text>home-fill</Text>}
+          />
           <FloatingTabBar.Item value="search" label="Search" icon={<RNView />} badge={3} />
+          <FloatingTabBar.Item value="locked" label="Locked" icon={<RNView />} disabled />
         </FloatingTabBar.Root>
       </ThemeProvider>
     );
 
+    expect(getByText('home-fill')).toBeTruthy();
+    expect(queryByText('home-out')).toBeNull();
     expect(getByText('3')).toBeTruthy();
+
+    fireEvent.press(getByText('Home'));
+    expect(onReselect).toHaveBeenCalledWith('home');
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    fireEvent.press(getByText('Locked'));
+    expect(onValueChange).not.toHaveBeenCalled();
+
     fireEvent.press(getByText('Search'));
     expect(onValueChange).toHaveBeenCalledWith('search');
   });
