@@ -209,6 +209,7 @@ Configure toast behavior via `ThemeProvider`:
 - **Pause on touch** — pressing and holding a toast freezes its countdown; releasing resumes with the remaining time. A toast that expired while held dismisses on release.
 - **Swipe to dismiss** — drag a toast horizontally past 100px (swipe-down/up and taps pass through to the content underneath). Vertical drags never capture the gesture.
 - **Dismissal races are safe** — if the auto timer, close button, and a swipe collide, the exit animation plays once and each callback fires at most once.
+- **Modal stacking & native vibrancy** — `Toast` automatically renders above open `BottomSheet`, `Dialog`, `AlertDialog`, and `Sidebar` modals via `ModalOverlayHost`, and inherits `ThemeProvider`'s `panelBackground="translucent"` & `surfaces` (`expo-blur` / iOS 26 `expo-glass-effect` / Web `backdropFilter`).
 
 ## Examples
 

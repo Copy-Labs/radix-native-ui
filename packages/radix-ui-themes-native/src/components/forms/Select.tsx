@@ -21,6 +21,8 @@ import {
 } from 'react-native';
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
 import { PrimitiveText } from '../primitives';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
@@ -800,6 +802,8 @@ interface SelectContentProps {
    * Override selected item style (`'soft'` or `'solid'`).
    */
   itemVariant?: SelectItemVariant;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -814,6 +818,7 @@ export const SelectContent = ({
   matchTriggerWidth = true,
   maxHeight = 320,
   itemVariant: itemVariantProp,
+  material,
   style,
 }: SelectContentProps) => {
   const contextValue = useSelect();
@@ -923,8 +928,16 @@ export const SelectContent = ({
 
   const shadow = getShadow(5, isDark);
   const menuRadius = Math.max(14, radii.large);
-  const surfaceBg = isDark ? grayScale[2] : '#ffffff';
-  const borderColor = isDark ? grayScale[5] : grayScale[4];
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? grayScale[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? grayScale[5]
+      : grayScale[4];
 
   const contextWithOverrides = useMemo(
     () => ({
@@ -969,6 +982,7 @@ export const SelectContent = ({
             style,
           ]}
         >
+          <SurfaceBackdrop material={material} borderRadius={menuRadius} />
           <View
             style={[
               styles.contentClip,

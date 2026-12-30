@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef, ReactNode } from 'react';
 import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance, ThemeOptions, ThemeFontOptions } from './types';
+import type { PanelBackground, SurfaceConfig } from './surfaces';
 import { createTheme } from './index';
 import { useDeviceColorScheme } from '../hooks/useColorScheme';
 import type { ToastConfig, ToastData, ToastOptions } from '../components/overlays/Toast.types';
@@ -23,6 +24,9 @@ interface ThemeContextValue {
   toggleMode: () => void;
   // Haptics setting
   haptics: boolean;
+  // Surface material configuration (solid vs translucent GPU blur / Liquid Glass)
+  panelBackground: PanelBackground;
+  surfaces?: SurfaceConfig;
 }
 
 interface ToastStateContextValue {
@@ -93,10 +97,18 @@ export interface ThemeProviderProps {
    */
   scaling?: number;
   /**
-   * Panel background style
+   * Panel background style for elevated surfaces (`FloatingTabBar`, `BottomSheet`,
+   * `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `Toast`).
+   * Pair `'translucent'` with `surfaces` (`expo-blur` / `expo-glass-effect`) on native
+   * or use out of the box on Web (`backdropFilter`).
    * @default 'solid'
    */
-  panelBackground?: 'solid' | 'translucent';
+  panelBackground?: PanelBackground;
+  /**
+   * Optional native GPU blur / iOS 26 Liquid Glass adapter configuration.
+   * Keeps `radix-native-ui` zero-dependency while unlocking native vibrancy when provided.
+   */
+  surfaces?: SurfaceConfig;
   /**
    * Global high-contrast default for solid buttons and interactive controls.
    * Pair with `accentColor="gray"` for crisp monochrome black (light) <-> white (dark) inversion.
@@ -284,6 +296,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   grayColor,
   radius,
   scaling,
+  panelBackground,
+  surfaces,
   highContrast,
   fonts,
   // Runtime props
@@ -359,9 +373,12 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
   const theme = useMemo(() => createTheme(finalThemeOptions), [finalThemeOptions]);
 
-  // Resolve haptics from prop, parent provider, or default to true
+  // Resolve haptics & surface settings from prop, parent provider, or default
   const resolvedHaptics = globalHaptics ?? parentContext?.haptics ?? true;
   const resolvedAppearance = appearance ?? 'inherit';
+  const resolvedPanelBackground: PanelBackground =
+    panelBackground ?? parentContext?.panelBackground ?? 'solid';
+  const resolvedSurfaces = surfaces ?? parentContext?.surfaces;
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -371,8 +388,19 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       setMode: handleSetMode,
       toggleMode,
       haptics: resolvedHaptics,
+      panelBackground: resolvedPanelBackground,
+      surfaces: resolvedSurfaces,
     }),
-    [theme, mode, resolvedAppearance, handleSetMode, toggleMode, resolvedHaptics]
+    [
+      theme,
+      mode,
+      resolvedAppearance,
+      handleSetMode,
+      toggleMode,
+      resolvedHaptics,
+      resolvedPanelBackground,
+      resolvedSurfaces,
+    ]
   );
 
   // Only the root ThemeProvider owns ToastState + ToastViewport; nested
@@ -420,6 +448,20 @@ export const useThemeActions = () => {
  */
 export const useHaptics = (): boolean => {
   return useThemeContext().haptics;
+};
+
+/**
+ * Hook to access the active panel background preference (`'solid' | 'translucent'`).
+ */
+export const usePanelBackground = (): PanelBackground => {
+  return useThemeContext().panelBackground;
+};
+
+/**
+ * Hook to access optional native surface blur / Liquid Glass adapters from `ThemeProvider`.
+ */
+export const useSurfaceConfig = (): SurfaceConfig | undefined => {
+  return useThemeContext().surfaces;
 };
 
 /**

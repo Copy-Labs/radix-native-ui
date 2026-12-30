@@ -22,6 +22,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
 import { getColorAlpha } from '../../theme/color-helpers';
 import { getShadow } from '../../theme/shadows';
 import { useToastStateContext, useToastActionsContext } from '../../theme/ThemeProvider';
@@ -368,12 +369,18 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
     const shadow = getShadow(5, isDark);
     const toastRadius = Math.max(14, theme.radii.large);
     const toastWidth = Math.min(screenWidth - 32, 420);
+    const resolvedMaterial = useResolvedSurfaceMaterial();
+    const isTranslucent = resolvedMaterial !== 'solid';
 
     const containerStyle: Animated.AnimatedProps<ViewStyle> = {
       opacity,
       transform: [{ translateY }, { translateX }],
-      backgroundColor: colors.backgroundColor,
-      borderColor: colors.borderColor,
+      backgroundColor: isTranslucent ? 'transparent' : colors.backgroundColor,
+      borderColor: isTranslucent
+        ? isDark
+          ? 'rgba(255, 255, 255, 0.16)'
+          : 'rgba(255, 255, 255, 0.55)'
+        : colors.borderColor,
       borderWidth: 1,
       borderRadius: toastRadius,
       borderCurve: 'continuous',
@@ -397,6 +404,7 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
         accessibilityLiveRegion="polite"
         accessibilityLabel={toast.accessibilityLabel || toast.title}
       >
+        <SurfaceBackdrop borderRadius={toastRadius} />
         <View style={[styles.contentContainer, { alignItems: toast.description ? 'flex-start' : 'center' }]}>
           {/* Icon */}
           {toast.icon && <View style={styles.iconContainer}>{toast.icon}</View>}

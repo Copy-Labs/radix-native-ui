@@ -45,6 +45,7 @@ import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../the
 import { getShadow } from '../theme/shadows';
 import { triggerHaptic } from '../utils/haptics';
 import { ModalOverlayHost } from '../components/overlays/ModalOverlayHost';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../components/primitives/SurfaceBackdrop';
 import {
   parseSnapPoint,
   sheetTopPadding,
@@ -511,6 +512,7 @@ export const BottomSheetContent = ({
   style,
   size = 2,
   hideHandle = false,
+  material,
 }: BottomSheetContentProps) => {
   const {
     radii,
@@ -530,7 +532,13 @@ export const BottomSheetContent = ({
 
   const sizeStyles = getSizeStyles(size, theme.space, radii);
   const shadow = getShadow(6, isDark);
-  const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const backgroundColor = isTranslucent
+    ? 'transparent'
+    : isDark
+      ? theme.colors.gray.dark[2]
+      : '#ffffff';
   const sheetCornerRadius = Math.max(24, radii.large);
 
   const topInset =
@@ -575,6 +583,11 @@ export const BottomSheetContent = ({
           style,
         ]}
       >
+        <SurfaceBackdrop
+          material={material}
+          borderTopLeftRadius={sheetCornerRadius}
+          borderTopRightRadius={sheetCornerRadius}
+        />
         {!hideHandle && <BottomSheetHandle />}
         {children}
       </Animated.View>

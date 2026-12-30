@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
   Badge,
   Box,
@@ -22,6 +24,8 @@ import {
   TextField,
   ThemeProvider,
   useToast,
+  type SurfaceConfig,
+  type SurfaceMaterial,
 } from 'radix-native-ui';
 import {
   Accordion as ReanimatedAccordion,
@@ -36,6 +40,27 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 export default function ReanimatedPolishShowcase() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
+
+  // Opt-in Surface Material state (v0.3.0: Solid / GPU Blur / iOS 26 Liquid Glass)
+  const glassSupported = useMemo(() => {
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMaterial>(
+    glassSupported ? 'glass' : 'blur'
+  );
+  const surfaceConfig = useMemo<SurfaceConfig>(
+    () => ({
+      defaultMaterial: surfaceMode,
+      blurComponent: BlurView,
+      glassComponent: GlassView,
+      isGlassAvailable: isLiquidGlassAvailable,
+    }),
+    [surfaceMode]
+  );
 
   // FloatingTabBar state
   const [tab, setTab] = useState('home');
@@ -74,61 +99,174 @@ export default function ReanimatedPolishShowcase() {
           <Box>
             <Heading size={6}>Reanimated &amp; Polish</Heading>
             <Text color="gray" size={2}>
-              120Hz UI-thread subpath &amp; iOS/Android parity
+              120Hz motion, GPU Blur &amp; iOS 26 Liquid Glass
             </Text>
           </Box>
           <ThemeToggle />
         </Flex>
       </PageHeader>
-      <PageBody>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
-          {/* 1. Reanimated FloatingTabBar */}
-          <Card variant="surface" radius="large">
-            <Flex direction="column" gap={12}>
-              <Flex align="center" justify="space-between">
-                <Heading size={4}>120Hz FloatingTabBar</Heading>
-                <Badge color="indigo" size={1}>
-                  radix-native-ui/reanimated
-                </Badge>
-              </Flex>
-              <Text color="gray" size={2}>
-                Press and scrub horizontally across tabs for UI-thread capsule physics, activeIcon
-                swapping, and onReselect ({reselects}x).
-              </Text>
-              <ReanimatedFloatingTabBar.Root
-                value={tab}
-                onValueChange={setTab}
-                onReselect={() => setReselects((c) => c + 1)}
-                inset={0}
-              >
-                <ReanimatedFloatingTabBar.Item
-                  value="home"
-                  label="Home"
-                  icon={<Ionicons name="home-outline" />}
-                  activeIcon={<Ionicons name="home" />}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="explore"
-                  label="Explore"
-                  icon={<Ionicons name="compass-outline" />}
-                  activeIcon={<Ionicons name="compass" />}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="inbox"
-                  label="Inbox"
-                  icon={<Ionicons name="mail-outline" />}
-                  activeIcon={<Ionicons name="mail" />}
-                  badge={5}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="pro"
-                  label="Locked"
-                  icon={<Ionicons name="lock-closed-outline" />}
-                  disabled
-                />
-              </ReanimatedFloatingTabBar.Root>
-            </Flex>
-          </Card>
+      <ThemeProvider
+        panelBackground={surfaceMode === 'solid' ? 'solid' : 'translucent'}
+        surfaces={surfaceConfig}
+      >
+        <PageBody>
+          <View style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={{
+                padding: 16,
+                gap: 20,
+                paddingBottom: 120 + insets.bottom,
+              }}
+            >
+              {/* 0. Surface Material Live Switcher (Solid / GPU Blur / iOS 26 Liquid Glass) */}
+              <Card variant="surface" radius="large">
+                <Flex direction="column" gap={12}>
+                  <Flex align="center" justify="space-between" gap={8}>
+                    <Heading size={4} style={{ flexShrink: 1 }}>
+                      Surface Material
+                    </Heading>
+                    <Badge color={glassSupported ? 'jade' : 'indigo'} size={1}>
+                      {glassSupported ? 'iOS 26 Liquid Glass' : 'GPU Blur Ready'}
+                    </Badge>
+                  </Flex>
+                  <Text color="gray" size={2}>
+                    Switch live between opaque Radix tokens, native expo-blur, and iOS 26
+                    expo-glass-effect across the floating dock, BottomSheet, Sidebar, Select,
+                    Popover, and Menus.
+                  </Text>
+                  <SegmentedControl.Root
+                    value={surfaceMode}
+                    onValueChange={(v) => setSurfaceMode(v as SurfaceMaterial)}
+                    radius="medium"
+                  >
+                    <SegmentedControl.Item value="solid">Solid</SegmentedControl.Item>
+                    <SegmentedControl.Item value="blur">GPU Blur</SegmentedControl.Item>
+                    <SegmentedControl.Item value="glass">Liquid Glass</SegmentedControl.Item>
+                  </SegmentedControl.Root>
+
+                  {/* Vibrant color tiles so blur & glass refraction are unmistakable */}
+                  <Flex direction="row" gap={8} style={{ paddingTop: 4 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#3E63DD',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#29A383',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#E5484D',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#F76B15',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#8E4EC6',
+                      }}
+                    />
+                  </Flex>
+                </Flex>
+              </Card>
+
+              {/* 1. Reanimated FloatingTabBar over a colorful backdrop */}
+              <Card variant="surface" radius="large">
+                <Flex direction="column" gap={12}>
+                  <Flex align="center" justify="space-between">
+                    <Heading size={4}>120Hz FloatingTabBar</Heading>
+                    <Badge color="indigo" size={1}>
+                      reselects: {reselects}x
+                    </Badge>
+                  </Flex>
+                  <Text color="gray" size={2}>
+                    Press and scrub horizontally across tabs — plus scroll this page to watch
+                    content refract live through the pinned dock at the bottom.
+                  </Text>
+                  <View
+                    style={{
+                      borderRadius: 20,
+                      borderCurve: 'continuous',
+                      overflow: 'hidden',
+                      padding: 12,
+                    }}
+                  >
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        flexDirection: 'row',
+                      }}
+                    >
+                      <View style={{ flex: 1, backgroundColor: '#5B5BD6' }} />
+                      <View style={{ flex: 1, backgroundColor: '#00A2C7' }} />
+                      <View style={{ flex: 1, backgroundColor: '#30A46C' }} />
+                      <View style={{ flex: 1, backgroundColor: '#F76B15' }} />
+                    </View>
+                    <ReanimatedFloatingTabBar.Root
+                      value={tab}
+                      onValueChange={setTab}
+                      onReselect={() => setReselects((c) => c + 1)}
+                      inset={0}
+                    >
+                      <ReanimatedFloatingTabBar.Item
+                        value="home"
+                        label="Home"
+                        icon={<Ionicons name="home-outline" />}
+                        activeIcon={<Ionicons name="home" />}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="explore"
+                        label="Explore"
+                        icon={<Ionicons name="compass-outline" />}
+                        activeIcon={<Ionicons name="compass" />}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="inbox"
+                        label="Inbox"
+                        icon={<Ionicons name="mail-outline" />}
+                        activeIcon={<Ionicons name="mail" />}
+                        badge={5}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="pro"
+                        label="Locked"
+                        icon={<Ionicons name="lock-closed-outline" />}
+                        disabled
+                      />
+                    </ReanimatedFloatingTabBar.Root>
+                  </View>
+                </Flex>
+              </Card>
 
           {/* 2. Dynamic BottomSheet + Keyboard + Nested Select + Toast */}
           <Card variant="surface" radius="large">
@@ -620,8 +758,54 @@ export default function ReanimatedPolishShowcase() {
               </Flex>
             </Flex>
           </Card>
-        </ScrollView>
-      </PageBody>
+            </ScrollView>
+
+            {/* Pinned Floating Dock — scroll content slides live underneath Blur / Liquid Glass */}
+            <View
+              pointerEvents="box-none"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+              }}
+            >
+              <ReanimatedFloatingTabBar.Root
+                value={tab}
+                onValueChange={setTab}
+                onReselect={() => setReselects((c) => c + 1)}
+                inset={Math.max(12, insets.bottom)}
+              >
+                <ReanimatedFloatingTabBar.Item
+                  value="home"
+                  label="Home"
+                  icon={<Ionicons name="home-outline" />}
+                  activeIcon={<Ionicons name="home" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="explore"
+                  label="Explore"
+                  icon={<Ionicons name="compass-outline" />}
+                  activeIcon={<Ionicons name="compass" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="inbox"
+                  label="Inbox"
+                  icon={<Ionicons name="mail-outline" />}
+                  activeIcon={<Ionicons name="mail" />}
+                  badge={5}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="pro"
+                  label="Locked"
+                  icon={<Ionicons name="lock-closed-outline" />}
+                  disabled
+                />
+              </ReanimatedFloatingTabBar.Root>
+            </View>
+          </View>
+        </PageBody>
+      </ThemeProvider>
     </PageContainer>
   );
 }

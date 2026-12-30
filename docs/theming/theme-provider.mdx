@@ -59,7 +59,16 @@ export default function App() {
     Scale factor for all sizes. Use values like 0.9 for smaller, 1.1 for larger.
   </Prop>
   <Prop name="panelBackground" type="'solid' | 'translucent'" default="'solid'">
-    Panel background style.
+    Panel background style for elevated surfaces (`FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, `Toast`). Pair `'translucent'` with `surfaces` on native or use out of the box on Web (`backdropFilter`).
+  </Prop>
+  <Prop name="surfaces" type="SurfaceConfig">
+    Optional zero-bloat native surface adapters (`blurComponent` from `expo-blur`, `glassComponent` + `isGlassAvailable` from `expo-glass-effect` on iOS 26+, `defaultMaterial`, `blurIntensity`, `androidBlurMethod`, `glassEffectStyle`, `glassTintColor`). Automatically degrades to opaque Radix surfaces when OS Reduce Transparency is enabled.
+  </Prop>
+  <Prop name="highContrast" type="boolean" default="false">
+    Global high-contrast default for solid buttons and interactive controls (pair with `accentColor="gray"` for monochrome black ↔ white inversion).
+  </Prop>
+  <Prop name="fonts" type="ThemeFontOptions">
+    Custom typography font roles with per-weight Android font-family maps so custom weights never fall back to Roboto on Android.
   </Prop>
   <Prop name="haptics" type="boolean" default="true">
     Global kill switch for haptic feedback: when `false`, no component haptics fire. A haptic fires only when this setting is `true` **and** the component's own `hapticFeedback` prop (for example `toastConfig.hapticFeedback`) is enabled.
@@ -156,6 +165,29 @@ export default function App() {
   <App />
 </ThemeProvider>
 ```
+
+### Opt-in Native GPU Blur & iOS 26 Liquid Glass
+
+`radix-native-ui` stays 100% zero-dependency by default. To unlock native GPU vibrancy (`UIVisualEffectView`, Android RenderEffect blur, and iOS 26+ Liquid Glass) across `FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, and `Toast`, pass `panelBackground="translucent"` and inject your optional adapters once at the root:
+
+```tsx
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { ThemeProvider } from 'radix-native-ui';
+
+<ThemeProvider
+  panelBackground="translucent"
+  surfaces={{
+    blurComponent: BlurView,
+    glassComponent: GlassView,
+    isGlassAvailable: isLiquidGlassAvailable,
+  }}
+>
+  <App />
+</ThemeProvider>
+```
+
+Any supported surface can also override its material individually via `material="solid" | "blur" | "glass"`. When the user enables OS **Reduce Transparency**, all translucent surfaces automatically fall back to crisp opaque Radix surfaces.
 
 ### With Mode Toggle
 

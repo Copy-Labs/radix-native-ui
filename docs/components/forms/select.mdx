@@ -163,6 +163,9 @@ The Select component is composed of the following parts:
   <Prop name="size" type="1 | 2 | 3 | 4" default="2">
     Size of the content and items.
   </Prop>
+  <Prop name="material" type="'solid' | 'blur' | 'glass'">
+    Overrides `ThemeProvider`'s surface material (`expo-blur` / iOS 26 `expo-glass-effect` / Web `backdropFilter`).
+  </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles for the content container.
   </Prop>

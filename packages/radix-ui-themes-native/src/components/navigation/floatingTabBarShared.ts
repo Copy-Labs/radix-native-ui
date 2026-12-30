@@ -2,6 +2,7 @@ import { Platform, type StyleProp, type ViewStyle } from 'react-native';
 import type { ReactElement, ReactNode } from 'react';
 import { getVariantColors } from '../../theme/color-helpers';
 import { getShadow } from '../../theme/shadows';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import type { Color, RadiusSize, Theme, ThemeMode } from '../../theme/types';
 
 export type FloatingTabBarSize = 1 | 2 | 3 | 4;
@@ -76,6 +77,8 @@ export interface FloatingTabBarRootProps {
   accessibilityLabel?: string;
   /** Optional style merged onto the floating bar surface. */
   style?: StyleProp<ViewStyle>;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider` when omitted. */
+  material?: SurfaceMaterial;
   /** Optional testID for the floating bar surface. */
   testID?: string;
 }
@@ -265,8 +268,9 @@ export function resolveFloatingTabBarVisuals(params: {
   elevation: 0 | 1 | 2 | 3;
   inset: number;
   metrics: FloatingTabBarMetrics;
+  translucent?: boolean;
 }): FloatingTabBarVisualTokens {
-  const { theme, mode, color, variant, radius, elevation, inset, metrics } = params;
+  const { theme, mode, color, variant, radius, elevation, inset, metrics, translucent = false } = params;
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const activeColor: Color = color || theme.accentColor;
@@ -294,7 +298,9 @@ export function resolveFloatingTabBarVisuals(params: {
   const isAndroid = Platform.OS === 'android';
 
   let surfaceBackgroundColor: string;
-  if (isAndroid) {
+  if (translucent) {
+    surfaceBackgroundColor = 'transparent';
+  } else if (isAndroid) {
     surfaceBackgroundColor = isDark
       ? grayScale['2']
       : variant === 'dock'
@@ -314,13 +320,17 @@ export function resolveFloatingTabBarVisuals(params: {
         : 'rgba(255, 255, 255, 0.92)';
   }
 
-  const surfaceBorderColor = isDark
-    ? isAndroid
-      ? grayScale['5']
-      : 'rgba(255, 255, 255, 0.12)'
-    : isAndroid
-      ? grayScale['4']
-      : 'rgba(0, 0, 0, 0.08)';
+  const surfaceBorderColor = translucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? isAndroid
+        ? grayScale['5']
+        : 'rgba(255, 255, 255, 0.12)'
+      : isAndroid
+        ? grayScale['4']
+        : 'rgba(0, 0, 0, 0.08)';
 
   const webGlassStyle: Record<string, unknown> = isWeb
     ? {

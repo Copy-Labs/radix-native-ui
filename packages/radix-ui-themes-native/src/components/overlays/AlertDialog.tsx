@@ -22,6 +22,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
@@ -259,6 +261,8 @@ interface AlertDialogContentProps {
   style?: StyleProp<ViewStyle>;
   hideCloseButton?: boolean;
   size?: 1 | 2 | 3 | 4;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
 }
 
 export const AlertDialogContent = ({
@@ -266,6 +270,7 @@ export const AlertDialogContent = ({
   style,
   hideCloseButton = true,
   size = 2,
+  material,
 }: AlertDialogContentProps) => {
   const { open, onOpenChange, grayAlpha, radii } = useAlertDialog();
   const theme = useTheme();
@@ -276,6 +281,8 @@ export const AlertDialogContent = ({
 
   const sizeStyles = getSizeStyles(size, theme.space, radii);
   const shadow = getShadow(6, isDark);
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
 
   const handleClose = () => {
     onOpenChange(false);
@@ -294,11 +301,21 @@ export const AlertDialogContent = ({
         style={[
           styles.content,
           {
-            backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
+            backgroundColor: isTranslucent
+              ? 'transparent'
+              : isDark
+                ? theme.colors.gray.dark[2]
+                : '#ffffff',
             borderRadius: sizeStyles.radius,
             borderCurve: 'continuous',
             borderWidth: 1,
-            borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
+            borderColor: isTranslucent
+              ? isDark
+                ? 'rgba(255, 255, 255, 0.16)'
+                : 'rgba(255, 255, 255, 0.55)'
+              : isDark
+                ? theme.colors.gray.dark[5]
+                : theme.colors.gray[4],
             width: '100%',
             maxWidth,
             maxHeight,
@@ -308,6 +325,7 @@ export const AlertDialogContent = ({
           style,
         ]}
       >
+        <SurfaceBackdrop material={material} borderRadius={sizeStyles.radius} />
         <View
           style={[
             styles.contentClip,

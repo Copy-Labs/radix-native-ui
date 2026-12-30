@@ -34,8 +34,21 @@ export * from './shadows';
 // Motion
 export * from './motion';
 
+// Surface materials (opt-in native GPU blur / iOS 26 Liquid Glass)
+export * from './surfaces';
+
 // ThemeProvider
-export { ThemeProvider, useTheme, useThemeMode, useThemeActions, useThemeContext, useToast, useHaptics } from './ThemeProvider';
+export {
+  ThemeProvider,
+  useTheme,
+  useThemeMode,
+  useThemeActions,
+  useThemeContext,
+  useToast,
+  useHaptics,
+  usePanelBackground,
+  useSurfaceConfig,
+} from './ThemeProvider';
 
 // Color helpers
 export * from './color-helpers';

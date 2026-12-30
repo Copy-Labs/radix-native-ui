@@ -20,6 +20,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
@@ -342,6 +344,8 @@ interface DropdownMenuContentProps {
   alignOffset?: number;
   avoidCollisions?: boolean;
   size?: DropdownMenuSize;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -353,6 +357,7 @@ export const DropdownMenuContent = ({
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
+  material,
   style,
 }: DropdownMenuContentProps) => {
   const contextValue = useDropdownMenu();
@@ -434,8 +439,16 @@ export const DropdownMenuContent = ({
   });
 
   const shadow = getShadow(5, isDark);
-  const surfaceBg = isDark ? colors[2] : '#ffffff';
-  const borderColor = isDark ? colors[5] : colors[4];
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? colors[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? colors[5]
+      : colors[4];
   const cardRadius = Math.max(14, radii.large);
 
   const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
@@ -475,6 +488,7 @@ export const DropdownMenuContent = ({
             style,
           ]}
         >
+          <SurfaceBackdrop material={material} borderRadius={cardRadius} />
           {children}
         </Animated.View>
       </DropdownMenuContext.Provider>
