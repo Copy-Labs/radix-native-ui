@@ -1,6 +1,6 @@
-import React, { type ReactNode } from 'react';
-import { StyleSheet, type StyleProp, ViewStyle } from 'react-native';
-import { FlatList, View } from '../primitives';
+import React, { useCallback, useMemo, type ReactNode } from 'react';
+import { StyleSheet, View as RNView, type StyleProp, type ViewStyle } from 'react-native';
+import { FlatList } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getGrayAlpha } from '../../theme/color-helpers';
 
@@ -95,56 +95,83 @@ const FancyList = <T extends unknown>({
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const grayAlpha = getGrayAlpha(theme, mode);
 
   // Use alpha colors for subtle dividers
   const dividerColor = isDark ? grayAlpha['6'] : grayAlpha['5'];
   const backgroundColor = isDark ? grayAlpha['2'] : grayAlpha['1'];
+  const resolvedPaddingVertical = itemPadding ?? theme.space[3];
+  const resolvedPaddingHorizontal = theme.space[4];
 
-  const defaultKeyExtractor = (item: T, index: number): string => {
-    if (keyExtractor) return keyExtractor(item, index);
-    if (item && typeof item === 'object' && 'id' in item) return String((item as any).id);
-    return String(index);
-  };
+  const defaultKeyExtractor = useCallback(
+    (item: T, index: number): string => {
+      if (keyExtractor) return keyExtractor(item, index);
+      if (item && typeof item === 'object' && 'id' in item) return String((item as any).id);
+      return String(index);
+    },
+    [keyExtractor]
+  );
 
-  const renderListItem = (info: { item: T; index: number }) => {
-    const itemStyle: ViewStyle = {
-      paddingVertical: itemPadding ?? theme.space[3],
-      paddingHorizontal: theme.space[4],
-      // borderBottomWidth: showDividers ? 1 : 0, // Use this if you want to use border separator instead of height separator
+  const itemStyle = useMemo<ViewStyle>(
+    () => ({
+      paddingVertical: resolvedPaddingVertical,
+      paddingHorizontal: resolvedPaddingHorizontal,
       borderBottomColor: dividerColor,
-    };
+    }),
+    [resolvedPaddingVertical, resolvedPaddingHorizontal, dividerColor]
+  );
 
-    return (
-      <View style={[styles.item, itemStyle]}>
-        {renderItem({ item: info.item, index: info.index, key: defaultKeyExtractor(info.item, info.index) })}
-      </View>
-    );
-  };
+  const renderListItem = useCallback(
+    (info: { item: T; index: number }) => (
+      <RNView style={[styles.item, itemStyle]}>
+        {renderItem({
+          item: info.item,
+          index: info.index,
+          key: defaultKeyExtractor(info.item, info.index),
+        })}
+      </RNView>
+    ),
+    [itemStyle, renderItem, defaultKeyExtractor]
+  );
 
-  const listContainerStyle: ViewStyle = {
-    backgroundColor: backgroundColor,
-    borderRadius: theme.radii.medium,
-    overflow: 'hidden',
-  };
+  const listContainerStyle = useMemo<ViewStyle>(
+    () => ({
+      backgroundColor,
+      borderRadius: theme.radii.medium,
+      overflow: 'hidden',
+    }),
+    [backgroundColor, theme.radii.medium]
+  );
+
+  const dividerStyle = useMemo<ViewStyle>(
+    () => ({
+      backgroundColor: dividerColor,
+      marginHorizontal: resolvedPaddingHorizontal,
+    }),
+    [dividerColor, resolvedPaddingHorizontal]
+  );
+
+  const renderSeparator = useCallback(
+    () => <RNView style={[styles.divider, dividerStyle]} />,
+    [dividerStyle]
+  );
 
   if (!scrollable) {
     return (
-      <View style={[styles.container, listContainerStyle, style]}>
+      <RNView style={[styles.container, listContainerStyle, style]}>
         {ListHeaderComponent}
         {data.map((item, index) => (
-          <View key={defaultKeyExtractor(item, index)} style={styles.nonScrollableItem}>
+          <RNView key={defaultKeyExtractor(item, index)} style={styles.nonScrollableItem}>
             {renderItem({ item, index, key: defaultKeyExtractor(item, index) })}
-          </View>
+          </RNView>
         ))}
         {ListFooterComponent}
-      </View>
+      </RNView>
     );
   }
 
   return (
-    <View style={[styles.container, style]}>
+    <RNView style={[styles.container, style]}>
       <Backend
         {...backendProps}
         data={data as any}
@@ -156,23 +183,11 @@ const FancyList = <T extends unknown>({
         ListEmptyComponent={ListEmptyComponent}
         ListHeaderComponent={ListHeaderComponent}
         ListFooterComponent={ListFooterComponent}
-        ItemSeparatorComponent={() =>
-          showDividers ? (
-            <View
-              style={[
-                styles.divider,
-                {
-                  backgroundColor: dividerColor,
-                  marginHorizontal: theme.space[4],
-                },
-              ]}
-            />
-          ) : null
-        }
+        ItemSeparatorComponent={showDividers ? renderSeparator : undefined}
         ListHeaderComponentStyle={styles.listHeaderFooter}
         ListFooterComponentStyle={styles.listHeaderFooter}
       />
-    </View>
+    </RNView>
   );
 };
 

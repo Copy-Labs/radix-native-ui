@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useRef, useId, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, useId, type ReactNode } from 'react';
 import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
   TextStyle, Vibration
 } from 'react-native';
@@ -112,8 +112,8 @@ export const DropdownMenuRoot = ({
   // Default size is 2, will be overridden by DropdownMenuContent
   const [size, setSize] = useState<DropdownMenuSize>(2);
 
-  return (
-    <DropdownMenuContext.Provider value={{
+  const contextValue = useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       colors,
@@ -124,7 +124,12 @@ export const DropdownMenuRoot = ({
       anchorPosition,
       measureAnchor,
       size,
-    }}>
+    }),
+    [open, handleOpenChange, colors, radii, openSubmenu, anchorRef, anchorPosition, measureAnchor, size]
+  );
+
+  return (
+    <DropdownMenuContext.Provider value={contextValue}>
       {children}
     </DropdownMenuContext.Provider>
   );
@@ -898,8 +903,9 @@ export const DropdownMenuSub = ({ children }: DropdownMenuSubProps) => {
   // Stable unique identity for this submenu instance, shared with its
   // trigger/content via context.
   const submenuId = useId();
+  const subContextValue = useMemo(() => ({ submenuId }), [submenuId]);
   return (
-    <DropdownMenuSubContext.Provider value={{ submenuId }}>
+    <DropdownMenuSubContext.Provider value={subContextValue}>
       <View>{children}</View>
     </DropdownMenuSubContext.Provider>
   );

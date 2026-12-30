@@ -224,6 +224,75 @@ const createExtendedColorScale = (
   };
 };
 
+// Pre-combined immutable base color tokens so createTheme() doesn't re-clone all
+// 28 color scales on every call — only the active grayColor scale is swapped.
+const BASE_EXTENDED_COLORS = {
+  white: createExtendedColorScale(white, whiteAlpha),
+  black: createExtendedColorScale(black, blackAlpha),
+  grayAlpha,
+  blackAlpha,
+  whiteAlpha,
+  amber: createExtendedColorScale(amber, amberAlpha),
+  amberAlpha,
+  blue: createExtendedColorScale(blue, blueAlpha),
+  blueAlpha,
+  bronze: createExtendedColorScale(bronze, bronzeAlpha),
+  bronzeAlpha,
+  brown: createExtendedColorScale(brown, brownAlpha),
+  brownAlpha,
+  crimson: createExtendedColorScale(crimson, crimsonAlpha),
+  crimsonAlpha,
+  cyan: createExtendedColorScale(cyan, cyanAlpha),
+  cyanAlpha,
+  gold: createExtendedColorScale(gold, goldAlpha),
+  goldAlpha,
+  grass: createExtendedColorScale(grass, grassAlpha),
+  grassAlpha,
+  green: createExtendedColorScale(green, greenAlpha),
+  greenAlpha,
+  indigo: createExtendedColorScale(indigo, indigoAlpha),
+  indigoAlpha,
+  iris: createExtendedColorScale(iris, irisAlpha),
+  irisAlpha,
+  jade: createExtendedColorScale(jade, jadeAlpha),
+  jadeAlpha,
+  lime: createExtendedColorScale(lime, limeAlpha),
+  limeAlpha,
+  mint: createExtendedColorScale(mint, mintAlpha),
+  mintAlpha,
+  orange: createExtendedColorScale(orange, orangeAlpha),
+  orangeAlpha,
+  pink: createExtendedColorScale(pink, pinkAlpha),
+  pinkAlpha,
+  plum: createExtendedColorScale(plum, plumAlpha),
+  plumAlpha,
+  purple: createExtendedColorScale(purple, purpleAlpha),
+  purpleAlpha,
+  red: createExtendedColorScale(red, redAlpha),
+  redAlpha,
+  ruby: createExtendedColorScale(ruby, rubyAlpha),
+  rubyAlpha,
+  sky: createExtendedColorScale(sky, skyAlpha),
+  skyAlpha,
+  teal: createExtendedColorScale(teal, tealAlpha),
+  tealAlpha,
+  tomato: createExtendedColorScale(tomato, tomatoAlpha),
+  tomatoAlpha,
+  violet: createExtendedColorScale(violet, violetAlpha),
+  violetAlpha,
+  yellow: createExtendedColorScale(yellow, yellowAlpha),
+  yellowAlpha,
+};
+
+const EXTENDED_GRAY_SCALES: Record<Theme['grayColor'], ExtendedColorScale> = {
+  gray: createExtendedColorScale(gray, grayAlpha),
+  mauve: createExtendedColorScale(mauve, grayAlpha),
+  olive: createExtendedColorScale(olive, grayAlpha),
+  sage: createExtendedColorScale(sage, grayAlpha),
+  sand: createExtendedColorScale(sand, grayAlpha),
+  slate: createExtendedColorScale(slate, grayAlpha),
+};
+
 /**
  * Create theme with given options
  */
@@ -296,8 +365,6 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
     fonts: typography.fonts,
   };
 
-  const grayScale = getGrayScale(grayColor);
-
   return {
     name,
     scaling,
@@ -305,67 +372,8 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
     grayColor,
     accentColor,
     colors: {
-      // Gray scale with alpha support
-      white: createExtendedColorScale(white, whiteAlpha),
-      black: createExtendedColorScale(black, blackAlpha),
-      gray: {
-        ...grayScale,
-        alpha: grayAlpha,
-      },
-      grayAlpha,
-      blackAlpha,
-      whiteAlpha,
-      // Accent colors with alpha support
-      amber: createExtendedColorScale(amber, amberAlpha),
-      amberAlpha,
-      blue: createExtendedColorScale(blue, blueAlpha),
-      blueAlpha,
-      bronze: createExtendedColorScale(bronze, bronzeAlpha),
-      bronzeAlpha,
-      brown: createExtendedColorScale(brown, brownAlpha),
-      brownAlpha,
-      crimson: createExtendedColorScale(crimson, crimsonAlpha),
-      crimsonAlpha,
-      cyan: createExtendedColorScale(cyan, cyanAlpha),
-      cyanAlpha,
-      gold: createExtendedColorScale(gold, goldAlpha),
-      goldAlpha,
-      grass: createExtendedColorScale(grass, grassAlpha),
-      grassAlpha,
-      green: createExtendedColorScale(green, greenAlpha),
-      greenAlpha,
-      indigo: createExtendedColorScale(indigo, indigoAlpha),
-      indigoAlpha,
-      iris: createExtendedColorScale(iris, irisAlpha),
-      irisAlpha,
-      jade: createExtendedColorScale(jade, jadeAlpha),
-      jadeAlpha,
-      lime: createExtendedColorScale(lime, limeAlpha),
-      limeAlpha,
-      mint: createExtendedColorScale(mint, mintAlpha),
-      mintAlpha,
-      orange: createExtendedColorScale(orange, orangeAlpha),
-      orangeAlpha,
-      pink: createExtendedColorScale(pink, pinkAlpha),
-      pinkAlpha,
-      plum: createExtendedColorScale(plum, plumAlpha),
-      plumAlpha,
-      purple: createExtendedColorScale(purple, purpleAlpha),
-      purpleAlpha,
-      red: createExtendedColorScale(red, redAlpha),
-      redAlpha,
-      ruby: createExtendedColorScale(ruby, rubyAlpha),
-      rubyAlpha,
-      sky: createExtendedColorScale(sky, skyAlpha),
-      skyAlpha,
-      teal: createExtendedColorScale(teal, tealAlpha),
-      tealAlpha,
-      tomato: createExtendedColorScale(tomato, tomatoAlpha),
-      tomatoAlpha,
-      violet: createExtendedColorScale(violet, violetAlpha),
-      violetAlpha,
-      yellow: createExtendedColorScale(yellow, yellowAlpha),
-      yellowAlpha,
+      ...BASE_EXTENDED_COLORS,
+      gray: EXTENDED_GRAY_SCALES[grayColor] ?? EXTENDED_GRAY_SCALES.gray,
     },
     space: scaledSpace,
     radii: scaledRadii,
@@ -377,7 +385,7 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
 /**
  * Default theme instance
  */
-export const defaultTheme = createTheme();
+export const defaultTheme = /*#__PURE__*/ createTheme();
 
 /**
  * Get current theme colors for the specified mode (light/dark)

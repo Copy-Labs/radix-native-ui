@@ -79,8 +79,13 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
     // Animated value for pulse effect
     const pulseAnim = useRef(new Animated.Value(0)).current;
 
-    // Set up the pulsing animation
+    // Only run the infinite pulse animation while actually loading
     useEffect(() => {
+      if (!loading) {
+        pulseAnim.setValue(0);
+        return;
+      }
+
       const animation = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, {
@@ -99,7 +104,7 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
       return () => {
         animation.stop();
       };
-    }, [pulseAnim]);
+    }, [loading, pulseAnim]);
 
     // Pulse via opacity on a static theme-gray background. Animating the
     // *color* would force the JS driver (native driver only supports

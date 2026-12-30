@@ -11,7 +11,7 @@ import {
 } from '../../theme/color-helpers';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import type { Color } from '../../theme';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import { triggerHaptic } from '../../utils';
 
 interface CheckboxProps {

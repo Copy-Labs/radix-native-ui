@@ -3,6 +3,7 @@ import React, {
   useContext,
   useState,
   useCallback,
+  useMemo,
   useRef,
   useEffect,
   type ReactNode,
@@ -99,21 +100,24 @@ const TooltipRoot = ({
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 
+  const contextValue = useMemo<TooltipContextValue>(
+    () => ({
+      open,
+      onOpenChange: handleOpenChange,
+      colors,
+      grayAlpha,
+      radii,
+      delayDuration,
+      longPressDuration,
+      anchorRef,
+      anchorPosition,
+      measureAnchor,
+    }),
+    [open, handleOpenChange, colors, grayAlpha, radii, delayDuration, longPressDuration, anchorRef, anchorPosition, measureAnchor]
+  );
+
   return (
-    <TooltipContext.Provider
-      value={{
-        open,
-        onOpenChange: handleOpenChange,
-        colors,
-        grayAlpha,
-        radii,
-        delayDuration,
-        longPressDuration,
-        anchorRef,
-        anchorPosition,
-        measureAnchor,
-      }}
-    >
+    <TooltipContext.Provider value={contextValue}>
       {children}
     </TooltipContext.Provider>
   );

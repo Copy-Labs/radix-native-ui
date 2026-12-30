@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
   Modal,
   TouchableWithoutFeedback,
@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { Text } from '../typography';
-import { type ButtonProps, Heading } from '../../components';
-import { Button } from '../../components';
+import { Heading } from '../typography/Heading';
+import { Button, type ButtonProps } from '../forms/Button';
 import type { BaseColorScale, Color, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import type { HeadingProps } from '../typography/Heading';
@@ -71,8 +71,13 @@ export const AlertDialogRoot = ({
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const radii = theme.radii;
 
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, colors, radii }),
+    [open, handleOpenChange, colors, radii]
+  );
+
   return (
-    <AlertDialogContext.Provider value={{ open, onOpenChange: handleOpenChange, colors, radii }}>
+    <AlertDialogContext.Provider value={contextValue}>
       {children}
     </AlertDialogContext.Provider>
   );

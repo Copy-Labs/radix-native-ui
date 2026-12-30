@@ -17,7 +17,7 @@ import { Slot } from '../utilities/Slot';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
-import { Flex } from '../../components';
+import { Flex } from '../layout/Flex';
 
 const AnimatedLabelText = Animated.createAnimatedComponent(PrimitiveText);
 

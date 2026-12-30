@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
+  useWindowDimensions,
   PanResponder,
   type StyleProp,
   ViewStyle,
@@ -30,8 +31,8 @@ import {
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { Text } from '../typography';
-import { type ButtonProps, Heading } from '../../components';
-import { Button } from '../../components';
+import { Heading } from '../typography/Heading';
+import { Button, type ButtonProps } from '../forms/Button';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
@@ -197,7 +198,7 @@ export const BottomSheetRoot = ({
   const [currentSnapIndex, setCurrentSnapIndex] = useState(defaultSnapPoint);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
-  const { height: screenHeight } = Dimensions.get('window');
+  const { height: screenHeight } = useWindowDimensions();
 
   // Calculate snap heights
   const snapHeights = useMemo(
@@ -415,38 +416,59 @@ export const BottomSheetRoot = ({
     if (open) {
       translateY.setValue(maxSnapHeight);
       offsetRef.current = maxSnapHeight;
-      // Animate open after a small delay
-      const timer = setTimeout(() => {
+      // Animate open on next animation frame instead of a 50ms timeout lag
+      const frame = requestAnimationFrame(() => {
         animateToSnapPoint(currentSnapIndex);
-      }, 50);
-      return () => clearTimeout(timer);
+      });
+      return () => cancelAnimationFrame(frame);
     }
     translateY.setValue(maxSnapHeight);
     offsetRef.current = maxSnapHeight;
   }, [open]);
 
+  const contextValue = useMemo(
+    () => ({
+      open,
+      onOpenChange: handleOpenChange,
+      colors,
+      grayAlpha,
+      radii,
+      snapPoints,
+      currentSnapIndex,
+      onSnapChange: handleSnapChange,
+      translateY,
+      snapHeights,
+      targetSnapHeight,
+      maxSnapHeight,
+      screenHeight,
+      panHandlers: panResponder.panHandlers,
+      requestClose: animateClose,
+      onScrollTouchStart: markScrollTouch,
+      safeAreaInsets,
+    }),
+    [
+      open,
+      handleOpenChange,
+      colors,
+      grayAlpha,
+      radii,
+      snapPoints,
+      currentSnapIndex,
+      handleSnapChange,
+      translateY,
+      snapHeights,
+      targetSnapHeight,
+      maxSnapHeight,
+      screenHeight,
+      panResponder.panHandlers,
+      animateClose,
+      markScrollTouch,
+      safeAreaInsets,
+    ]
+  );
+
   return (
-    <BottomSheetContext.Provider
-      value={{
-        open,
-        onOpenChange: handleOpenChange,
-        colors,
-        grayAlpha,
-        radii,
-        snapPoints,
-        currentSnapIndex,
-        onSnapChange: handleSnapChange,
-        translateY,
-        snapHeights,
-        targetSnapHeight,
-        maxSnapHeight,
-        screenHeight,
-        panHandlers: panResponder.panHandlers,
-        requestClose: animateClose,
-        onScrollTouchStart: markScrollTouch,
-        safeAreaInsets,
-      }}
-    >
+    <BottomSheetContext.Provider value={contextValue}>
       {children}
     </BottomSheetContext.Provider>
   );

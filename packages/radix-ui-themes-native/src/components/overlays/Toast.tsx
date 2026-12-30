@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getVariantColors, getColorAlpha } from '../../theme/color-helpers';
-import { useThemeContext } from '../../theme/ThemeProvider';
+import { useToastStateContext, useToastActionsContext } from '../../theme/ThemeProvider';
 import type { Color } from '../../theme';
 import {
   type ToastVariant,
@@ -46,18 +46,18 @@ import { XIcon } from '../utilities/icons';
 // Toast Context - Uses ThemeContext from ThemeProvider
 // ============================================================================
 
-// Re-export useToastContext that uses ThemeContext
+// Re-export useToastContext backed by isolated Toast contexts
 export const useToastContext = (): ToastContextValue => {
-  const context = useThemeContext();
-  // Return only toast-related values
+  const { toastConfig, toasts } = useToastStateContext();
+  const { showToast, hideToast, removeToast, hideAllToasts, updateToast } = useToastActionsContext();
   return {
-    config: context.toastConfig,
-    toasts: context.toasts,
-    showToast: context.showToast,
-    hideToast: context.hideToast,
-    removeToast: context.removeToast,
-    hideAllToasts: context.hideAllToasts,
-    updateToast: context.updateToast,
+    config: toastConfig,
+    toasts,
+    showToast,
+    hideToast,
+    removeToast,
+    hideAllToasts,
+    updateToast,
   };
 };
 

@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, type ViewStyle, Animated, Easing, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import {
   getAccentColor,
   getContrast,

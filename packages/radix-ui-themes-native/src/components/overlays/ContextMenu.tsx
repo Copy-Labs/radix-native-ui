@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef, useEffect, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from 'react';
 import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
@@ -88,8 +88,13 @@ export const ContextMenuRoot = ({
   // Default size is 2, will be overridden by ContextMenuContent
   const [size, setSize] = useState<ContextMenuSize>(2);
 
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, position, setPosition, colors, radii, size }),
+    [open, handleOpenChange, position, colors, radii, size]
+  );
+
   return (
-    <ContextMenuContext.Provider value={{ open, onOpenChange: handleOpenChange, position, setPosition, colors, radii, size }}>
+    <ContextMenuContext.Provider value={contextValue}>
       {children}
     </ContextMenuContext.Provider>
   );

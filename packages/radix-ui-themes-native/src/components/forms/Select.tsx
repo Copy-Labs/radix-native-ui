@@ -279,8 +279,8 @@ export const SelectRoot = ({
   // component in the library, it falls back to the theme accent.
   const accentColor = color ?? theme.accentColor;
 
-  return (
-    <SelectContext.Provider value={{
+  const contextValue = React.useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       value,
@@ -294,12 +294,35 @@ export const SelectRoot = ({
       size,
       selectedItemText,
       setSelectedItemText,
-      itemTexts: itemTexts,
+      itemTexts,
       registerItem,
       unregisterItem,
       color: accentColor,
       variant,
-    }}>
+    }),
+    [
+      open,
+      handleOpenChange,
+      value,
+      handleValueChange,
+      disabled,
+      colors,
+      radii,
+      anchorRef,
+      anchorPosition,
+      measureAnchor,
+      size,
+      selectedItemText,
+      itemTexts,
+      registerItem,
+      unregisterItem,
+      accentColor,
+      variant,
+    ]
+  );
+
+  return (
+    <SelectContext.Provider value={contextValue}>
       {children}
     </SelectContext.Provider>
   );

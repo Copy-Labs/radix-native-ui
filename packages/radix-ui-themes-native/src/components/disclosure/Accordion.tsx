@@ -4,6 +4,7 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   type ReactNode,
   type ComponentRef,
@@ -163,15 +164,18 @@ const AccordionRoot = React.forwardRef<
       [isControlled, onValueChange]
     );
 
-    const contextValue: AccordionContextValue = {
-      type,
-      value: currentValue,
-      onValueChange: handleValueChange,
-      collapsible,
-      disabled,
-      dir,
-      size,
-    };
+    const contextValue = useMemo<AccordionContextValue>(
+      () => ({
+        type,
+        value: currentValue,
+        onValueChange: handleValueChange,
+        collapsible,
+        disabled,
+        dir,
+        size,
+      }),
+      [type, currentValue, handleValueChange, collapsible, disabled, dir, size]
+    );
 
     return (
       <AccordionContext.Provider value={contextValue}>
@@ -225,11 +229,14 @@ const AccordionItem = React.forwardRef<
 
   const isDisabled = context.disabled || disabled;
 
-  const itemContextValue: AccordionItemContextValue = {
-    value,
-    open: isOpen,
-    disabled: isDisabled,
-  };
+  const itemContextValue = useMemo<AccordionItemContextValue>(
+    () => ({
+      value,
+      open: isOpen,
+      disabled: isDisabled,
+    }),
+    [value, isOpen, isDisabled]
+  );
 
   const itemStyle: ViewStyle = {
     borderBottomWidth: 1,

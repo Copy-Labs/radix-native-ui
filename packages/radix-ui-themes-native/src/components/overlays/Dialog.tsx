@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
   Modal,
   TouchableWithoutFeedback,
@@ -13,8 +13,8 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { Text } from '../typography';
-import { type ButtonProps, Heading } from '../../components';
-import { Button } from '../../components';
+import { Heading } from '../typography/Heading';
+import { Button, type ButtonProps } from '../forms/Button';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import { XIcon } from '../utilities/icons';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
@@ -75,8 +75,13 @@ export const DialogRoot = ({
   const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
+  const contextValue = useMemo(
+    () => ({ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }),
+    [open, handleOpenChange, colors, grayAlpha, radii]
+  );
+
   return (
-    <DialogContext.Provider value={{ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }}>
+    <DialogContext.Provider value={contextValue}>
       {children}
     </DialogContext.Provider>
   );

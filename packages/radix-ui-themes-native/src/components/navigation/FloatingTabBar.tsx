@@ -423,6 +423,17 @@ const FloatingTabBarRoot = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeValue, layoutTick, effectivePillWidth]);
 
+  const snapBackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (snapBackTimerRef.current) {
+        clearTimeout(snapBackTimerRef.current);
+        snapBackTimerRef.current = null;
+      }
+    };
+  }, []);
+
   // -------------------------------------------------------------------------
   // Drag-to-select responder. Same model as Sidebar: horizontal-dominant
   // capture (so vertical page scrolls and plain taps are untouched), zone
@@ -487,7 +498,9 @@ const FloatingTabBarRoot = ({
         // A commit lands through state (the [activeValue] effect then springs
         // the pill). Only if the value did NOT change — a controlled parent
         // rejecting the drag — does this timer need to snap the pill back.
-        setTimeout(() => {
+        if (snapBackTimerRef.current) clearTimeout(snapBackTimerRef.current);
+        snapBackTimerRef.current = setTimeout(() => {
+          snapBackTimerRef.current = null;
           if (!draggingRef.current && activeRef.current === prevActive) {
             positionPill(activeRef.current, { animate: true, spring: true });
           }

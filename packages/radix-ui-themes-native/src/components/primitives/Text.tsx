@@ -1,6 +1,6 @@
 import React from 'react';
-import { Text as RNText, TextProps as RNTextProps } from 'react-native';
-import { useTheme } from '../../hooks/useTheme';
+import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+import { useTheme, useThemeMode } from '../../hooks/useTheme';
 
 export interface TextProps extends RNTextProps {
   /**
@@ -13,7 +13,7 @@ export const RnText = React.memo(
   React.forwardRef<React.ComponentRef<typeof RNText>, TextProps>(
     ({ style, selectable, ...rest }, ref) => {
       const theme = useTheme();
-      const mode = theme.name === 'dark' ? 'dark' : 'light';
+      const mode = useThemeMode();
       const colors = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
 
       return (

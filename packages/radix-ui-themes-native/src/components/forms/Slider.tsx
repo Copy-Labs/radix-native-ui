@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import {
   StyleSheet,
+  Platform,
   type StyleProp,
   type ViewStyle,
   Animated,
@@ -19,7 +20,7 @@ import {
 import type { SizeInput } from '../../utils/size';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import {
   getGrayAlpha,
   getVariantColors,
@@ -213,16 +214,29 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
 
     // Determine if controlled or uncontrolled
     const isControlled = controlledValue !== undefined;
+    const controlledIsArray = Array.isArray(controlledValue);
+    const controlledFirst = controlledIsArray ? controlledValue[0] : controlledValue;
+    const controlledSecond = controlledIsArray ? controlledValue[1] : undefined;
+
     const initialValues = useMemo(
       () => normalizeValue(isControlled ? controlledValue : defaultValue),
-      [isControlled, controlledValue, defaultValue]
+      // Only needed for initial state of uncontrolled mode
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      []
     );
 
     // Internal state for uncontrolled mode
     const [internalValues, setInternalValues] = useState<number[]>(initialValues);
 
-    // Current values (controlled or uncontrolled)
-    const values = isControlled ? normalizeValue(controlledValue) : internalValues;
+    // Stable current values array so controlled renders don't re-trigger springs on every render
+    const controlledNormalized = useMemo(() => {
+      if (!isControlled) return null;
+      return controlledIsArray
+        ? normalizeValue([controlledFirst as number, controlledSecond as number])
+        : normalizeValue(controlledFirst as number);
+    }, [isControlled, controlledIsArray, controlledFirst, controlledSecond]);
+
+    const values = controlledNormalized ?? internalValues;
     const isRange = isRangeValue(isControlled ? controlledValue : defaultValue) || values.length > 1;
 
     // Track layout measurements
@@ -251,8 +265,10 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
     // Animated values for thumb positions (normalized 0-1)
     // Initialize with correct positions using a helper function
     const getInitialPosition = (val: number) => {
+      const range = max - min;
+      if (range <= 0) return 0;
       const clampedValue = Math.min(Math.max(val, min), max);
-      return (clampedValue - min) / (max - min);
+      return (clampedValue - min) / range;
     };
 
     const thumbAnimations = useRef<Animated.Value[]>(
@@ -293,8 +309,10 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
     // Convert value to normalized position (0-1)
     const valueToPosition = useCallback(
       (val: number) => {
+        const range = maxRef.current - minRef.current;
+        if (range <= 0) return 0;
         const clampedValue = Math.min(Math.max(val, minRef.current), maxRef.current);
-        return (clampedValue - minRef.current) / (maxRef.current - minRef.current);
+        return (clampedValue - minRef.current) / range;
       },
       []
     );
@@ -328,9 +346,19 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
       });
     }, [values, valueToPosition]);
 
-    // Handle track layout
+    // Handle track layout (supports both native measureInWindow and web getBoundingClientRect)
     const handleTrackLayout = useCallback((event: LayoutChangeEvent) => {
       const { x, y, width } = event.nativeEvent.layout;
+      if (Platform.OS === 'web') {
+        const el = trackLayoutRef.current as unknown as HTMLElement | null;
+        if (el && typeof el.getBoundingClientRect === 'function') {
+          const rect = el.getBoundingClientRect();
+          setTrackLayout({ x, y, width: rect.width || width, pageX: rect.left, pageY: rect.top });
+          return;
+        }
+        setTrackLayout({ x, y, width, pageX: x, pageY: y });
+        return;
+      }
       trackLayoutRef.current?.measureInWindow((pageX, pageY) => {
         setTrackLayout({ x, y, width, pageX, pageY });
       });
@@ -475,7 +503,25 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
       activeThumbIndexRef.current = activeThumbIndex;
     }, [activeThumbIndex]);
 
-    // Pan responder for drag gestures
+    // Keep PanResponder callbacks fresh via ref to avoid stale closures
+    const panCallbacksRef = useRef({
+      getNearestThumbIndex,
+      handleDrag,
+      handleTrackPress,
+      handleValueChangeEnd,
+      globalHaptics,
+      hapticFeedback,
+    });
+    panCallbacksRef.current = {
+      getNearestThumbIndex,
+      handleDrag,
+      handleTrackPress,
+      handleValueChangeEnd,
+      globalHaptics,
+      hapticFeedback,
+    };
+
+    // Pan responder for drag and tap-to-seek gestures
     const panResponder = useRef(
       PanResponder.create({
         onStartShouldSetPanResponder: () => !disabledRef.current,
@@ -488,7 +534,7 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
 
           const touchX = event.nativeEvent.locationX;
           const position = Math.max(0, Math.min(1, touchX / trackLayoutRef2.current.width));
-          const nearestIndex = getNearestThumbIndex(position);
+          const nearestIndex = panCallbacksRef.current.getNearestThumbIndex(position);
 
           setActiveThumbIndex(nearestIndex);
           activeThumbIndexRef.current = nearestIndex;
@@ -499,28 +545,33 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
           gestureState: PanResponderGestureState
         ) => {
           if (activeThumbIndexRef.current !== null) {
-            handleDrag(gestureState, activeThumbIndexRef.current);
+            panCallbacksRef.current.handleDrag(gestureState, activeThumbIndexRef.current);
           }
         },
-        onPanResponderRelease: () => {
+        onPanResponderRelease: (event: GestureResponderEvent) => {
           setActiveThumbIndex(null);
           activeThumbIndexRef.current = null;
-          handleValueChangeEnd(valuesRef.current);
-          // One confirmation per gesture, on commit — not on touch-down too.
-          if (didDragRef.current) {
+          const { handleTrackPress: onTrackTap, handleValueChangeEnd: onEnd, globalHaptics: gHaptics, hapticFeedback: lHaptics } =
+            panCallbacksRef.current;
+          if (!didDragRef.current) {
+            // Plain tap on the track without dragging: seek to tapped position
+            onTrackTap(event);
+          } else {
             didDragRef.current = false;
-            if (globalHaptics && hapticFeedback) {
-              triggerHaptic('selection');
-            }
+            onEnd(valuesRef.current);
+          }
+          // One confirmation per gesture, on commit — not on touch-down too.
+          if (gHaptics && lHaptics) {
+            triggerHaptic('selection');
           }
         },
         onPanResponderTerminate: () => {
           setActiveThumbIndex(null);
           activeThumbIndexRef.current = null;
-          handleValueChangeEnd(valuesRef.current);
+          panCallbacksRef.current.handleValueChangeEnd(valuesRef.current);
           if (didDragRef.current) {
             didDragRef.current = false;
-            if (globalHaptics && hapticFeedback) {
+            if (panCallbacksRef.current.globalHaptics && panCallbacksRef.current.hapticFeedback) {
               triggerHaptic('selection');
             }
           }
@@ -542,16 +593,7 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
         default:
           return isDark ? grayScale['5'] : grayAlpha['6'];
       }
-      /*if (variant === 'solid') {
-        return isDark ? grayAlpha['7'] : grayAlpha['6'];
-      } else if (variant === 'outline') {
-        return 'transparent';
-      } else if (variant === 'surface' || 'soft') {
-        return variantColors.backgroundColor
-      }
-      // surface variant
-      return colorAlpha['3'];*/
-    }, [variant, isDark, grayAlpha, colorAlpha]);
+    }, [variant, isDark, grayScale, grayAlpha, variantColors.backgroundColor]);
 
     const filledTrackColor = useMemo(() => {
       if (highContrast) {
@@ -564,11 +606,11 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
       if (['outline', 'surface'].includes(variant)) {
         return {
           borderWidth: 0.4,
-          borderColor: variantColors.borderColor, // colorScale[8]
+          borderColor: variantColors.borderColor,
         };
       }
-      return {borderWidth: 0.5, borderColor: 'transparent'};
-    }, [variant, colorAlpha]);
+      return { borderWidth: 0.5, borderColor: 'transparent' };
+    }, [variant, variantColors.borderColor]);
 
     // Interpolated thumb positions
     const getThumbTranslateX = useCallback(

@@ -4,7 +4,7 @@ export default defineConfig({
   entry: ['src/index.ts'],
   format: ['cjs', 'esm'],
   dts: true,
+  unbundle: true,
   outDir: 'dist',
   clean: true,
-  // Auto-resolves @/ paths from tsconfig.json ✅
 });

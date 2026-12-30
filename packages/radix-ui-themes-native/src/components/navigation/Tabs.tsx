@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import { StyleSheet, type StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from '../primitives';
 import { Text } from '../typography';
@@ -75,8 +75,13 @@ export const TabsRoot = ({
   const accentColor = getAccentColor(theme, mode)[9];
   const radii = theme.radii;
 
+  const contextValue = useMemo(
+    () => ({ value, onValueChange: handleValueChange, colors, grayAlpha, accentColor, radii }),
+    [value, handleValueChange, colors, grayAlpha, accentColor, radii]
+  );
+
   return (
-    <TabsContext.Provider value={{ value, onValueChange: handleValueChange, colors, grayAlpha, accentColor, radii }}>
+    <TabsContext.Provider value={contextValue}>
       <View style={styles.root}>{children}</View>
     </TabsContext.Provider>
   );

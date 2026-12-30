@@ -3,7 +3,7 @@ import React, { type ReactNode } from 'react';
 import { StyleSheet, type ViewStyle, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import { Color, getContrast, getVariantColors } from '../../theme';
 import {
   getAccentColor,

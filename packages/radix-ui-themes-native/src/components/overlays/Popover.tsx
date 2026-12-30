@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import {
   View,
   StyleSheet,
@@ -82,8 +82,8 @@ export const PopoverRoot = ({
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 
-  return (
-    <PopoverContext.Provider value={{
+  const contextValue = useMemo(
+    () => ({
       open,
       onOpenChange: handleOpenChange,
       colors,
@@ -93,7 +93,12 @@ export const PopoverRoot = ({
       anchorRef,
       anchorPosition,
       measureAnchor,
-    }}>
+    }),
+    [open, handleOpenChange, colors, grayAlpha, accentColor, radii, anchorRef, anchorPosition, measureAnchor]
+  );
+
+  return (
+    <PopoverContext.Provider value={contextValue}>
       {children}
     </PopoverContext.Provider>
   );

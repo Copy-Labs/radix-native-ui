@@ -22,7 +22,7 @@ import {
   getContrast,
 } from '../../theme/color-helpers';
 import type { Color, RadiusSize } from '../../theme';
-import { Checkbox } from '../../components';
+import { Checkbox } from './Checkbox';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import { triggerHaptic } from '../../utils';
 

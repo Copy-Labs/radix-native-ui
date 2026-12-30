@@ -201,9 +201,10 @@ export function contentScaleFor(variant: SidebarVariant): number {
 export function sidebarBaseLeft(
   _variant: SidebarVariant,
   side: SidePosition,
-  width: number
+  width: number,
+  screenWidth: number = Dimensions.get('window').width
 ): number {
-  return side === 'left' ? 0 : SCREEN_WIDTH - width;
+  return side === 'left' ? 0 : screenWidth - width;
 }
 
 /** Open-drawer resting offset: flush with the edge (translateX 0) on both sides. */
@@ -329,7 +330,7 @@ export const SidebarRoot = ({
   // out instead of popping.
   const [modalVisible, setModalVisible] = useState(open);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openFrameRef = useRef<number | null>(null);
 
   // Single source of truth: the sidebar's translateX, off-screen (closed) to
   // flush at the edge (open).
@@ -418,7 +419,10 @@ export const SidebarRoot = ({
       const fromValue = targetOpen ? rest.closed : rest.open;
       const toValue = targetOpen ? rest.open : rest.closed;
       slideRef.current = toValue;
-      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      if (openFrameRef.current !== null) {
+        cancelAnimationFrame(openFrameRef.current);
+        openFrameRef.current = null;
+      }
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
       // Native-driver animations never write back to the JS Animated.Value,
       // so `slide` is stale after every previous timing/spring. Re-anchor it
@@ -427,6 +431,7 @@ export const SidebarRoot = ({
       // from the wrong place (the failed re-open).
       slide.setValue(fromValue);
       const run = () => {
+        openFrameRef.current = null;
         Animated.timing(slide, {
           toValue,
           duration: animationDuration,
@@ -440,10 +445,9 @@ export const SidebarRoot = ({
       };
       if (variant === 'overlay' && targetOpen) {
         setModalVisible(true);
-        // Let the Modal's native tree mount before animating it (BottomSheet's
-        // 50 ms pattern) — an animation started in the mount frame can be
-        // dropped, leaving the drawer stuck off-screen while open.
-        openTimerRef.current = setTimeout(run, 50);
+        // Let the Modal's native tree mount on the current frame, then start
+        // the slide immediately on the next animation frame (avoiding a 50ms lag).
+        openFrameRef.current = requestAnimationFrame(run);
         return;
       }
       run();
@@ -471,7 +475,10 @@ export const SidebarRoot = ({
         settleInFlightRef.current = true;
       }
       slideRef.current = targetSlide;
-      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      if (openFrameRef.current !== null) {
+        cancelAnimationFrame(openFrameRef.current);
+        openFrameRef.current = null;
+      }
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
       if (targetOpen && variant === 'overlay') {
         setModalVisible(true);
@@ -512,7 +519,10 @@ export const SidebarRoot = ({
   const ensureModalMounted = useCallback(() => {
     if (variant !== 'overlay') return;
     if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
-    if (openTimerRef.current) clearTimeout(openTimerRef.current);
+    if (openFrameRef.current !== null) {
+      cancelAnimationFrame(openFrameRef.current);
+      openFrameRef.current = null;
+    }
     setModalVisible(true);
   }, [variant]);
 
@@ -535,7 +545,10 @@ export const SidebarRoot = ({
   // Clear pending mount/unmount timers if the Root goes away mid-animation.
   useEffect(
     () => () => {
-      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      if (openFrameRef.current !== null) {
+        cancelAnimationFrame(openFrameRef.current);
+        openFrameRef.current = null;
+      }
       if (exitTimerRef.current) clearTimeout(exitTimerRef.current);
     },
     []
@@ -561,36 +574,62 @@ export const SidebarRoot = ({
       children
     );
 
+  const contextValue = useMemo(
+    () => ({
+      open,
+      onOpenChange: handleOpenChange,
+      side,
+      variant,
+      width,
+      animationDuration,
+      colors,
+      grayAlpha,
+      radii,
+      globalHaptics,
+      slide,
+      mainTranslateX,
+      opacity,
+      mainScale,
+      revealDimOpacity,
+      contentScale,
+      slideRef,
+      safeAreaInsets,
+      updateDragPosition,
+      animateToState,
+      settleFromDrag,
+      commitOpenState: handleOpenChange,
+      // Only the overlay variant's Modal content uses this; inline variants
+      // get their responder from Container.
+      panHandlers: panResponder.panHandlers,
+    }),
+    [
+      open,
+      handleOpenChange,
+      side,
+      variant,
+      width,
+      animationDuration,
+      colors,
+      grayAlpha,
+      radii,
+      globalHaptics,
+      slide,
+      mainTranslateX,
+      opacity,
+      mainScale,
+      revealDimOpacity,
+      contentScale,
+      slideRef,
+      safeAreaInsets,
+      updateDragPosition,
+      animateToState,
+      settleFromDrag,
+      panResponder.panHandlers,
+    ]
+  );
+
   return (
-    <SidebarContext.Provider
-      value={{
-        open,
-        onOpenChange: handleOpenChange,
-        side,
-        variant,
-        width,
-        animationDuration,
-        colors,
-        grayAlpha,
-        radii,
-        globalHaptics,
-        slide,
-        mainTranslateX,
-        opacity,
-        mainScale,
-        revealDimOpacity,
-        contentScale,
-        slideRef,
-        safeAreaInsets,
-        updateDragPosition,
-        animateToState,
-        settleFromDrag,
-        commitOpenState: handleOpenChange,
-        // Only the overlay variant's Modal content uses this; inline variants
-        // get their responder from Container.
-        panHandlers: panResponder.panHandlers,
-      }}
-    >
+    <SidebarContext.Provider value={contextValue}>
       {body}
     </SidebarContext.Provider>
   );
