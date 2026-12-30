@@ -1,0 +1,55 @@
+---
+title: Skeleton
+description: Placeholder loading state that pulses using theme gray tokens on the native driver.
+---
+
+# Skeleton
+
+`Skeleton` renders a pulsing placeholder while content is loading, automatically respecting light/dark mode, `grayColor`, and OS Reduced Motion settings.
+
+## Import
+
+```tsx
+import { Skeleton } from 'radix-native-ui';
+```
+
+## Usage
+
+```tsx
+import { Skeleton, Text, Box } from 'radix-native-ui';
+
+// Wrap text inline
+<Text>
+  <Skeleton loading={isLoading}>Loaded heading text</Skeleton>
+</Text>
+
+// Wrap any component block
+<Skeleton loading={isLoading} width={200} height={44}>
+  <Box padding={12}>
+    <Text>Loaded content</Text>
+  </Box>
+</Skeleton>
+```
+
+## Props
+
+<PropTable>
+  <Prop name="loading" type="boolean" default="true">
+    When `true`, renders the pulsing placeholder. When `false`, renders `children` directly and stops the animation loop.
+  </Prop>
+  <Prop name="width" type="DimensionValue">
+    Optional explicit width for the skeleton placeholder.
+  </Prop>
+  <Prop name="height" type="DimensionValue">
+    Optional explicit height for the skeleton placeholder.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles for block skeletons.
+  </Prop>
+  <Prop name="textStyle" type="StyleProp<TextStyle>">
+    Custom styles for inline text skeletons.
+  </Prop>
+  <Prop name="accessibilityLabel" type="string" default="'Loading'">
+    Accessible label announced while loading.
+  </Prop>
+</PropTable>

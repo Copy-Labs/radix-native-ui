@@ -16,11 +16,12 @@ pnpm add radix-native-ui
 
 ## Peer Dependencies
 
-This package requires the following peer dependencies:
+This package requires:
 
-- `expo` >= 48
 - `react` >= 18
-- `react-native` >= 0.70
+- `react-native` >= 0.76
+- `expo` >= 51 *(optional)*
+- `expo-haptics` >= 12.0.0 *(optional)*
 
 ## Usage
 

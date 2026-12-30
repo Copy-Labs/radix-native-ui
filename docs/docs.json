@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "name": "Copy UI",
+  "name": "Radix Native UI",
   "logo": {
     "light": "/logo/inkscape-with-text-light.svg",
     "dark": "/logo/inkscape-with-text-transparent-dark.svg"
@@ -31,7 +31,7 @@
         {
           "anchor": "GitHub",
           "icon": "github",
-          "href": "https://github.com/Copy-Labs/radix-ui-native"
+          "href": "https://github.com/Copy-Labs/radix-native-ui"
         },
         {
           "anchor": "npm",
@@ -73,9 +73,14 @@
             "group": "Layout",
             "pages": [
               "components/layout/box",
+              "components/layout/center",
+              "components/layout/container",
               "components/layout/flex",
               "components/layout/grid",
-              "components/layout/container"
+              "components/layout/inset",
+              "components/layout/separator",
+              "components/layout/spacer",
+              "components/layout/stack"
             ]
           },
           {
@@ -87,6 +92,7 @@
               "components/typography/em",
               "components/typography/code",
               "components/typography/kbd",
+              "components/typography/link",
               "components/typography/blockquote"
             ]
           },
@@ -118,13 +124,16 @@
               "components/data-display/data-list",
               "components/data-display/fancy-list",
               "components/data-display/progress",
-              "components/data-display/spinner"
+              "components/data-display/skeleton",
+              "components/data-display/spinner",
+              "components/data-display/table"
             ]
           },
           {
             "group": "Navigation",
             "pages": [
               "components/navigation/tabs",
+              "components/navigation/tab-nav",
               "components/navigation/segmented-control",
               "components/navigation/floating-tab-bar"
             ]

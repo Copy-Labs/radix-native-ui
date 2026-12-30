@@ -61,8 +61,8 @@ Radix Native UI supports:
 
 Ensure the environment includes:
 
-- **React Native** >= 0.70
-- **Expo** >= 48
+- **React Native** >= 0.76
+- **Expo** >= 51 *(optional)*
 
 ---
 
@@ -213,7 +213,7 @@ Most components have built-in props for common styling:
 ### Available Semantic Props
 
 **Box/Layout:**
-- `padding`, `margin` (0-9 maps to theme space)
+- `padding`, `margin`, `gap` (numeric pixel values; use `theme.space[1..9]` for scaled spacing)
 - `flexDirection`: 'row' | 'column'
 - `justifyContent`: 'flex-start' | 'center' | 'flex-end' | 'space-between'
 - `alignItems`: 'flex-start' | 'center' | 'flex-end'

@@ -27,15 +27,16 @@ pnpm add radix-native-ui
 
 ## Peer Dependencies
 
-This package requires the following peer dependencies:
+This package requires:
 
 ```bash
-npm install react react-native expo
+npm install react react-native
 ```
 
 - `react` >= 18
-- `react-native` >= 0.70
-- `expo` >= 48
+- `react-native` >= 0.76
+- `expo` >= 51 *(optional)*
+- `expo-haptics` >= 12.0.0 *(optional — enables Taptic Engine on iOS and native Android haptics)*
 
 ---
 
@@ -129,6 +130,7 @@ function Example() {
 | `DataList` | Key-value list component |
 | `FancyList` | Enhanced list with styling |
 | `Progress` | Progress bar component |
+| `Skeleton` | Theme-aware pulsing loading placeholder |
 | `Spinner` | Loading indicator |
 | `Table` | Data table component |
 
@@ -153,6 +155,7 @@ function Example() {
 | `ContextMenu` | Long-press context menu |
 | `Toast` | Brief notification messages |
 | `BottomSheet` | Native slide-up sheet with gesture dismissal |
+| `Sidebar` | Swipeable navigation drawer (`overlay`, `push`, `under`, `reveal`) |
 | `Portal` | Render content at root level |
 
 ### Disclosure
