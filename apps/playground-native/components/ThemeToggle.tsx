@@ -31,9 +31,9 @@ export function ThemeToggle() {
       onPress={toggleThemeMode}
     >
       {mode === 'dark' ? (
-        <Ionicons name={'moon'} className='text-foreground' size={24} strokeWidth={1.25} />
+        <Ionicons name={'moon'} size={24} />
       ) : (
-        <Ionicons name={'sunny'} className='text-foreground' size={24} strokeWidth={1.25} />
+        <Ionicons name={'sunny'} size={24} />
       )}
     </IconButton>
   );
