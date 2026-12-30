@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-30
+
+### Added
+- **`Sidebar` navigation primitives & polish (core + `radix-native-ui/reanimated`)**:
+  - Added `Sidebar.Label` (uppercase tracked section captions) and `Sidebar.Footer` (bottom-pinned footer with hairline top divider).
+  - Upgraded `Sidebar.Item` with rounded inset pill geometry (`borderCurve: 'continuous'`), `AnimatedPressable` tactile feedback, `active` accent-tinted selection state, auto-tinted `icon`, `trailing` accessory slot, `disabled`, and `closeOnPress`.
+  - Wrapped `Sidebar.Portal` in `ModalOverlayHost` so `useToast()` notifications and nested `Select`/`Popover` menus render above an open drawer, and wired Android back-button `onRequestClose` on core `Sidebar`.
+- **`Select` trigger chrome & menu upgrades**:
+  - Added cohesive field trigger chrome matching `TextField`/`TextArea` on standalone `Select.Trigger` (`minHeight: 44`, `borderCurve: 'continuous'`, open/error focus ring, optional `label`, `placeholder`, `error`, and smoothly rotating `180°` chevron on `Select.Value`), preserving `asChild` for custom `<Button>` triggers.
+  - Added `matchTriggerWidth` (default `true`), `maxHeight` (default `320`), `itemVariant` (`'soft' | 'solid'`, default `'soft'`), and `Select.Item` `icon` + `description` props with a crisp geometric checkmark.
+  - Added `useOverlayPopInAnimation` spring scale + fade entrance, `getShadow(5, isDark)`, crisp light/dark borders, `useWindowDimensions()`, and `dimmed` opt-in on `Select.Overlay` (defaults to `transparent` to avoid double-dimming inside `BottomSheet`/`Dialog`).
+
+### Fixed
+- **`TextArea` native `autoGrow` clipping on iOS & Android**:
+  - Removed the redundant unflexed `<View>` wrapper from `RnTextInput` and replaced `TextArea`'s `wrap="wrap"` Flex wrapper with a clean flex container (`flex: 1, minWidth: 0`).
+  - Stopped pinning a fixed `height` on native `autoGrow` multiline inputs so iOS (`UITextView`) and Android (`ReactEditText`) expand and shrink smoothly via Yoga between `minHeight` and `maxHeight` without clipping the top line (retaining `onContentSizeChange`-driven `height` on Web).
+- **`Sidebar` iOS status-bar collision & drawer geometry**:
+  - Added platform safe-area defaults (`top: 54`, `bottom: 34` on iOS; status bar / `16` on Android) when `safeAreaInsets` is omitted so headers never overlap the status bar or Dynamic Island.
+  - Applied continuous outer squircle corners (`>= 20px`), hairline edge borders, softer backdrop scrim, clean `getShadow(6, isDark)` without forced Android `elevation` on overlay drawers, and spring open physics in `reanimated/Sidebar`.
+- **`Select` menu item clipping & controlled value sync**:
+  - Removed `flex: 1` from `Select.Content`'s `ScrollView` inside a shrink-wrapped floating container (fixing bottom-row clipping), added `keyboardShouldPersistTaps="handled"`, kept `overflow: 'hidden'` on an inner wrapper so iOS drop shadows are never clipped, and prioritized live value lookup in `Select.Value` so external state changes and resets stay in sync.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
