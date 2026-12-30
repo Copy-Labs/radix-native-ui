@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from 'react';
-import { View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
+import { Animated, View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, RadiusScale } from '../../theme';
@@ -287,7 +288,7 @@ export const ContextMenuContent = ({
   size = 2,
   style,
 }: ContextMenuContentProps) => {
-  const { colors, radii, position } = useContextMenuContext();
+  const { open, colors, radii, position } = useContextMenuContext();
   const theme = useTheme();
   const mode = useThemeMode();
   const contentRef = useRef<View>(null);
@@ -327,12 +328,17 @@ export const ContextMenuContent = ({
   // Get context value and update with size
   const contextValue = useContextMenuContext();
   const contextWithSize = { ...contextValue, size };
+  const isPositioned = Boolean(calculatedPosition);
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   return (
     <TouchableWithoutFeedback>
       <ContextMenuContext.Provider value={contextWithSize}>
-        <View
-          ref={contentRef}
+        <Animated.View
+          ref={contentRef as any}
           onLayout={handleLayout}
           style={[
             styles.content,
@@ -358,13 +364,14 @@ export const ContextMenuContent = ({
                 opacity: 0,
               }),
             },
+            isPositioned ? popInStyle : undefined,
             style,
           ]}
         >
           <View style={{ paddingVertical: theme.space[1] }}>
             {children}
           </View>
-        </View>
+        </Animated.View>
       </ContextMenuContext.Provider>
     </TouchableWithoutFeedback>
   );

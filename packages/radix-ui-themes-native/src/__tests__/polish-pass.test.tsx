@@ -2,12 +2,14 @@ import React from 'react';
 import { Modal, StyleSheet, TextInput as RNTextInput } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import {
+  AlertDialog,
   Avatar,
   Badge,
   BottomSheet,
   Box,
   Button,
   Card,
+  Dialog,
   Heading,
   Select,
   Text,
@@ -211,6 +213,32 @@ describe('Pre-release polish pass', () => {
       // Trigger a toast while BottomSheet is open: renders once inside the active Modal's top layer
       fireEvent.press(getByTestId('trigger-toast'));
       expect(getAllByText('Saved inside sheet').length).toBe(1);
+    });
+
+    it('renders Dialog and AlertDialog with Animated spring scale + opacity pop-in', () => {
+      const { getByText } = render(
+        <ThemeProvider>
+          <Dialog.Root open>
+            <Dialog.Portal>
+              <Dialog.Overlay />
+              <Dialog.Content>
+                <Dialog.Title>Spring Dialog</Dialog.Title>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+          <AlertDialog.Root open>
+            <AlertDialog.Portal>
+              <AlertDialog.Overlay />
+              <AlertDialog.Content>
+                <AlertDialog.Title>Spring Alert</AlertDialog.Title>
+              </AlertDialog.Content>
+            </AlertDialog.Portal>
+          </AlertDialog.Root>
+        </ThemeProvider>
+      );
+
+      expect(getByText('Spring Dialog')).toBeTruthy();
+      expect(getByText('Spring Alert')).toBeTruthy();
     });
   });
 });

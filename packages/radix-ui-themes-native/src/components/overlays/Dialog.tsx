@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
+  Animated,
   Modal,
   Platform,
   TouchableWithoutFeedback,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
@@ -232,11 +234,12 @@ export const DialogContent = ({
   hideCloseButton = false,
   size = 2,
 }: DialogContentProps) => {
-  const { onOpenChange, colors, grayAlpha, radii } = useDialog();
+  const { open, onOpenChange, colors, grayAlpha, radii } = useDialog();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.95 });
 
   // Get size-specific styles
   const sizeStyles = getSizeStyles(size, theme.space, radii);
@@ -252,7 +255,7 @@ export const DialogContent = ({
   const maxWidth = size <= 2 ? Math.min(screenWidth - 64, 400) : Math.min(screenWidth - 64, 500);
 
   return (
-    <View
+    <Animated.View
       style={[
         styles.content,
         {
@@ -273,6 +276,7 @@ export const DialogContent = ({
               }
             : null),
         },
+        popInStyle,
         style,
       ]}
     >
@@ -304,7 +308,7 @@ export const DialogContent = ({
           />
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 };
 

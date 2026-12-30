@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef, type ReactNode } from 'react';
 import {
+  Animated,
   View,
   StyleSheet,
   Pressable,
@@ -12,6 +13,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
@@ -225,7 +227,7 @@ export const PopoverContent = ({
   size = 2,
   style,
 }: PopoverContentProps) => {
-  const { colors, grayAlpha, radii, onOpenChange, anchorPosition } = usePopover();
+  const { open, colors, grayAlpha, radii, onOpenChange, anchorPosition } = usePopover();
   const theme = useTheme();
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
@@ -296,11 +298,16 @@ export const PopoverContent = ({
   // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
+  const isPositioned = hasValidPosition && hasContentSize;
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   return (
     <TouchableWithoutFeedback>
-      <View
-        ref={contentRef}
+      <Animated.View
+        ref={contentRef as any}
         onLayout={handleLayout}
         style={[
           styles.content,
@@ -315,7 +322,7 @@ export const PopoverContent = ({
             minWidth: sizeStyles.minWidth,
             maxWidth: sizeStyles.maxWidth,
             // Only apply position styles when we have valid measurements
-            ...(hasValidPosition && hasContentSize ? {
+            ...(isPositioned ? {
               position: 'absolute',
               top: position.top ?? 0,
               left: position.left ?? 0,
@@ -325,11 +332,12 @@ export const PopoverContent = ({
               opacity: 0,
             }),
           },
+          isPositioned ? popInStyle : undefined,
           style,
         ]}
       >
         {children}
-      </View>
+      </Animated.View>
     </TouchableWithoutFeedback>
   );
 };

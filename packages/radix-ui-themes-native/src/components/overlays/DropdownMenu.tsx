@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, useId, type ReactNode } from 'react';
-import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
+import { Animated, View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
   TextStyle, Vibration
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, getVariantColors, RadiusScale } from '../../theme';
@@ -342,7 +343,7 @@ export const DropdownMenuContent = ({
   size = 2,
   style,
 }: DropdownMenuContentProps) => {
-  const { colors, radii, anchorPosition } = useDropdownMenu();
+  const { open, colors, radii, anchorPosition } = useDropdownMenu();
   const theme = useTheme();
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
@@ -423,6 +424,11 @@ export const DropdownMenuContent = ({
   // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
+  const isPositioned = hasValidPosition && hasContentSize;
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    initialScale: 0.94,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
 
   // Create a new context with the size value for children
   const contextValue = useDropdownMenu();
@@ -431,23 +437,24 @@ export const DropdownMenuContent = ({
   return (
     <TouchableWithoutFeedback>
       <DropdownMenuContext.Provider value={contextWithSize}>
-        <View
-          ref={contentRef}
+        <Animated.View
+          ref={contentRef as any}
           onLayout={handleLayout}
           style={[
             styles.content,
             {
-              backgroundColor: colors[1],
+              backgroundColor: colors[2] || colors[1],
               borderRadius: radii.medium,
+              ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
               borderWidth: 1,
-              borderColor: colors[6],
+              borderColor: colors[5] || colors[6],
               // Apply size-based styles
               paddingVertical: sizeStyles.paddingVertical,
               paddingHorizontal: sizeStyles.paddingHorizontal,
               minWidth: sizeStyles.minWidth,
               maxWidth: sizeStyles.maxWidth,
               // Only apply position styles when we have valid measurements
-              ...(hasValidPosition && hasContentSize ? {
+              ...(isPositioned ? {
                 position: 'absolute',
                 top: position.top ?? 0,
                 left: position.left ?? 0,
@@ -457,11 +464,12 @@ export const DropdownMenuContent = ({
                 opacity: 0,
               }),
             },
+            isPositioned ? popInStyle : undefined,
             style,
           ]}
         >
           {children}
-        </View>
+        </Animated.View>
       </DropdownMenuContext.Provider>
     </TouchableWithoutFeedback>
   );
