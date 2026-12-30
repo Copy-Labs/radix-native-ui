@@ -1,10 +1,14 @@
-import type { Color, ColorValue } from '../../theme/types';
+import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
 import { type StyleProp, type TextStyle, Text as RNText } from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getColorScale } from '../../theme/color-helpers';
+import { resolveFontForWeight } from '../../theme/typography';
+import { toNumericSize, type SizeInput } from '../../utils/size';
+
+type HeadingSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 interface HeadingProps {
   /**
@@ -20,15 +24,15 @@ interface HeadingProps {
    */
   style?: StyleProp<TextStyle>;
   /**
-   * Heading size (1-5)
+   * Heading size (1-9, accepts number or string for Radix web compatibility)
    * @default 4
    */
-  size?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  size?: SizeInput<HeadingSize>;
   /**
    * Font weight
    * @default 'bold'
    */
-  weight?: 'light' | 'regular' | 'medium' | 'bold';
+  weight?: FontWeightKey;
   /**
    * Text align
    */
@@ -50,6 +54,14 @@ interface HeadingProps {
    */
   fontFamily?: string;
   /**
+   * Letter spacing override
+   */
+  letterSpacing?: number;
+  /**
+   * Enable tabular numerals (`fontVariant: ['tabular-nums']`)
+   */
+  tabularNums?: boolean;
+  /**
    * Opacity
    */
   opacity?: number;
@@ -69,6 +81,8 @@ const Heading = React.memo(
         truncate,
         numberOfLines,
         fontFamily,
+        letterSpacing,
+        tabularNums = false,
         opacity,
         ...rest
       },
@@ -78,9 +92,14 @@ const Heading = React.memo(
       const mode = useThemeMode();
       const isDark = mode === 'dark';
       const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-      const fontSizes = theme.typography.fontSizes[size];
+      const numericSize = (toNumericSize(size) ?? 4) as HeadingSize;
+      const fontSizes = theme.typography.fontSizes[numericSize] ?? theme.typography.fontSizes[4];
       const fontWeights = theme.typography.fontWeights;
       const headingFont = theme.typography.fonts.heading;
+
+      const resolvedFont = resolveFontForWeight(headingFont, weight, fontWeights, fontFamily, {
+        useTokenDefaultWeight: true,
+      });
 
       const isThemeColor = Boolean(
         color &&
@@ -96,15 +115,26 @@ const Heading = React.memo(
         () => ({
           fontSize: fontSizes.fontSize,
           lineHeight: fontSizes.lineHeight,
-          letterSpacing: fontSizes.letterSpacing,
-          fontFamily: fontFamily || headingFont.fontFamily,
-          fontWeight: fontWeights[weight] || headingFont.fontWeight,
+          letterSpacing: letterSpacing ?? fontSizes.letterSpacing,
+          ...(resolvedFont.fontFamily !== undefined && { fontFamily: resolvedFont.fontFamily }),
+          ...(resolvedFont.fontWeight !== undefined && { fontWeight: resolvedFont.fontWeight }),
           fontStyle: headingFont.fontStyle,
           textAlign: align,
           color: textColor,
+          ...(tabularNums && { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }),
           opacity,
         }),
-        [fontSizes, fontFamily, headingFont, fontWeights, weight, align, textColor, opacity]
+        [
+          fontSizes,
+          letterSpacing,
+          resolvedFont.fontFamily,
+          resolvedFont.fontWeight,
+          headingFont.fontStyle,
+          align,
+          textColor,
+          tabularNums,
+          opacity,
+        ]
       );
 
       const resolvedNumberOfLines = truncate ? (numberOfLines ?? 1) : numberOfLines;

@@ -211,10 +211,11 @@ const Button = React.memo(
       const activeColor = color || theme.accentColor;
       const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
       const selectedRadius = radius || theme.radius;
+      const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
 
       const variantColors = useMemo(
-        () => getVariantColors(theme, activeColor, mode, variant, highContrast),
-        [theme, activeColor, mode, variant, highContrast]
+        () => getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast),
+        [theme, activeColor, mode, variant, resolvedHighContrast]
       );
 
       // Get size values
@@ -309,6 +310,9 @@ const Button = React.memo(
           borderColor: variantColors.borderColor,
           borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
           borderRadius: sizeValues.borderRadius,
+          ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
+            ? { borderCurve: 'continuous' as const }
+            : null),
           paddingVertical: sizeValues.paddingVertical,
           paddingHorizontal: sizeValues.paddingHorizontal,
           width,

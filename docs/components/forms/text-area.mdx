@@ -71,7 +71,13 @@ import { TextArea } from 'radix-native-ui';
     Number of visible lines.
   </Prop>
   <Prop name="autoGrow" type="boolean" default="false">
-    Auto-grow height.
+    Automatically grows height as the user types, bounded by `minHeight` and `maxHeight` (ideal for chat composers with `TextArea.Slot` actions).
+  </Prop>
+  <Prop name="minHeight" type="number" default="44 (autoGrow) / 116">
+    Minimum input height in pixels.
+  </Prop>
+  <Prop name="maxHeight" type="number" default="160 (autoGrow) / 220">
+    Maximum input height in pixels before scrolling.
   </Prop>
   <Prop name="numberOfLines" type="number" default="4">
     Number of visible lines.

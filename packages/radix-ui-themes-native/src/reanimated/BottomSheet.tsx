@@ -44,9 +44,11 @@ import { getGrayAlpha } from '../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../theme';
 import { getShadow } from '../theme/shadows';
 import { triggerHaptic } from '../utils/haptics';
+import { ModalOverlayHost } from '../components/overlays/ModalOverlayHost';
 import {
   parseSnapPoint,
   sheetTopPadding,
+  useKeyboardHeight,
   type SnapPoint,
   type BottomSheetRootProps,
   type BottomSheetSafeAreaInsets,
@@ -91,6 +93,10 @@ interface ReanimatedBottomSheetContextValue {
   scrollAtTop: SharedValue<boolean>;
   requestClose: () => void;
   safeAreaInsets?: BottomSheetSafeAreaInsets;
+  isDynamic: boolean;
+  maxDynamicHeightPx: number;
+  reportContentHeight: (height: number) => void;
+  keyboardHeight: number;
 }
 
 const BottomSheetContext = createContext<ReanimatedBottomSheetContextValue | null>(null);
@@ -115,14 +121,19 @@ export const BottomSheetRoot = ({
   onOpenChange,
   snapPoints = ['50%', '90%'],
   defaultSnapPoint = 0,
+  dynamicSizing = false,
+  maxDynamicHeight = '85%',
+  keyboardBehavior = 'extend',
   onSnapPointChange,
   safeAreaInsets,
 }: BottomSheetRootProps) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [currentSnapIndex, setCurrentSnapIndex] = useState(defaultSnapPoint);
+  const [measuredContentHeight, setMeasuredContentHeight] = useState(0);
 
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
   const { height: screenHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(open && keyboardBehavior !== 'none');
 
   const theme = useTheme();
   const mode = useThemeMode();
@@ -133,9 +144,29 @@ export const BottomSheetRoot = ({
   const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
 
+  const isDynamic = dynamicSizing || snapPoints.includes('auto');
+  const effectiveSnapPoints = useMemo<SnapPoint[]>(
+    () => (dynamicSizing && !snapPoints.includes('auto') ? ['auto'] : snapPoints),
+    [dynamicSizing, snapPoints]
+  );
+
+  const maxDynamicHeightPx = useMemo(
+    () => parseSnapPoint(maxDynamicHeight === 'auto' ? '85%' : maxDynamicHeight, screenHeight),
+    [maxDynamicHeight, screenHeight]
+  );
+
+  const reportContentHeight = useCallback((height: number) => {
+    if (height > 0) {
+      setMeasuredContentHeight((prev) => (Math.abs(prev - height) < 1 ? prev : Math.ceil(height)));
+    }
+  }, []);
+
   const snapHeights = useMemo(
-    () => snapPoints.map((sp) => parseSnapPoint(sp, screenHeight)),
-    [snapPoints, screenHeight]
+    () =>
+      effectiveSnapPoints.map((sp) =>
+        parseSnapPoint(sp, screenHeight, measuredContentHeight, maxDynamicHeightPx)
+      ),
+    [effectiveSnapPoints, screenHeight, measuredContentHeight, maxDynamicHeightPx]
   );
 
   const maxSnapHeight = useMemo(
@@ -323,6 +354,10 @@ export const BottomSheetRoot = ({
       scrollAtTop,
       requestClose: animateClose,
       safeAreaInsets,
+      isDynamic,
+      maxDynamicHeightPx,
+      reportContentHeight,
+      keyboardHeight,
     }),
     [
       open,
@@ -341,6 +376,10 @@ export const BottomSheetRoot = ({
       scrollAtTop,
       animateClose,
       safeAreaInsets,
+      isDynamic,
+      maxDynamicHeightPx,
+      reportContentHeight,
+      keyboardHeight,
     ]
   );
 
@@ -395,7 +434,9 @@ export const BottomSheetPortal = ({ children }: BottomSheetPortalProps) => {
       supportedOrientations={['portrait', 'landscape']}
       onRequestClose={requestClose}
     >
-      <GestureHandlerRootView style={styles.modalRoot}>{children}</GestureHandlerRootView>
+      <GestureHandlerRootView style={styles.modalRoot}>
+        <ModalOverlayHost active={open}>{children}</ModalOverlayHost>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
@@ -441,7 +482,7 @@ export const BottomSheetOverlay = ({
 export const BottomSheetHandle = ({ style }: BottomSheetHandleProps) => {
   const theme = useTheme();
   const mode = useThemeMode();
-  const handleColor = mode === 'dark' ? theme.colors.gray.dark[8] : theme.colors.gray[8];
+  const handleColor = mode === 'dark' ? theme.colors.gray.dark[6] : theme.colors.gray[6];
 
   return (
     <Pressable style={styles.handleContainer}>
@@ -456,8 +497,18 @@ export const BottomSheetContent = ({
   size = 2,
   hideHandle = false,
 }: BottomSheetContentProps) => {
-  const { radii, translateY, panGesture, maxSnapHeight, screenHeight, safeAreaInsets } =
-    useBottomSheet();
+  const {
+    radii,
+    translateY,
+    panGesture,
+    maxSnapHeight,
+    screenHeight,
+    safeAreaInsets,
+    isDynamic,
+    maxDynamicHeightPx,
+    reportContentHeight,
+    keyboardHeight,
+  } = useBottomSheet();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
@@ -465,12 +516,14 @@ export const BottomSheetContent = ({
   const sizeStyles = getSizeStyles(size, theme.space, radii);
   const shadow = getShadow(6, isDark);
   const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  const sheetCornerRadius = Math.max(24, radii.large);
 
   const topInset =
     safeAreaInsets?.top ?? (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
-  const bottomInset = safeAreaInsets?.bottom ?? 0;
+  const bottomInset = keyboardHeight > 0 ? 0 : (safeAreaInsets?.bottom ?? 0);
   const paddingTop = sheetTopPadding(topInset, screenHeight, maxSnapHeight);
   const paddingBottom = 16 + bottomInset;
+  const availableHeight = Math.max(160, screenHeight - topInset - keyboardHeight - 16);
 
   const sheetAnimatedStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: translateY.value }],
@@ -479,17 +532,29 @@ export const BottomSheetContent = ({
   return (
     <GestureDetector gesture={panGesture}>
       <Animated.View
+        onLayout={isDynamic ? (e) => reportContentHeight(e.nativeEvent.layout.height) : undefined}
         style={[
           styles.content,
           {
             backgroundColor,
-            borderTopLeftRadius: radii.large,
-            borderTopRightRadius: radii.large,
-            height: maxSnapHeight,
+            borderTopLeftRadius: sheetCornerRadius,
+            borderTopRightRadius: sheetCornerRadius,
+            borderCurve: 'continuous',
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
+            ...(isDynamic
+              ? { maxHeight: Math.min(maxDynamicHeightPx, availableHeight) }
+              : { height: Math.min(maxSnapHeight, availableHeight) }),
+            bottom: keyboardHeight,
             paddingHorizontal: sizeStyles.paddingHorizontal,
             paddingTop,
             paddingBottom,
-            ...(shadow || {}),
+            ...(shadow
+              ? {
+                  ...shadow,
+                  ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+                }
+              : null),
           },
           sheetAnimatedStyle,
           style,

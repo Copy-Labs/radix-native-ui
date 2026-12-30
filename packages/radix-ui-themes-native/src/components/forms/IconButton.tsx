@@ -120,7 +120,8 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       return undefined; // Will use size-based default
     };*/
 
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast);
 
     // Get size values
     const getSizeValues = () => {
@@ -168,6 +169,9 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       borderWidth: variant === 'outline' ? 1 : 0,
       // borderRadius: customBorderRadius !== undefined ? customBorderRadius : sizeValues.borderRadius,
       borderRadius: sizeValues.borderRadius,
+      ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
+        ? { borderCurve: 'continuous' as const }
+        : null),
       opacity: disabled ? 0.5 : 1,
       alignItems: 'center',
       justifyContent: 'center',

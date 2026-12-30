@@ -1,9 +1,18 @@
 import React, { type ReactNode, useMemo } from 'react';
-import { StyleSheet, type StyleProp, ViewStyle } from 'react-native';
+import {
+  Platform,
+  StyleSheet,
+  type GestureResponderEvent,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { View } from '../primitives';
+import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
-import { Color, RadiusSize } from '../../theme';
+import { getShadow } from '../../theme/shadows';
+import type { Color, RadiusSize } from '../../theme';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 interface CardProps {
   /**
@@ -20,15 +29,15 @@ interface CardProps {
    */
   children: ReactNode;
   /**
-   * Radius variant mode for accessibility
+   * Radius variant mode
    * @default 'medium'
    */
   radius?: RadiusSize;
   /**
-   * Card size (affects padding)
+   * Card size (affects padding; 1-4, accepts number or string)
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4;
+  size?: SizeInput<1 | 2 | 3 | 4>;
   /**
    * High contrast mode for accessibility
    */
@@ -37,11 +46,40 @@ interface CardProps {
    * Card variant
    * @default 'solid'
    */
-  variant?: 'solid' | 'soft' | 'surface' | 'outline' | 'ghost';
+  variant?: 'solid' | 'soft' | 'surface' | 'classic' | 'outline' | 'ghost';
+  /**
+   * Press handler — when provided, Card automatically renders as an AnimatedPressable
+   * with tactile scale/opacity feedback, haptics, and web focus/hover polish.
+   */
+  onPress?: (event: GestureResponderEvent) => void;
+  /**
+   * Long-press handler — also upgrades Card to AnimatedPressable.
+   */
+  onLongPress?: (event: GestureResponderEvent) => void;
+  /**
+   * Disable press interaction when `onPress`/`onLongPress` is provided.
+   */
+  disabled?: boolean;
+  /**
+   * Enable/disable haptic feedback on pressable cards. @default true
+   */
+  hapticFeedback?: boolean;
+  /**
+   * Pressed scale for pressable cards. @default 0.98
+   */
+  pressedScale?: number;
+  /**
+   * Accessible label for pressable cards.
+   */
+  accessibilityLabel?: string;
   /**
    * Custom style
    */
   style?: StyleProp<ViewStyle>;
+  /**
+   * Optional testID
+   */
+  testID?: string;
 }
 
 interface CardFooterProps {
@@ -64,9 +102,16 @@ const Card = React.forwardRef<any, CardProps>(
       color,
       radius,
       size = 2,
-      highContrast = false,
+      highContrast,
       variant = 'solid',
+      onPress,
+      onLongPress,
+      disabled = false,
+      hapticFeedback = true,
+      pressedScale = 0.98,
+      accessibilityLabel,
       style,
+      testID,
       ...rest
     },
     ref
@@ -74,37 +119,53 @@ const Card = React.forwardRef<any, CardProps>(
     const theme = useTheme();
     const mode = useThemeMode();
     const isDark = mode === 'dark';
+    const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
     const selectedRadius = radius || theme.radius;
     const radii = theme.radii[selectedRadius] ?? theme.radii.medium;
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const numericSize = toNumericSize(size) ?? 2;
+    const baseVariant = variant === 'classic' ? 'surface' : variant;
+    const variantColors = getVariantColors(theme, activeColor, mode, baseVariant, resolvedHighContrast);
 
-    const sizeValues = useMemo(
-      () => {
-        switch (size) {
-          case 1:
-            return { padding: theme.space[3] };
-          case 2:
-          default:
-            return { padding: theme.space[4] };
-          case 3:
-            return { padding: theme.space[5] };
-          case 4:
-            return { padding: theme.space[6] };
-        }
-      },
-      [size, theme.space]
-    );
+    const sizeValues = useMemo(() => {
+      switch (numericSize) {
+        case 1:
+          return { padding: theme.space[3] };
+        case 2:
+        default:
+          return { padding: theme.space[4] };
+        case 3:
+          return { padding: theme.space[5] };
+        case 4:
+          return { padding: theme.space[6] };
+      }
+    }, [numericSize, theme.space]);
 
-    // Get variant styles - using alpha colors for better transparency
-    const getVariantStyles = () => {
+    const crispBorderColor = isDark ? grayScale['5'] : grayScale['4'];
+    const classicShadow = variant === 'classic' ? getShadow(2, isDark) : null;
+
+    const variantStyles: ViewStyle = useMemo(() => {
       switch (variant) {
+        case 'classic':
+          return {
+            backgroundColor: color ? variantColors.backgroundColor : isDark ? grayScale['2'] : '#ffffff',
+            borderColor: color ? variantColors.borderColor : crispBorderColor,
+            borderWidth: 1,
+            ...(classicShadow
+              ? {
+                  ...classicShadow,
+                  // Avoid muddy Android hardware elevation on dark surfaces
+                  ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+                }
+              : null),
+          };
         case 'surface':
           return {
-            backgroundColor: color ? variantColors.backgroundColor : isDark ? grayAlpha['2'] : grayAlpha['2'],
-            borderColor: color ? variantColors.borderColor : isDark ? grayAlpha['6'] : grayAlpha['8'],
-            borderWidth: 0.5,
+            backgroundColor: color ? variantColors.backgroundColor : isDark ? grayScale['2'] : '#ffffff',
+            borderColor: color ? variantColors.borderColor : crispBorderColor,
+            borderWidth: 1,
           };
         case 'soft':
           return {
@@ -115,8 +176,8 @@ const Card = React.forwardRef<any, CardProps>(
         case 'outline':
           return {
             backgroundColor: 'transparent',
-            borderColor: color ? variantColors.borderColor : isDark ? grayAlpha['6'] : grayAlpha['8'],
-            borderWidth: 0.6,
+            borderColor: color ? variantColors.borderColor : isDark ? grayScale['6'] : grayScale['5'],
+            borderWidth: 1,
           };
         case 'ghost':
           return {
@@ -127,21 +188,23 @@ const Card = React.forwardRef<any, CardProps>(
         case 'solid':
         default:
           return {
-            backgroundColor: color ? variantColors.backgroundColor : isDark ? grayAlpha['3'] : grayAlpha['4'],
-            borderColor: 'transparent',
-            borderWidth: 0,
+            backgroundColor: color ? variantColors.backgroundColor : isDark ? grayScale['2'] : grayAlpha['3'],
+            borderColor: isDark ? grayScale['4'] : 'transparent',
+            borderWidth: isDark ? 1 : 0,
           };
       }
-    };
+    }, [variant, color, variantColors, isDark, grayScale, grayAlpha, crispBorderColor, classicShadow]);
 
-    const variantStyles = getVariantStyles();
+    const resolvedBorderRadius = selectedRadius === 'full' ? 9999 : radii;
 
     const cardStyle: ViewStyle = {
-      backgroundColor: variantStyles.backgroundColor,
-      borderColor: variantStyles.borderColor,
-      borderWidth: variantStyles.borderWidth,
-      borderRadius: selectedRadius === 'full' ? 9999 : radii,
+      ...variantStyles,
+      borderRadius: resolvedBorderRadius,
+      ...(selectedRadius !== 'full' && resolvedBorderRadius > 0
+        ? { borderCurve: 'continuous' as const }
+        : null),
       padding: sizeValues.padding,
+      ...(disabled && (onPress || onLongPress) ? { opacity: 0.55 } : null),
     };
 
     if (asChild) {
@@ -156,9 +219,31 @@ const Card = React.forwardRef<any, CardProps>(
       return null;
     }
 
+    if (onPress || onLongPress) {
+      return (
+        <AnimatedPressable
+          ref={ref}
+          testID={testID}
+          onPress={onPress}
+          onLongPress={onLongPress}
+          disabled={disabled}
+          hapticFeedback={hapticFeedback}
+          pressedScale={pressedScale}
+          accessibilityRole="button"
+          accessibilityLabel={accessibilityLabel}
+          accessibilityState={{ disabled }}
+          style={[styles.card, cardStyle, style]}
+          {...rest}
+        >
+          {children}
+        </AnimatedPressable>
+      );
+    }
+
     return (
       <View
         ref={ref}
+        testID={testID}
         style={[styles.card, cardStyle, style]}
         {...rest}
       >
@@ -175,15 +260,15 @@ const CardFooter = ({ children, separate = true }: CardFooterProps) => {
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
-  const grayAlpha = getGrayAlpha(theme, mode);
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
   return (
     <View
       style={[
         styles.footer,
         separate && {
-          borderTopWidth: 1,
-          borderTopColor: grayAlpha['6'],
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: isDark ? grayScale['5'] : grayScale['4'],
           marginTop: theme.space[4],
           paddingTop: theme.space[4],
         },

@@ -332,6 +332,7 @@ export function resolveFloatingTabBarVisuals(params: {
   const surfaceStyle: ViewStyle = {
     backgroundColor: surfaceBackgroundColor,
     borderRadius: rawRadius,
+    ...(radius !== 'full' && rawRadius > 0 ? { borderCurve: 'continuous' as const } : null),
     marginHorizontal: inset,
     padding: metrics.barPadding,
     flexDirection: 'row',
@@ -355,6 +356,7 @@ export function resolveFloatingTabBarVisuals(params: {
     top: 0,
     bottom: 0,
     borderRadius: innerPillRadius,
+    ...(radius !== 'full' && innerPillRadius > 0 ? { borderCurve: 'continuous' as const } : null),
     backgroundColor: variant === 'dock' ? dockPillBg : (softColors.backgroundColor ?? grayScale['4']),
     borderWidth: variant === 'dock' ? 1 : 0,
     borderColor: variant === 'dock' ? dockPillBorder : 'transparent',

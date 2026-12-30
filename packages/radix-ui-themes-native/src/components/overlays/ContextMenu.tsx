@@ -3,6 +3,7 @@ import { View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimension
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, RadiusScale } from '../../theme';
 import {
@@ -184,19 +185,17 @@ interface ContextMenuPortalProps {
 }
 
 export const ContextMenuPortal = ({ children }: ContextMenuPortalProps) => {
-  const { open, onOpenChange } = useContextMenuContext();
+  const contextMenu = useContextMenuContext();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={contextMenu.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => onOpenChange(false)}
+      onRequestClose={() => contextMenu.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <ContextMenuContext.Provider value={contextMenu}>{children}</ContextMenuContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -338,10 +337,13 @@ export const ContextMenuContent = ({
           style={[
             styles.content,
             {
-              backgroundColor: mode === 'dark' ? colors[3] : colors[1],
+              backgroundColor: mode === 'dark' ? colors[2] : colors[1],
               borderRadius: theme.radii[theme.radius] || radii.medium,
-              // borderWidth: 1,
-              borderColor: colors[2],
+              ...((theme.radii[theme.radius] || radii.medium) > 0 && theme.radius !== 'full'
+                ? { borderCurve: 'continuous' as const }
+                : null),
+              borderWidth: 1,
+              borderColor: mode === 'dark' ? colors[5] : colors[4],
               paddingVertical: sizeStyles.paddingVertical,
               paddingHorizontal: sizeStyles.paddingHorizontal,
               minWidth: sizeStyles.minWidth,

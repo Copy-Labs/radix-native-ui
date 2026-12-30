@@ -1,15 +1,19 @@
 import React, { createContext, useContext, useEffect, useState, useMemo, useCallback, useRef, ReactNode } from 'react';
-import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance } from './types';
+import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance, ThemeOptions, ThemeFontOptions } from './types';
 import { createTheme } from './index';
 import { useDeviceColorScheme } from '../hooks/useColorScheme';
 import type { ToastConfig, ToastData, ToastOptions } from '../components/overlays/Toast.types';
 import { DEFAULT_TOAST_CONFIG } from '../components/overlays/Toast.types';
 import { ToastViewport, markEvictionOnOverflow } from '../components/overlays/Toast';
+import {
+  ToastOverlayRendererContext,
+  useHasActiveModalHost,
+} from '../components/overlays/ModalOverlayHost';
 
 // Gray color type based on available options in the theme
 type GrayColor = 'mauve' | 'olive' | 'sage' | 'sand' | 'slate' | 'gray';
 
-const EMPTY_THEME_OPTIONS: Partial<Theme> = {};
+const EMPTY_THEME_OPTIONS: ThemeOptions = {};
 
 interface ThemeContextValue {
   theme: Theme;
@@ -93,6 +97,17 @@ export interface ThemeProviderProps {
    * @default 'solid'
    */
   panelBackground?: 'solid' | 'translucent';
+  /**
+   * Global high-contrast default for solid buttons and interactive controls.
+   * Pair with `accentColor="gray"` for crisp monochrome black (light) <-> white (dark) inversion.
+   * @default false
+   */
+  highContrast?: boolean;
+  /**
+   * Custom typography font roles with optional per-weight Android font-family maps
+   * (e.g. `{ body: { weights: { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' } } }`).
+   */
+  fonts?: ThemeFontOptions;
 
   // ===== RUNTIME BEHAVIOR =====
   /**
@@ -125,7 +140,7 @@ export interface ThemeProviderProps {
    * Theme options object (legacy - use flat props instead)
    * If provided alongside flat props, flat props take precedence
    */
-  themeOptions?: Partial<Theme>;
+  themeOptions?: ThemeOptions;
 
   // ===== TOAST CONFIGURATION =====
   /**
@@ -227,14 +242,24 @@ const RootToastHost: React.FC<{
     [toastConfig, toasts]
   );
 
+  const renderToastViewport = useCallback(() => <ToastViewport />, []);
+
   return (
     <ToastActionsContext.Provider value={toastActionsValue}>
       <ToastStateContext.Provider value={toastStateValue}>
-        {children}
-        <ToastViewport />
+        <ToastOverlayRendererContext.Provider value={renderToastViewport}>
+          {children}
+          <RootAwareToastViewport />
+        </ToastOverlayRendererContext.Provider>
       </ToastStateContext.Provider>
     </ToastActionsContext.Provider>
   );
+};
+
+const RootAwareToastViewport: React.FC = () => {
+  const hasActiveModalHost = useHasActiveModalHost();
+  if (hasActiveModalHost) return null;
+  return <ToastViewport />;
 };
 
 /**
@@ -259,6 +284,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   grayColor,
   radius,
   scaling,
+  highContrast,
+  fonts,
   // Runtime props
   mode: initialMode,
   appearance,
@@ -318,15 +345,17 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   }, []);
 
   // Build theme config: flat props take precedence over themeOptions
-  const finalThemeOptions = useMemo(() => {
+  const finalThemeOptions = useMemo<ThemeOptions>(() => {
     return {
       ...themeOptions,
       ...(accentColor !== undefined && { accentColor }),
       ...(grayColor !== undefined && { grayColor }),
       ...(radius !== undefined && { radius }),
       ...(scaling !== undefined && { scaling }),
+      ...(highContrast !== undefined && { highContrast }),
+      ...(fonts !== undefined && { fonts }),
     };
-  }, [themeOptions, accentColor, grayColor, radius, scaling]);
+  }, [themeOptions, accentColor, grayColor, radius, scaling, highContrast, fonts]);
 
   const theme = useMemo(() => createTheme(finalThemeOptions), [finalThemeOptions]);
 

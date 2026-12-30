@@ -177,11 +177,31 @@ export interface FontSize {
   letterSpacing: number;
 }
 
+export type FontWeightKey =
+  | 'thin'
+  | 'light'
+  | 'regular'
+  | 'medium'
+  | 'semibold'
+  | 'bold'
+  | 'extrabold'
+  | 'black';
+
 export interface FontToken {
   fontFamily: string;
-  fontWeight: '300' | '400' | '500' | '600' | '700' | '800' | '900';
+  fontWeight: '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
   fontStyle?: 'normal' | 'italic';
+  /**
+   * Optional per-weight font family map for custom fonts on Android (and iOS),
+   * e.g. `{ regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' }`.
+   * Prevents Android from falling back to system Roboto when combining custom fontFamily with fontWeight.
+   */
+  weights?: Partial<Record<FontWeightKey, string>>;
 }
+
+export type FontTokenOverride = Partial<FontToken>;
+
+export type ThemeFontOptions = Partial<Record<keyof TypographyTokens['fonts'], FontTokenOverride>>;
 
 export interface TypographyTokens {
   fontSizes: {
@@ -286,7 +306,14 @@ export interface Theme extends ThemeTokens {
   radius: RadiusSize;
   grayColor: 'gray' | 'mauve' | 'olive' | 'sage' | 'sand' | 'slate';
   accentColor: Color;
+  /** Default high-contrast mode for solid/interactive controls (e.g. monochrome black/white inversion with `accentColor="gray"`). */
+  highContrast?: boolean;
 }
+
+export type ThemeOptions = Partial<Theme> & {
+  /** Convenience override for theme typography font roles (body, heading, code, etc.) with optional per-weight Android font-family maps. */
+  fonts?: ThemeFontOptions;
+};
 
 export type ThemeMode = 'light' | 'dark';
 

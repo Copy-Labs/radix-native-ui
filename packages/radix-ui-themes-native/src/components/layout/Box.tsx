@@ -137,6 +137,9 @@ const Box = React.memo(
           paddingVertical,
           borderWidth,
           borderRadius: radiusValue ?? borderRadiusProp,
+          ...(radius !== 'full' && (radiusValue ?? borderRadiusProp ?? 0) > 0
+            ? { borderCurve: 'continuous' as const }
+            : null),
           borderColor,
           ...(bgColor !== undefined && { backgroundColor: bgColor }),
           opacity,

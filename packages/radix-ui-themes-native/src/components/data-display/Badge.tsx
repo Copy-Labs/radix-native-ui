@@ -7,6 +7,7 @@ import type { Color, RadiusSize } from '../../theme';
 import {
   getVariantColors,
 } from '../../theme/color-helpers';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 interface BadgeProps {
   /**
@@ -29,10 +30,10 @@ interface BadgeProps {
    */
   radius?: RadiusSize;
   /**
-   * Badge size
+   * Badge size (1-4, accepts number or string)
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4;
+  size?: SizeInput<1 | 2 | 3 | 4>;
   /**
    * High contrast mode for accessibility
    */
@@ -55,7 +56,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
       color,
       radius = 'medium',
       size = 2,
-      highContrast = false,
+      highContrast,
       style,
       accessibilityLabel,
       ...rest
@@ -64,7 +65,8 @@ const Badge = React.forwardRef<any, BadgeProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const numericSize = toNumericSize(size) ?? 2;
     const radii = theme.radii[radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
 
@@ -72,7 +74,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
 
     const sizeValues = useMemo(
       () => {
-        switch (size) {
+        switch (numericSize) {
           case 1:
             return {
               paddingVertical: 0.5,
@@ -104,17 +106,18 @@ const Badge = React.forwardRef<any, BadgeProps>(
             };
         }
       },
-      [size, theme.typography.fontSizes, selectedRadius, radii]
+      [numericSize, theme.typography.fontSizes, selectedRadius, radii]
     );
 
     // Get colors based on variant and mode using the helper function
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast);
 
     const badgeStyle: ViewStyle = {
       backgroundColor: variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
       borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
       borderRadius: sizeValues.borderRadius,
+      ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0 ? { borderCurve: 'continuous' as const } : {}),
       paddingVertical: sizeValues.paddingVertical,
       paddingHorizontal: sizeValues.paddingHorizontal,
       alignItems: 'center',
@@ -125,7 +128,7 @@ const Badge = React.forwardRef<any, BadgeProps>(
       color: variantColors.textColor,
       fontSize: sizeValues.fontSize,
       fontWeight: '500',
-      lineHeight: size === 1 ? sizeValues.fontSize * 1.3 : sizeValues.fontSize * 1.6,
+      lineHeight: numericSize === 1 ? sizeValues.fontSize * 1.3 : sizeValues.fontSize * 1.6,
     };
 
     return (

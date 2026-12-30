@@ -5,6 +5,7 @@ import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, Touchab
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, getVariantColors, RadiusScale } from '../../theme';
 import {
@@ -278,19 +279,17 @@ interface DropdownMenuPortalProps {
 }
 
 export const DropdownMenuPortal = ({ children }: DropdownMenuPortalProps) => {
-  const { open } = useDropdownMenu();
+  const menuContext = useDropdownMenu();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={menuContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => menuContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <DropdownMenuContext.Provider value={menuContext}>{children}</DropdownMenuContext.Provider>
+    </OverlayPortal>
   );
 };
 

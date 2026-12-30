@@ -88,9 +88,18 @@ interface TextAreaProps extends Omit<RNTextInputProps, 'multiline'> {
    */
   rows?: number;
   /**
-   * Auto-grow height
+   * Auto-grow height as the user types (bounded by `minHeight` and `maxHeight`).
+   * Ideal for chat and AI composers with leading/trailing `TextArea.Slot` actions.
    */
   autoGrow?: boolean;
+  /**
+   * Minimum height in pixels. Defaults to `44` when `autoGrow` is enabled, or `116` otherwise.
+   */
+  minHeight?: number;
+  /**
+   * Maximum height in pixels before scrolling. Defaults to `160` when `autoGrow` is enabled, or `220` otherwise.
+   */
+  maxHeight?: number;
   /**
    * Accessibility label
    */
@@ -226,6 +235,11 @@ const TextAreaRoot = React.forwardRef<
     counter = false,
     rows = 4,
     autoGrow = false,
+    minHeight,
+    maxHeight,
+    onContentSizeChange,
+    onFocus,
+    onBlur,
     accessibilityLabel,
     accessibilityHint,
     style,
@@ -283,6 +297,20 @@ const TextAreaRoot = React.forwardRef<
   useEffect(() => {
     if (value !== undefined) setTextValue(value);
   }, [value]);
+
+  const resolvedMinHeight = minHeight ?? (autoGrow ? 44 : 116);
+  const resolvedMaxHeight = maxHeight ?? (autoGrow ? 160 : 220);
+  const [grownHeight, setGrownHeight] = useState<number>(resolvedMinHeight);
+
+  useEffect(() => {
+    if (autoGrow && textValue.length === 0) {
+      setGrownHeight(resolvedMinHeight);
+    }
+  }, [autoGrow, textValue.length, resolvedMinHeight]);
+
+  useEffect(() => {
+    setGrownHeight((prev) => Math.min(resolvedMaxHeight, Math.max(resolvedMinHeight, prev)));
+  }, [resolvedMinHeight, resolvedMaxHeight]);
   const hasValue = textValue.length > 0;
   const labelAnim = useRef(new Animated.Value(hasValue ? 1 : 0)).current;
   useEffect(() => {
@@ -404,16 +432,26 @@ const TextAreaRoot = React.forwardRef<
         ? 'rgba(52,199,89,0.12)'
         : statusColor ?? (isDark ? 'rgba(10,132,255,0.18)' : 'rgba(0,122,255,0.14)');
 
+  const resolvedBorderRadius = isModern
+    ? isUnderline
+      ? 0
+      : modernRadius
+    : selectedRadius === 'full'
+      ? theme.radii.large
+      : radii;
+  const useContinuousCurve = !isUnderline && radius !== 'full' && resolvedBorderRadius > 0;
+
   const inputContainerStyle: ViewStyle = {
     width: '100%',
     position: 'relative',
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: autoGrow ? 'center' : 'flex-start',
     justifyContent: 'space-between',
     borderWidth: isModern ? 0 : variant === 'soft' ? 1.4 : 2,
     borderColor: isModern ? 'transparent' : isFocused ? accentColorScale['8'] : 'transparent',
     backgroundColor: isModern ? fieldFill : isDark ? grayAlpha['2'] : variantColors.backgroundColor,
-    borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : selectedRadius === 'full' ? theme.radii.large : radii,
+    borderRadius: resolvedBorderRadius,
+    ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
     opacity: disabled ? 0.6 : 1,
   };
 
@@ -426,6 +464,7 @@ const TextAreaRoot = React.forwardRef<
     borderWidth: isUnderline ? 0 : 3,
     borderColor: ringColor,
     borderRadius: modernRadius + 3,
+    ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
     opacity: isFocused || statusColor ? 1 : 0,
     pointerEvents: 'none',
   };
@@ -448,7 +487,8 @@ const TextAreaRoot = React.forwardRef<
           borderBottomColor: isFocused || statusColor ? accentLine : fieldBorder,
         }
       : {}),
-    borderRadius: isModern ? (isUnderline ? 0 : modernRadius) : radii,
+    borderRadius: resolvedBorderRadius,
+    ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
     paddingLeft: isModern ? (isUnderline ? 0 : 8) : undefined,
     paddingRight: isModern ? (isUnderline ? 0 : 20) : undefined,
     paddingVertical: isModern ? 0 : undefined,
@@ -460,12 +500,12 @@ const TextAreaRoot = React.forwardRef<
     padding: isModern ? 0 : sizeValues.padding,
     paddingLeft: isModern ? (isUnderline ? 0 : isFloating ? 8 : 8) : undefined,
     paddingRight: isModern ? (isUnderline ? 0 : isFloating ? 20 : 20) : undefined,
-    paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : 13) : undefined,
-    paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : 13) : undefined,
-    textAlignVertical: 'top' as const,
-    // HTML mockup textarea: min-height 116px
-    minHeight: isModern ? 116 : sizeValues.height,
-    maxHeight: isModern ? 220 : sizeValues.height + sizeValues.height / 2,
+    paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : autoGrow ? 10 : 13) : undefined,
+    paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : autoGrow ? 10 : 13) : undefined,
+    textAlignVertical: autoGrow ? ('center' as const) : ('top' as const),
+    minHeight: resolvedMinHeight,
+    maxHeight: resolvedMaxHeight,
+    ...(autoGrow ? { height: grownHeight } : null),
   };
 
   // HTML mockup helper text: 12px, color #8e8e93 (tertiary gray)
@@ -545,8 +585,28 @@ const TextAreaRoot = React.forwardRef<
               accessibilityHint={accessibilityHint}
               accessibilityState={{ disabled }}
               style={[styles.input, inputStyle]}
-              onFocus={() => setIsFocused(true)}
-              onBlur={() => setIsFocused(false)}
+              onContentSizeChange={(e) => {
+                if (autoGrow) {
+                  const measured = e.nativeEvent?.contentSize?.height;
+                  if (typeof measured === 'number' && !Number.isNaN(measured)) {
+                    const pad = isUnderline ? 20 : isFloating ? 30 : 20;
+                    const next = Math.min(
+                      resolvedMaxHeight,
+                      Math.max(resolvedMinHeight, Math.ceil(measured + pad))
+                    );
+                    setGrownHeight((prev) => (prev === next ? prev : next));
+                  }
+                }
+                onContentSizeChange?.(e);
+              }}
+              onFocus={(e) => {
+                setIsFocused(true);
+                onFocus?.(e);
+              }}
+              onBlur={(e) => {
+                setIsFocused(false);
+                onBlur?.(e);
+              }}
               {...rest}
             />
           </Flex>

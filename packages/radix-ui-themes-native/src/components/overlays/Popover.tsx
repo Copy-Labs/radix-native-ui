@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
@@ -154,18 +155,16 @@ interface PopoverPortalProps {
 }
 
 export const PopoverPortal = ({ children }: PopoverPortalProps) => {
-  const { open } = usePopover();
+  const popoverContext = usePopover();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={popoverContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => popoverContext.onOpenChange(false)}
     >
-      {children}
-    </Modal>
+      <PopoverContext.Provider value={popoverContext}>{children}</PopoverContext.Provider>
+    </OverlayPortal>
   );
 };
 
@@ -306,10 +305,11 @@ export const PopoverContent = ({
         style={[
           styles.content,
           {
-            backgroundColor: colors['1'] || grayAlpha['12'],
+            backgroundColor: colors['2'] || colors['1'] || grayAlpha['12'],
             borderRadius: radii.medium,
+            ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
             borderWidth: 1,
-            borderColor: grayAlpha['7'],
+            borderColor: colors['5'] || grayAlpha['6'],
             // Apply size-based styles
             padding: sizeStyles.padding,
             minWidth: sizeStyles.minWidth,

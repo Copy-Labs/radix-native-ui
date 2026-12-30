@@ -50,6 +50,7 @@ export const AnimatedPressable = React.memo(
         onFocus,
         onBlur,
         disabled,
+        android_ripple = null,
         pressedScale = 0.97,
         pressedOpacity = 0.9,
         animationDuration,
@@ -226,6 +227,7 @@ export const AnimatedPressable = React.memo(
           onFocus={handleFocus}
           onBlur={handleBlur}
           disabled={disabled}
+          android_ripple={android_ripple}
           style={[animatedStyle, style]}
           {...rest}
         >

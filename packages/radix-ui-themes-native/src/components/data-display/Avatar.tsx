@@ -5,6 +5,7 @@ import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import RnView from '../../components/primitives/View';
 import { Color, RadiusSize } from '../../theme';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 export interface AvatarProps {
   /**
@@ -35,10 +36,10 @@ export interface AvatarProps {
    */
   radius?: RadiusSize;
   /**
-   * Avatar size
+   * Avatar size (1-9, accepts number or string)
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  size?: SizeInput<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>;
   /**
    * Fallback content when image fails to load
    */
@@ -95,11 +96,16 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
     const radii = radius ? theme.radii[radius] : theme.radii.medium;
     const selectedRadius = radius || theme.radius;
     const [imageError, setImageError] = useState(false);
-    const variantColors = useMemo(() => getVariantColors(theme, activeColor, mode, variant, highContrast), [getVariantColors, color, variant, highContrast, isDark, theme]);
+    const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
+    const numericSize = toNumericSize(size) ?? 2;
+    const variantColors = useMemo(
+      () => getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast),
+      [theme, activeColor, mode, variant, resolvedHighContrast]
+    );
 
     const sizeValues = useMemo(
       () => {
-        switch (size) {
+        switch (numericSize) {
           case 1:
             return { size: 24, fontSize: 10, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
           case 2:
@@ -122,7 +128,7 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
             return { size: 32, fontSize: 12, borderWidth: 0, borderRadius: selectedRadius === 'full' ? 9999 : radii };
         }
       },
-      [size, selectedRadius, radii]
+      [numericSize, selectedRadius, radii]
     );
     // Use alpha colors for border and background
     const borderColor = grayAlpha['6'];
@@ -158,6 +164,7 @@ const Avatar = React.forwardRef<unknown, React.PropsWithChildren<AvatarProps>>(
             width: sizeValues.size,
             height: sizeValues.size,
             borderRadius: sizeValues.borderRadius,
+            ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0 ? { borderCurve: 'continuous' as const } : {}),
             borderColor: variantColors.borderColor,
             borderWidth: sizeValues.borderWidth,
             backgroundColor: 'transparent',

@@ -1,0 +1,216 @@
+import React from 'react';
+import { Modal, StyleSheet, TextInput as RNTextInput } from 'react-native';
+import { render, fireEvent } from '@testing-library/react-native';
+import {
+  Avatar,
+  Badge,
+  BottomSheet,
+  Box,
+  Button,
+  Card,
+  Heading,
+  Select,
+  Text,
+  TextArea,
+  ThemeProvider,
+  useToast,
+} from '../index';
+import { parseSnapPoint } from '../components/overlays/BottomSheet';
+
+describe('Pre-release polish pass', () => {
+  describe('1. Typography: per-weight font-family map, tabularNums, heading tracking & SizeInput', () => {
+    const interWeights = {
+      regular: 'Inter_400Regular',
+      medium: 'Inter_500Medium',
+      semibold: 'Inter_600SemiBold',
+      bold: 'Inter_700Bold',
+    };
+
+    it('resolves exact per-weight fontFamily faces and omits fontWeight to prevent Android Roboto fallback', () => {
+      const { getByTestId } = render(
+        <ThemeProvider
+          fonts={{
+            body: { fontFamily: 'Inter_400Regular', weights: interWeights },
+            heading: { fontFamily: 'Inter_700Bold', weights: interWeights },
+          }}
+        >
+          <Text testID="body-regular">Regular</Text>
+          <Text testID="body-medium" weight="medium">
+            Medium
+          </Text>
+          <Text testID="body-semibold" weight="semibold" tabularNums size="2">
+            ₦12,500
+          </Text>
+          <Heading testID="heading-lg" size="8">
+            Display Title
+          </Heading>
+        </ThemeProvider>
+      );
+
+      const regularStyle = StyleSheet.flatten(getByTestId('body-regular').props.style);
+      expect(regularStyle.fontFamily).toBe('Inter_400Regular');
+      expect(regularStyle.fontWeight).toBeUndefined();
+
+      const mediumStyle = StyleSheet.flatten(getByTestId('body-medium').props.style);
+      expect(mediumStyle.fontFamily).toBe('Inter_500Medium');
+      expect(mediumStyle.fontWeight).toBeUndefined();
+
+      const semiboldStyle = StyleSheet.flatten(getByTestId('body-semibold').props.style);
+      expect(semiboldStyle.fontFamily).toBe('Inter_600SemiBold');
+      expect(semiboldStyle.fontWeight).toBeUndefined();
+      expect(semiboldStyle.fontVariant).toEqual(['tabular-nums']);
+      expect(semiboldStyle.fontSize).toBe(14);
+
+      const headingStyle = StyleSheet.flatten(getByTestId('heading-lg').props.style);
+      expect(headingStyle.fontFamily).toBe('Inter_700Bold');
+      expect(headingStyle.fontWeight).toBeUndefined();
+      expect(headingStyle.letterSpacing).toBeLessThanOrEqual(-0.5);
+    });
+
+    it('accepts both string and numeric SizeInput across Card, Badge, and Avatar', () => {
+      const { getByText } = render(
+        <ThemeProvider>
+          <Card size="2">
+            <Badge size="3">New</Badge>
+            <Avatar size="3" alt="Ada Lovelace" />
+          </Card>
+        </ThemeProvider>
+      );
+      expect(getByText('New')).toBeTruthy();
+      expect(getByText('AL')).toBeTruthy();
+    });
+  });
+
+  describe('2. High-contrast monochrome inversion, borderCurve, and pressable Card', () => {
+    it('inverts solid gray Button cleanly across light and dark mode when ThemeProvider highContrast is true', () => {
+      const light = render(
+        <ThemeProvider appearance="light" accentColor="gray" highContrast>
+          <Button testID="btn-light">Continue</Button>
+        </ThemeProvider>
+      );
+      const dark = render(
+        <ThemeProvider appearance="dark" accentColor="gray" highContrast>
+          <Button testID="btn-dark">Continue</Button>
+        </ThemeProvider>
+      );
+
+      const lightStyle = StyleSheet.flatten(light.getByTestId('btn-light').props.style);
+      const darkStyle = StyleSheet.flatten(dark.getByTestId('btn-dark').props.style);
+
+      // In light mode: dark solid bg; in dark mode: light solid bg
+      expect(lightStyle.backgroundColor).not.toBe(darkStyle.backgroundColor);
+      expect(lightStyle.borderCurve).toBe('continuous');
+      expect(darkStyle.borderCurve).toBe('continuous');
+    });
+
+    it('applies borderCurve="continuous" on rounded Box/Card/Badge and omits it for radius="full"', () => {
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <Box testID="box-rounded" radius="large" />
+          <Box testID="box-pill" radius="full" />
+          <Card testID="card-surface" variant="surface" radius="large">
+            <Text>Hello</Text>
+          </Card>
+        </ThemeProvider>
+      );
+
+      expect(StyleSheet.flatten(getByTestId('box-rounded').props.style).borderCurve).toBe('continuous');
+      expect(StyleSheet.flatten(getByTestId('box-pill').props.style).borderCurve).toBeUndefined();
+
+      const cardStyle = StyleSheet.flatten(getByTestId('card-surface').props.style);
+      expect(cardStyle.borderCurve).toBe('continuous');
+      expect(cardStyle.borderWidth).toBe(1);
+    });
+
+    it('supports first-class onPress on Card with AnimatedPressable and android_ripple={null}', () => {
+      const onPress = jest.fn();
+      const { getByTestId } = render(
+        <ThemeProvider>
+          <Card testID="pressable-card" onPress={onPress} accessibilityLabel="Open Hub">
+            <Text>Hub Tile</Text>
+          </Card>
+        </ThemeProvider>
+      );
+
+      const card = getByTestId('pressable-card');
+      expect(card.props.accessibilityRole).toBe('button');
+      // RN Pressable consumes android_ripple={null}, leaving nativeBackgroundAndroid undefined (no stock ripple)
+      expect(card.props.nativeBackgroundAndroid).toBeUndefined();
+      fireEvent.press(card);
+      expect(onPress).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('3. TextArea autoGrow with minHeight / maxHeight', () => {
+    it('grows height on content size changes bounded by minHeight and maxHeight', () => {
+      const { UNSAFE_getByType } = render(
+        <ThemeProvider>
+          <TextArea autoGrow minHeight={44} maxHeight={140} placeholder="Write a message" />
+        </ThemeProvider>
+      );
+
+      const input = UNSAFE_getByType(RNTextInput);
+      expect(StyleSheet.flatten(input.props.style).height).toBe(44);
+
+      fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 72 } } });
+      expect(StyleSheet.flatten(input.props.style).height).toBe(92);
+
+      // Clamps at maxHeight
+      fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 300 } } });
+      expect(StyleSheet.flatten(input.props.style).height).toBe(140);
+    });
+  });
+
+  describe('4. BottomSheet dynamic sizing & ModalOverlayHost stacking', () => {
+    it('parses "auto" snapPoint with measured height and maxDynamicHeight cap', () => {
+      expect(parseSnapPoint('auto', 800, 260, 680)).toBe(260);
+      expect(parseSnapPoint('auto', 800, 900, 680)).toBe(680);
+      expect(parseSnapPoint('auto', 800, 40, 680)).toBe(120);
+    });
+
+    it('renders Toasts above an open BottomSheet without duplicating and hosts nested Select without a second Modal', () => {
+      const Harness = () => {
+        const toast = useToast();
+        return (
+          <BottomSheet.Root open dynamicSizing maxDynamicHeight="80%">
+            <BottomSheet.Portal>
+              <BottomSheet.Overlay />
+              <BottomSheet.Content>
+                <Button
+                  testID="trigger-toast"
+                  onPress={() => toast.success({ title: 'Saved inside sheet' })}
+                >
+                  Save
+                </Button>
+                <Select.Root open value="ngn">
+                  <Select.Trigger />
+                  <Select.Portal>
+                    <Select.Overlay />
+                    <Select.Content>
+                      <Select.Item value="ngn">NGN</Select.Item>
+                      <Select.Item value="usd">USD</Select.Item>
+                    </Select.Content>
+                  </Select.Portal>
+                </Select.Root>
+              </BottomSheet.Content>
+            </BottomSheet.Portal>
+          </BottomSheet.Root>
+        );
+      };
+
+      const { getByTestId, getAllByText, UNSAFE_getAllByType } = render(
+        <ThemeProvider>
+          <Harness />
+        </ThemeProvider>
+      );
+
+      // Only ONE native Modal exists (BottomSheet.Portal); nested Select.Portal renders inside ModalOverlayHost
+      expect(UNSAFE_getAllByType(Modal).length).toBe(1);
+      expect(getAllByText('USD').length).toBe(1);
+
+      // Trigger a toast while BottomSheet is open: renders once inside the active Modal's top layer
+      fireEvent.press(getByTestId('trigger-toast'));
+      expect(getAllByText('Saved inside sheet').length).toBe(1);
+    });
+  });
+});

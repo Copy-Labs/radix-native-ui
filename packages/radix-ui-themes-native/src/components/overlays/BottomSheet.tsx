@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Animated,
   Dimensions,
+  Keyboard,
   useWindowDimensions,
   PanResponder,
   type StyleProp,
@@ -30,7 +31,9 @@ import {
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
@@ -45,7 +48,39 @@ import { triggerHaptic } from '../../utils';
 // Types
 // ============================================================================
 
-export type SnapPoint = string | number;
+export type SnapPoint = 'auto' | string | number;
+
+/**
+ * Lightweight zero-dep keyboard height observer for modal sheets.
+ */
+export function useKeyboardHeight(enabled: boolean): number {
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+
+  useEffect(() => {
+    if (!enabled || Platform.OS === 'web') {
+      setKeyboardHeight(0);
+      return;
+    }
+
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      const h = e?.endCoordinates?.height ?? 0;
+      setKeyboardHeight(h > 0 ? h : 0);
+    });
+    const hideSub = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [enabled]);
+
+  return keyboardHeight;
+}
 
 // ============================================================================
 // BottomSheet Context
@@ -100,6 +135,14 @@ interface BottomSheetContextValue {
   requestClose: () => void;
   /** Safe-area insets forwarded from Root for the Modal-hosted sheet. */
   safeAreaInsets?: BottomSheetSafeAreaInsets;
+  /** Whether dynamic content-height sizing is active. */
+  isDynamic: boolean;
+  /** Max sheet height when dynamic sizing is enabled. */
+  maxDynamicHeightPx: number;
+  /** Report measured inner content height for dynamic sizing. */
+  reportContentHeight: (height: number) => void;
+  /** Current software keyboard height in px when keyboard avoidance is active. */
+  keyboardHeight: number;
   /** Called by BottomSheet.Scrollable wrappers at touch-start with an atTop
    * getter: the sheet's gesture steal stands down inside the zone, except for
    * downward drags once the content is already at the top. */
@@ -123,7 +166,17 @@ const useBottomSheet = () => {
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const ANIMATION_DURATION = 300;
 
-export const parseSnapPoint = (snapPoint: SnapPoint, screenHeight: number): number => {
+export const parseSnapPoint = (
+  snapPoint: SnapPoint,
+  screenHeight: number,
+  dynamicHeight?: number,
+  maxDynamicHeight?: number
+): number => {
+  if (snapPoint === 'auto') {
+    const cap = maxDynamicHeight ?? screenHeight * 0.85;
+    const measured = dynamicHeight && dynamicHeight > 0 ? dynamicHeight : Math.min(cap, screenHeight * 0.45);
+    return Math.min(cap, Math.max(120, measured));
+  }
   if (typeof snapPoint === 'number') {
     return snapPoint;
   }
@@ -174,6 +227,23 @@ interface BottomSheetRootProps {
   onOpenChange?: (open: boolean) => void;
   snapPoints?: SnapPoint[];
   defaultSnapPoint?: number;
+  /**
+   * Automatically size the sheet to fit its content height (up to `maxDynamicHeight`),
+   * equivalent to passing `snapPoints={['auto']}`.
+   * @default false
+   */
+  dynamicSizing?: boolean;
+  /**
+   * Maximum height cap when `dynamicSizing` or `snapPoints={['auto']}` is used.
+   * @default '85%'
+   */
+  maxDynamicHeight?: SnapPoint;
+  /**
+   * Shift the sheet smoothly above the software keyboard when an input inside
+   * the sheet is focused. Set `'none'` to opt out.
+   * @default 'extend'
+   */
+  keyboardBehavior?: 'extend' | 'none';
   /** Fires whenever the sheet settles on a snap point (index into snapPoints). */
   onSnapPointChange?: (index: number) => void;
   /**
@@ -192,19 +262,45 @@ export const BottomSheetRoot = ({
   onOpenChange,
   snapPoints = ['50%'],
   defaultSnapPoint = 0,
+  dynamicSizing = false,
+  maxDynamicHeight = '85%',
+  keyboardBehavior = 'extend',
   onSnapPointChange,
   safeAreaInsets,
 }: BottomSheetRootProps) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const [currentSnapIndex, setCurrentSnapIndex] = useState(defaultSnapPoint);
+  const [measuredContentHeight, setMeasuredContentHeight] = useState(0);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
   const { height: screenHeight } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
+  const keyboardHeight = useKeyboardHeight(open && keyboardBehavior !== 'none');
+
+  const isDynamic = dynamicSizing || snapPoints.includes('auto');
+  const effectiveSnapPoints = useMemo<SnapPoint[]>(
+    () => (dynamicSizing && !snapPoints.includes('auto') ? ['auto'] : snapPoints),
+    [dynamicSizing, snapPoints]
+  );
+
+  const maxDynamicHeightPx = useMemo(
+    () => parseSnapPoint(maxDynamicHeight === 'auto' ? '85%' : maxDynamicHeight, screenHeight),
+    [maxDynamicHeight, screenHeight]
+  );
+
+  const reportContentHeight = useCallback((height: number) => {
+    if (height > 0) {
+      setMeasuredContentHeight((prev) => (Math.abs(prev - height) < 1 ? prev : Math.ceil(height)));
+    }
+  }, []);
 
   // Calculate snap heights
   const snapHeights = useMemo(
-    () => snapPoints.map((sp) => parseSnapPoint(sp, screenHeight)),
-    [snapPoints, screenHeight]
+    () =>
+      effectiveSnapPoints.map((sp) =>
+        parseSnapPoint(sp, screenHeight, measuredContentHeight, maxDynamicHeightPx)
+      ),
+    [effectiveSnapPoints, screenHeight, measuredContentHeight, maxDynamicHeightPx]
   );
 
   // Get the target height for the current snap point
@@ -271,7 +367,7 @@ export const BottomSheetRoot = ({
       offsetRef.current = target;
       setCurrentSnapIndex(index);
       onSnapPointChange?.(index);
-      if (animated) {
+      if (animated && !reducedMotion) {
         Animated.spring(translateY, {
           toValue: target,
           useNativeDriver: true,
@@ -282,12 +378,17 @@ export const BottomSheetRoot = ({
         translateY.setValue(target);
       }
     },
-    [translateY, snapHeights, maxSnapHeight, onSnapPointChange]
+    [translateY, snapHeights, maxSnapHeight, onSnapPointChange, reducedMotion]
   );
 
   // Close animation
   const animateClose = useCallback(() => {
     offsetRef.current = maxSnapHeight;
+    if (reducedMotion) {
+      translateY.setValue(maxSnapHeight);
+      handleOpenChange(false);
+      return;
+    }
     Animated.timing(translateY, {
       toValue: maxSnapHeight,
       duration: ANIMATION_DURATION,
@@ -295,7 +396,7 @@ export const BottomSheetRoot = ({
     }).start(() => {
       handleOpenChange(false);
     });
-  }, [translateY, maxSnapHeight, handleOpenChange]);
+  }, [translateY, maxSnapHeight, handleOpenChange, reducedMotion]);
 
   // Find the nearest snap point based on the current translateY offset
   const findNearestSnapIndex = useCallback(
@@ -448,6 +549,10 @@ export const BottomSheetRoot = ({
       requestClose: animateClose,
       onScrollTouchStart: markScrollTouch,
       safeAreaInsets,
+      isDynamic,
+      maxDynamicHeightPx,
+      reportContentHeight,
+      keyboardHeight,
     }),
     [
       open,
@@ -467,6 +572,10 @@ export const BottomSheetRoot = ({
       animateClose,
       markScrollTouch,
       safeAreaInsets,
+      isDynamic,
+      maxDynamicHeightPx,
+      reportContentHeight,
+      keyboardHeight,
     ]
   );
 
@@ -539,7 +648,7 @@ export const BottomSheetPortal = ({
   children,
   hostId,
 }: BottomSheetPortalProps) => {
-  const { open } = useBottomSheet();
+  const { open, requestClose } = useBottomSheet();
 
   return (
     <Modal
@@ -548,9 +657,9 @@ export const BottomSheetPortal = ({
       animationType="none"
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={requestClose}
     >
-      {children}
+      <ModalOverlayHost active={open}>{children}</ModalOverlayHost>
     </Modal>
   );
 };
@@ -615,8 +724,8 @@ export const BottomSheetHandle = ({ style }: BottomSheetHandleProps) => {
   const isDark = mode === 'dark';
 
   const handleColor = isDark
-    ? theme.colors.gray.dark[8]
-    : theme.colors.gray[8];
+    ? theme.colors.gray.dark[6]
+    : theme.colors.gray[6];
 
   return (
     <Pressable style={styles.handleContainer} {...panHandlers}>
@@ -652,8 +761,18 @@ export const BottomSheetContent = ({
   size = 2,
   hideHandle = false,
 }: BottomSheetContentProps) => {
-  const { radii, translateY, panHandlers, maxSnapHeight, screenHeight, safeAreaInsets } =
-    useBottomSheet();
+  const {
+    radii,
+    translateY,
+    panHandlers,
+    maxSnapHeight,
+    screenHeight,
+    safeAreaInsets,
+    isDynamic,
+    maxDynamicHeightPx,
+    reportContentHeight,
+    keyboardHeight,
+  } = useBottomSheet();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
@@ -667,35 +786,45 @@ export const BottomSheetContent = ({
   // Background color
   const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
 
-  // Top border radius
-  const borderTopLeftRadius = radii.large;
-  const borderTopRightRadius = radii.large;
+  // Crisp 24px top corners with iOS continuous squircle curve
+  const sheetCornerRadius = Math.max(24, radii.large);
 
   // Safe-area padding. The sheet bleeds edge-to-edge inside its Modal, so the
-  // home-indicator inset always joins the bottom padding, and the top inset is
-  // only added when the sheet is tall enough to reach the status bar / notch.
+  // home-indicator inset always joins the bottom padding (collapsed when keyboard
+  // is open since the keyboard sits above the home indicator).
   const topInset =
     safeAreaInsets?.top ?? (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
-  const bottomInset = safeAreaInsets?.bottom ?? 0;
+  const bottomInset = keyboardHeight > 0 ? 0 : (safeAreaInsets?.bottom ?? 0);
   const paddingTop = sheetTopPadding(topInset, screenHeight, maxSnapHeight);
   const paddingBottom = 16 + bottomInset;
+  const availableHeight = Math.max(160, screenHeight - topInset - keyboardHeight - 16);
 
   return (
     <Animated.View
+      onLayout={isDynamic ? (e) => reportContentHeight(e.nativeEvent.layout.height) : undefined}
       style={[
         styles.content,
         {
           backgroundColor,
-          borderTopLeftRadius,
-          borderTopRightRadius,
-          // Always laid out at the tallest snap height; translateY positions
-          // it (this is what makes multi-snap dragging work in both directions).
-          height: maxSnapHeight,
+          borderTopLeftRadius: sheetCornerRadius,
+          borderTopRightRadius: sheetCornerRadius,
+          borderCurve: 'continuous',
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
+          ...(isDynamic
+            ? { maxHeight: Math.min(maxDynamicHeightPx, availableHeight) }
+            : { height: Math.min(maxSnapHeight, availableHeight) }),
+          bottom: keyboardHeight,
           paddingHorizontal: sizeStyles.paddingHorizontal,
           paddingTop,
           paddingBottom,
           transform: [{ translateY }],
-          ...(shadow || {}),
+          ...(shadow
+            ? {
+                ...shadow,
+                ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+              }
+            : null),
         },
         style,
       ]}
@@ -704,15 +833,7 @@ export const BottomSheetContent = ({
       {/* Drag Handle */}
       {!hideHandle && <BottomSheetHandle />}
 
-      {/* Content */}
-      {/*<ScrollView
-        style={styles.scrollContent}
-        contentContainerStyle={styles.scrollContentContainer}
-        showsVerticalScrollIndicator={true}
-        bounces={true}
-      >*/}
-        {children}
-      {/*</ScrollView>*/}
+      {children}
     </Animated.View>
   );
 };

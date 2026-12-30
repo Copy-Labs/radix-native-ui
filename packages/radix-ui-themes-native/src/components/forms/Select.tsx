@@ -21,6 +21,7 @@ import {
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { OverlayPortal } from '../overlays/ModalOverlayHost';
 import { Text } from '../typography';
 import {
   BaseColorScale,
@@ -460,19 +461,17 @@ interface SelectPortalProps {
 }
 
 export const SelectPortal = ({ children }: SelectPortalProps) => {
-  const { open } = useSelect();
+  const selectContext = useSelect();
 
   return (
-    <Modal
-      transparent
-      visible={open}
+    <OverlayPortal
+      open={selectContext.open}
       animationType="fade"
-      supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => selectContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
-      {children}
-    </Modal>
+      <SelectContext.Provider value={selectContext}>{children}</SelectContext.Provider>
+    </OverlayPortal>
   );
 };
 

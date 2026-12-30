@@ -487,6 +487,9 @@ const TextFieldRoot = React.forwardRef<
     borderColor: inputContainerBorderColor(),
     backgroundColor: fieldFill,
     borderRadius: fieldRadius,
+    ...(selectedRadius !== 'full' && !isSearch && fieldRadius > 0
+      ? { borderCurve: 'continuous' as const }
+      : null),
     opacity: disabled ? 0.6 : 1,
   };
 
@@ -522,6 +525,9 @@ const TextFieldRoot = React.forwardRef<
         }
       : {}),
     borderRadius: fieldRadius,
+    ...(selectedRadius !== 'full' && !isSearch && fieldRadius > 0
+      ? { borderCurve: 'continuous' as const }
+      : null),
     paddingLeft: isUnderline ? 2 : 8,
     paddingRight: isUnderline ? 2 : 20,
     paddingVertical: 0,

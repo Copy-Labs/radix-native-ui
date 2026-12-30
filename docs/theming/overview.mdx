@@ -35,6 +35,25 @@ Configure the theme with the following options:
   grayColor="mauve"      // Gray scale variant
   radius="medium"        // Border radius scale
   scaling={1}            // Scale factor
+  highContrast={false}   // Global high-contrast default (pair with accentColor="gray" for monochrome black/white inversion)
+  fonts={{               // Custom fonts with per-weight Android face maps
+    body: {
+      fontFamily: 'Inter_400Regular',
+      weights: {
+        regular: 'Inter_400Regular',
+        medium: 'Inter_500Medium',
+        semibold: 'Inter_600SemiBold',
+        bold: 'Inter_700Bold',
+      },
+    },
+    heading: {
+      fontFamily: 'Inter_700Bold',
+      weights: {
+        semibold: 'Inter_600SemiBold',
+        bold: 'Inter_700Bold',
+      },
+    },
+  }}
 >
   {children}
 </ThemeProvider>

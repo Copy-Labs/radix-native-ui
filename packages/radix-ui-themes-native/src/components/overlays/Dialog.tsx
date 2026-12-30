@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from 'react';
 import {
   Modal,
+  Platform,
   TouchableWithoutFeedback,
   View,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
@@ -132,7 +134,7 @@ interface DialogPortalProps {
 }
 
 export const DialogPortal = ({ children, hostId }: DialogPortalProps) => {
-  const { open } = useDialog();
+  const { open, onOpenChange } = useDialog();
 
   return (
     <Modal
@@ -140,9 +142,9 @@ export const DialogPortal = ({ children, hostId }: DialogPortalProps) => {
       visible={open}
       animationType="fade"
       supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => onOpenChange(false)}
     >
-      {children}
+      <ModalOverlayHost active={open}>{children}</ModalOverlayHost>
     </Modal>
   );
 };
@@ -256,12 +258,20 @@ export const DialogContent = ({
         {
           backgroundColor: isDark ? theme.colors.gray.dark[2] : '#ffffff',
           borderRadius: sizeStyles.radius,
+          ...(sizeStyles.radius > 0 ? { borderCurve: 'continuous' as const } : null),
+          borderWidth: 1,
+          borderColor: isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4],
           paddingHorizontal: sizeStyles.paddingHorizontal,
           paddingVertical: sizeStyles.paddingVertical,
           maxWidth,
           minWidth: Math.min(screenWidth - 128, 400),
           top: screenHeight / 2 - 96, // Approximate vertical centering
-          ...(shadow || {}),
+          ...(shadow
+            ? {
+                ...shadow,
+                ...(Platform.OS === 'android' && isDark ? { elevation: 0 } : null),
+              }
+            : null),
         },
         style,
       ]}

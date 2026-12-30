@@ -1,10 +1,14 @@
-import type { Color, ColorValue } from '../../theme/types';
+import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
 import { type StyleProp, type TextProps as RNTextProps, type TextStyle, Text as RNText } from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { PrimitiveText as RnText } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getColorScale } from '../../theme/color-helpers';
+import { resolveFontForWeight } from '../../theme/typography';
+import { toNumericSize, type SizeInput } from '../../utils/size';
+
+type TextSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
   /**
@@ -20,14 +24,14 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
    */
   style?: StyleProp<TextStyle>;
   /**
-   * Text size (1-9)
+   * Text size (1-9, accepts number or string for Radix web compatibility)
    * @default 3
    */
-  size?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  size?: SizeInput<TextSize>;
   /**
    * Font weight
    */
-  weight?: 'light' | 'regular' | 'medium' | 'bold';
+  weight?: FontWeightKey;
   /**
    * Text align
    */
@@ -45,7 +49,7 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
    */
   numberOfLines?: number;
   /**
-   * Font family
+   * Font family override
    */
   fontFamily?: string;
   /**
@@ -64,6 +68,10 @@ interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
    * Text decoration line
    */
   textDecorationLine?: 'none' | 'underline' | 'line-through' | 'underline line-through';
+  /**
+   * Enable tabular numerals (`fontVariant: ['tabular-nums']`) for aligned prices, counters, and timers.
+   */
+  tabularNums?: boolean;
   /**
    * Opacity
    */
@@ -88,6 +96,7 @@ const TextComponent = React.memo(
         lineHeight,
         letterSpacing,
         textDecorationLine,
+        tabularNums = false,
         opacity,
         ...rest
       },
@@ -97,11 +106,13 @@ const TextComponent = React.memo(
       const mode = useThemeMode();
       const isDark = mode === 'dark';
       const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
-      const fontSizes = theme.typography.fontSizes[size];
+      const numericSize = (toNumericSize(size) ?? 3) as TextSize;
+      const fontSizes = theme.typography.fontSizes[numericSize] ?? theme.typography.fontSizes[3];
       const fontWeights = theme.typography.fontWeights;
+      const bodyFont = theme.typography.fonts.body;
 
-      // Determine font weight
-      const fontWeight = weight ? fontWeights[weight] : undefined;
+      // Resolve custom font face + weight (prevents Roboto fallback on Android)
+      const resolvedFont = resolveFontForWeight(bodyFont, weight, fontWeights, fontFamily);
 
       // Determine text color (mode-aware for Radix theme tokens, pass-through for custom color strings)
       const isThemeColor = Boolean(
@@ -126,24 +137,26 @@ const TextComponent = React.memo(
           fontSize: fontSizes.fontSize,
           lineHeight: lineHeight ?? fontSizes.lineHeight,
           letterSpacing: letterSpacing ?? fontSizes.letterSpacing,
-          fontFamily,
-          fontWeight,
+          ...(resolvedFont.fontFamily !== undefined && { fontFamily: resolvedFont.fontFamily }),
+          ...(resolvedFont.fontWeight !== undefined && { fontWeight: resolvedFont.fontWeight }),
           fontStyle,
           textAlign: align,
           color: textColor,
           textDecorationLine,
+          ...(tabularNums && { fontVariant: ['tabular-nums'] as TextStyle['fontVariant'] }),
           opacity,
         }),
         [
           fontSizes,
           lineHeight,
           letterSpacing,
-          fontFamily,
-          fontWeight,
+          resolvedFont.fontFamily,
+          resolvedFont.fontWeight,
           fontStyle,
           align,
           textColor,
           textDecorationLine,
+          tabularNums,
           opacity,
         ]
       );
