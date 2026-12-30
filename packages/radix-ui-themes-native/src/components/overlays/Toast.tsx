@@ -11,17 +11,19 @@ import {
   View,
   StyleSheet,
   Animated,
-  Dimensions,
   Pressable,
   PanResponder,
   Platform,
   StatusBar,
+  useWindowDimensions,
   type StyleProp,
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import { getVariantColors, getColorAlpha } from '../../theme/color-helpers';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getColorAlpha } from '../../theme/color-helpers';
+import { getShadow } from '../../theme/shadows';
 import { useToastStateContext, useToastActionsContext } from '../../theme/ThemeProvider';
 import type { Color } from '../../theme';
 import {
@@ -124,15 +126,13 @@ const getToastColors = (
   let borderColor: string;
 
   if (variant === 'default') {
-    // Default uses gray tones
-    backgroundColor = isDark ? theme.colors.gray.dark[3] : theme.colors.gray[2];
+    backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
     textColor = isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12];
-    borderColor = isDark ? theme.colors.gray.dark[6] : theme.colors.gray[6];
+    borderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
   } else {
-    // Other variants use soft background with colored text
-    backgroundColor = isDark ? theme.colors.gray.dark[3] : theme.colors.gray[1]; // colorAlpha[3];
-    textColor = colorAlpha[9];
-    borderColor = colorAlpha[6];
+    backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+    textColor = colorAlpha[11] || colorAlpha[9];
+    borderColor = isDark ? theme.colors.gray.dark[5] : colorAlpha[5];
   }
 
   return {
@@ -151,20 +151,23 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
   ({ toast, onDismiss, config, index, style }, ref) => {
     const theme = useTheme();
     const mode = useThemeMode();
+    const reducedMotion = useReducedMotion();
+    const { width: screenWidth } = useWindowDimensions();
     const isDark = mode === 'dark';
 
     // Animation values
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(toast.position === 'top' ? -100 : 100)).current;
+    const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+    const translateY = useRef(
+      new Animated.Value(reducedMotion ? 0 : toast.position === 'top' ? -72 : 72)
+    ).current;
     const translateX = useRef(new Animated.Value(0)).current;
 
     // Get colors
     const colors = getToastColors(theme, toast.variant, toast.color, isDark);
 
-    // Latest props/two closures used by long-lived callbacks (timer, pan
-    // responder) so they never pin a stale render's values.
-    const latest = useRef({ toast, onDismiss });
-    latest.current = { toast, onDismiss };
+    // Latest props/closures used by long-lived callbacks (timer, pan responder)
+    const latest = useRef({ toast, onDismiss, screenWidth, reducedMotion });
+    latest.current = { toast, onDismiss, screenWidth, reducedMotion };
     const isDismissing = useRef(false);
     // Follow-up work queued when a second dismissal races the in-flight exit.
     const exitQueue = useRef<Array<() => void>>([]);
@@ -174,24 +177,30 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
     const playExit = useCallback(
       (after: () => void) => {
         if (isDismissing.current) {
-          // Already animating out — chain onto the in-flight exit instead of
-          // double-animating (auto timer vs manual close race).
           exitQueue.current.push(after);
           return;
         }
         isDismissing.current = true;
-        // A dismissal during the enter spring must not fight it for the
-        // same values.
         enterAnim.current?.stop();
+
+        if (latest.current.reducedMotion) {
+          opacity.setValue(0);
+          const queued = exitQueue.current;
+          exitQueue.current = [];
+          after();
+          queued.forEach((fn) => fn());
+          return;
+        }
+
         Animated.parallel([
           Animated.timing(opacity, {
             toValue: 0,
-            duration: 200,
+            duration: 180,
             useNativeDriver: true,
           }),
           Animated.timing(translateY, {
-            toValue: latest.current.toast.position === 'top' ? -100 : 100,
-            duration: 200,
+            toValue: latest.current.toast.position === 'top' ? -72 : 72,
+            duration: 180,
             useNativeDriver: true,
           }),
         ]).start(() => {
@@ -281,22 +290,27 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
 
     // Enter animation
     useEffect(() => {
+      if (reducedMotion) {
+        opacity.setValue(1);
+        translateY.setValue(0);
+        return;
+      }
       const anim = Animated.parallel([
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 300,
+          duration: 220,
           useNativeDriver: true,
         }),
         Animated.spring(translateY, {
           toValue: 0,
-          tension: 100,
-          friction: 10,
+          tension: theme.motion.springs.snappy.tension,
+          friction: theme.motion.springs.snappy.friction,
           useNativeDriver: true,
         }),
       ]);
       enterAnim.current = anim;
       anim.start();
-    }, [opacity, translateY]);
+    }, [opacity, translateY, reducedMotion, theme.motion.springs.snappy.tension, theme.motion.springs.snappy.friction]);
 
     // Pan responder for swipe-to-dismiss. Built once per config and reads
     // through `latest` — recreating it on every render would cancel an
@@ -334,8 +348,8 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
             isDismissing.current = true;
             clearTimer();
             Animated.timing(translateX, {
-              toValue: gestureState.dx > 0 ? Dimensions.get('window').width : -Dimensions.get('window').width,
-              duration: 200,
+              toValue: gestureState.dx > 0 ? latest.current.screenWidth : -latest.current.screenWidth,
+              duration: 180,
               useNativeDriver: true,
             }).start(({ finished }) => {
               if (!finished) return;
@@ -351,27 +365,24 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
       });
     }, [config.swipeToDismiss, translateX, clearTimer]);
 
+    const shadow = getShadow(5, isDark);
+    const toastRadius = Math.max(14, theme.radii.large);
+    const toastWidth = Math.min(screenWidth - 32, 420);
+
     const containerStyle: Animated.AnimatedProps<ViewStyle> = {
       opacity,
-      transform: [
-        { translateY },
-        { translateX },
-      ],
+      transform: [{ translateY }, { translateX }],
       backgroundColor: colors.backgroundColor,
-      borderColor: 'transparent', // colors.borderColor,
+      borderColor: colors.borderColor,
       borderWidth: 1,
-      borderRadius: theme.radii.large,
-      padding: theme.space[4],
-      // Uniform `gap` separation within the visual stack — `index` is the
-      // visual position (0 = the toast at the screen edge).
+      borderRadius: toastRadius,
+      borderCurve: 'continuous',
+      paddingHorizontal: theme.space[4],
+      paddingVertical: 13,
       marginTop: index === 0 ? 0 : config.gap,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
-      elevation: 4,
-      maxWidth: Dimensions.get('window').width - 32,
-      width: Dimensions.get('window').width - 32,
+      ...(shadow || {}),
+      maxWidth: toastWidth,
+      width: toastWidth,
     };
 
     return (
@@ -393,10 +404,8 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
           {/* Text content */}
           <View style={styles.textContainer}>
             <Text
-              style={[
-                styles.title,
-                { color: colors.textColor, fontSize: theme.typography.fontSizes[3].fontSize },
-              ]}
+              weight="semibold"
+              style={{ color: colors.textColor, fontSize: theme.typography.fontSizes[3].fontSize }}
               numberOfLines={1}
             >
               {toast.title}
@@ -406,10 +415,9 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
                 style={[
                   styles.description,
                   {
-                    // color: colors.textColor,
+                    color: isDark ? theme.colors.gray.dark[11] : theme.colors.gray[11],
                     fontSize: theme.typography.fontSizes[2].fontSize,
-                    lineHeight: theme.typography.fontSizes[2].fontSize * 1.5,
-                    opacity: 0.8,
+                    lineHeight: theme.typography.fontSizes[2].fontSize * 1.45,
                   },
                 ]}
                 numberOfLines={2}
@@ -422,10 +430,11 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
           {/* Action */}
           {toast.action && (
             <Pressable
+              android_ripple={null}
               onPress={toast.action.onPress}
               style={({ pressed }) => [styles.actionButton, { opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={[styles.actionText, { color: colors.accentColor }]}>
+              <Text weight="semibold" style={{ color: colors.accentColor, fontSize: 14 }}>
                 {toast.action.label}
               </Text>
             </Pressable>
@@ -434,6 +443,7 @@ const ToastRoot = forwardRef<View, ToastRootProps>(
           {/* Close button */}
           {toast.showClose && (
             <Pressable
+              android_ripple={null}
               onPress={() => dismiss(true)}
               style={({ pressed }) => [
                 styles.closeButton,
@@ -580,9 +590,14 @@ ToastDescription.displayName = 'Toast.Description';
 // ============================================================================
 
 const ToastClose = forwardRef<View, ToastCloseProps>(({ children, onPress, style }, ref) => {
+  const theme = useTheme();
+  const isDark = useThemeMode() === 'dark';
+  const iconColor = isDark ? theme.colors.gray.dark[11] : theme.colors.gray[11];
+
   return (
     <Pressable
       ref={ref}
+      android_ripple={null}
       onPress={onPress}
       style={({ pressed }) => [
         styles.closeButton,
@@ -591,7 +606,7 @@ const ToastClose = forwardRef<View, ToastCloseProps>(({ children, onPress, style
       ]}
       hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
     >
-      {children || <Text>✕</Text>}
+      {children || <XIcon width={14} height={14} color={iconColor} />}
     </Pressable>
   );
 });
