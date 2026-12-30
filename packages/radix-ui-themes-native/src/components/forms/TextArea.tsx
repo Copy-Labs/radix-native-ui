@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   StyleSheet,
+  type StyleProp,
   type ViewStyle,
   TextInput as RNTextInput,
   TextInputProps as RNTextInputProps,
@@ -138,6 +139,10 @@ interface TextAreaSlotProps {
    */
   paddingRight?: number;
   /**
+   * Optional custom style for the slot
+   */
+  style?: StyleProp<ViewStyle>;
+  /**
    * Content to display in the slot
    */
   children: React.ReactNode;
@@ -148,28 +153,29 @@ interface TextAreaSlotProps {
 // ============================================================================
 
 const TextAreaSlot = React.forwardRef<any, TextAreaSlotProps>(
-  ({ side, color, gap, paddingHorizontal, paddingLeft, paddingRight, children, ...props }, ref) => {
+  ({ side, color, gap, paddingHorizontal, paddingLeft, paddingRight, style, children, ...props }, ref) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
 
     // Build slot style based on props
-    const slotStyle: ViewStyle = {
-      ...props.style,
-      gap: gap !== undefined ? gap : undefined,
-      paddingHorizontal: paddingHorizontal !== undefined ? paddingHorizontal : undefined,
-      paddingLeft: paddingLeft !== undefined ? paddingLeft : undefined,
-      paddingRight: paddingRight !== undefined ? paddingRight : undefined,
-    };
+    const slotStyle: StyleProp<ViewStyle> = [
+      style,
+      {
+        gap: gap !== undefined ? gap : undefined,
+        paddingHorizontal: paddingHorizontal !== undefined ? paddingHorizontal : undefined,
+        paddingLeft: paddingLeft !== undefined ? paddingLeft : undefined,
+        paddingRight: paddingRight !== undefined ? paddingRight : undefined,
+      },
+    ];
 
     // Apply color if provided
     const coloredChild = useMemo(() => {
       if (!color || !isValidElement(children)) return children;
 
       return React.cloneElement(children as React.ReactElement<any>, {
-        color: theme.colors[color][9],
+        color: getColorScale(theme, color, mode)[9],
       });
-    }, [children, color, theme, isDark]);
+    }, [children, color, theme, mode]);
 
     return (
       <Slot ref={ref} style={slotStyle} {...props}>
@@ -294,7 +300,13 @@ const TextAreaRoot = React.forwardRef<
   const neutralColor = color ?? 'gray';
   const radii = theme.radii[radius] ?? theme.radii.medium;
   const selectedRadius = radius || theme.radius;
-  const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+  const baseVariant: 'soft' | 'outline' | 'surface' =
+    variant === 'soft' || variant === 'outline' || variant === 'surface'
+      ? variant
+      : variant === 'filled'
+        ? 'soft'
+        : 'outline';
+  const variantColors = getVariantColors(theme, activeColor, mode, baseVariant, highContrast);
   const accentColorScale = getColorScale(theme, activeColor, mode);
 
   // Size values (fixed height for textarea)

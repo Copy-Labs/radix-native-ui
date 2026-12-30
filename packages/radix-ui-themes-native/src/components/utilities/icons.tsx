@@ -9,12 +9,14 @@ interface IconProps {
   color?: ColorValue;
 }
 
+const DEFAULT_ICON_COLOR = '#18181b';
+
 /**
  * ChevronDownIcon - A chevron pointing down using React Native View
  * Can be rotated to point in different directions
  */
 const ChevronDownIcon = React.forwardRef<View, IconProps>(
-  ({ width = 9, height = 9, style, color = 'currentColor' }, _forwardedRef) => {
+  ({ width = 9, height = 9, style, color = DEFAULT_ICON_COLOR }, forwardedRef) => {
     // Calculate the size of the chevron arms
     const armWidth = width * 0.55;
     const armHeight = 2;
@@ -22,6 +24,7 @@ const ChevronDownIcon = React.forwardRef<View, IconProps>(
 
     return (
       <View
+        ref={forwardedRef}
         style={[
           styles.chevronContainer,
           {
@@ -64,12 +67,13 @@ ChevronDownIcon.displayName = 'ChevronDownIcon';
  * ThickChevronRightIcon - A thick chevron pointing right using React Native View
  */
 const ThickChevronRightIcon = React.forwardRef<View, IconProps>(
-  ({ width = 9, height = 9, style, color = 'currentColor' }, _forwardedRef) => {
+  ({ width = 9, height = 9, style, color = DEFAULT_ICON_COLOR }, forwardedRef) => {
     const armWidth = height * 0.35;
     const armHeight = 2.5;
 
     return (
       <View
+        ref={forwardedRef}
         style={[
           styles.chevronContainer,
           {
@@ -112,9 +116,10 @@ ThickChevronRightIcon.displayName = 'ThickChevronRightIcon';
  * ThickCheckIcon - A checkmark icon using React Native View
  */
 const ThickCheckIcon = React.forwardRef<View, IconProps>(
-  ({ width = 9, height = 9, style, color = 'currentColor' }, _forwardedRef) => {
+  ({ width = 9, height = 9, style, color = DEFAULT_ICON_COLOR }, forwardedRef) => {
     return (
       <View
+        ref={forwardedRef}
         style={[
           styles.checkContainer,
           {
@@ -151,9 +156,10 @@ ThickCheckIcon.displayName = 'ThickCheckIcon';
  * ThickDividerHorizontalIcon - A horizontal divider/minus icon
  */
 const ThickDividerHorizontalIcon = React.forwardRef<View, IconProps>(
-  ({ width = 9, height = 9, style, color = 'currentColor' }, _forwardedRef) => {
+  ({ width = 9, height = 9, style, color = DEFAULT_ICON_COLOR }, forwardedRef) => {
     return (
       <View
+        ref={forwardedRef}
         style={[
           styles.dividerContainer,
           {
@@ -232,12 +238,13 @@ const styles = StyleSheet.create({
  * XIcon - A close/cross icon using React Native View
  */
 const XIcon = React.forwardRef<View, IconProps>(
-  ({ width = 12, height = 12, style, color = 'currentColor' }, _forwardedRef) => {
+  ({ width = 12, height = 12, style, color = DEFAULT_ICON_COLOR }, forwardedRef) => {
     const armWidth = width * 0.85;
     const armHeight = 1.5;
 
     return (
       <View
+        ref={forwardedRef}
         style={[
           styles.xContainer,
           {

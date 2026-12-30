@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, type ViewStyle, View as RNView } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle, View as RNView } from 'react-native';
 import { View } from '../primitives';
 
 interface VisuallyHiddenProps {
@@ -12,8 +12,6 @@ interface VisuallyHiddenProps {
    */
   style?: StyleProp<ViewStyle>;
 }
-
-type StyleProp<T> = T | T[];
 
 const styles = StyleSheet.create({
   hidden: {

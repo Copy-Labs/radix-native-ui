@@ -39,7 +39,7 @@ import {
   type ToastActionProps,
   DEFAULT_TOAST_CONFIG,
 } from './Toast.types';
-import { Text } from '../../components';
+import { Text } from '../typography/Text';
 import { XIcon } from '../utilities/icons';
 
 // ============================================================================
@@ -513,7 +513,7 @@ ToastViewport.displayName = 'Toast.Viewport';
 // Toast Title Component (for custom toasts)
 // ============================================================================
 
-const ToastTitle = forwardRef<Text, ToastTitleProps>(({ children, style }, ref) => {
+const ToastTitle = forwardRef<React.ComponentRef<typeof Text>, ToastTitleProps>(({ children, style }, ref) => {
   const theme = useTheme();
 
   return (
@@ -536,7 +536,7 @@ ToastTitle.displayName = 'Toast.Title';
 // Toast Description Component (for custom toasts)
 // ============================================================================
 
-const ToastDescription = forwardRef<Text, ToastDescriptionProps>(({ children, style }, ref) => {
+const ToastDescription = forwardRef<React.ComponentRef<typeof Text>, ToastDescriptionProps>(({ children, style }, ref) => {
   const theme = useTheme();
 
   return (

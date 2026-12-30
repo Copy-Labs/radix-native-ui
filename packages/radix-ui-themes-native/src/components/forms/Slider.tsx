@@ -7,6 +7,7 @@ import React, {
 } from 'react';
 import {
   StyleSheet,
+  type StyleProp,
   type ViewStyle,
   Animated,
   PanResponder,
@@ -126,15 +127,13 @@ interface SliderProps {
   /**
    * Style prop
    */
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   /**
    * Enable haptic feedback during drag
    * @default true
    */
   hapticFeedback?: boolean;
 }
-
-type StyleProp<T> = T | T[];
 
 // ============================================================================
 // Helper Functions
@@ -200,7 +199,7 @@ const Slider = React.forwardRef<React.ComponentRef<typeof RNView>, SliderProps>(
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
     const colorScale = getColorScale(theme, activeColor, mode);
-    const colorAlpha = getColorAlpha(theme, activeColor);
+    const colorAlpha = getColorAlpha(theme, activeColor, mode);
 
     // Radius handling
     const radii = theme.radii[radius] ?? theme.radii.full;

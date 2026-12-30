@@ -4,10 +4,10 @@ import {
   Text,
   Animated,
   StyleSheet,
+  type DimensionValue,
   type StyleProp,
   ViewStyle,
   type TextStyle,
-  type AnimatedSyntheticEvent,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 
@@ -34,11 +34,11 @@ interface SkeletonProps {
   /**
    * Custom width
    */
-  width?: number | string;
+  width?: DimensionValue;
   /**
    * Custom height
    */
-  height?: number | string;
+  height?: DimensionValue;
   /**
    * Accessibility label
    * @default 'Loading'

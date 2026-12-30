@@ -1,5 +1,5 @@
-import React, { useContext, useEffect, useState, type ReactNode, useRef } from 'react';
-import { Modal, View, findNodeHandle, type HostComponent, AccessibilityRole } from 'react-native';
+import React, { useContext, useEffect, useState, useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { Modal, View, type AccessibilityRole } from 'react-native';
 import type { ViewProps } from '../primitives';
 
 // ============================================================================
@@ -113,22 +113,33 @@ const PortalHostContext = React.createContext<{
 export const PortalProvider = ({ children }: PortalHostProps) => {
   const [portals, setPortals] = useState<PortalHostState['portals']>([]);
 
-  const addPortal = (id: string, children: ReactNode) => {
-    setPortals((prev) => [...prev, { id, children, animationType: 'fade', visible: true }]);
-  };
+  const addPortal = useCallback((id: string, portalChildren: ReactNode) => {
+    setPortals((prev) => {
+      const exists = prev.some((p) => p.id === id);
+      if (exists) {
+        return prev.map((p) => (p.id === id ? { ...p, children: portalChildren } : p));
+      }
+      return [...prev, { id, children: portalChildren, animationType: 'fade', visible: true }];
+    });
+  }, []);
 
-  const removePortal = (id: string) => {
+  const removePortal = useCallback((id: string) => {
     setPortals((prev) => prev.filter((p) => p.id !== id));
-  };
+  }, []);
 
-  const updatePortal = (id: string, children: ReactNode) => {
+  const updatePortal = useCallback((id: string, portalChildren: ReactNode) => {
     setPortals((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, children } : p))
+      prev.map((p) => (p.id === id ? { ...p, children: portalChildren } : p))
     );
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({ addPortal, removePortal, updatePortal }),
+    [addPortal, removePortal, updatePortal]
+  );
 
   return (
-    <PortalHostContext.Provider value={{ addPortal, removePortal, updatePortal }}>
+    <PortalHostContext.Provider value={contextValue}>
       {children}
       {/* Render all active portals */}
       {portals.map((portal) => (
@@ -173,24 +184,32 @@ export function PortalFlatList<T>({
   ...props
 }: PortalFlatListProps<T>) {
   const { addPortal, removePortal } = usePortal();
+  const latestPropsRef = useRef({ keyExtractor, renderItem, style, props });
+  latestPropsRef.current = { keyExtractor, renderItem, style, props };
 
   useEffect(() => {
-    const items = data.map((item, index) => ({
-      key: keyExtractor(item, index),
-      element: renderItem({ item, index }),
-    }));
+    const {
+      keyExtractor: latestKeyExtractor,
+      renderItem: latestRenderItem,
+      style: latestStyle,
+      props: latestProps,
+    } = latestPropsRef.current;
 
     addPortal(
       portalKey,
-      <View style={[{ flex: 1 }, style]} {...props}>
-        {items.map((item) => item.element)}
+      <View style={[{ flex: 1 }, latestStyle]} {...latestProps}>
+        {data.map((item, index) => (
+          <React.Fragment key={latestKeyExtractor(item, index)}>
+            {latestRenderItem({ item, index })}
+          </React.Fragment>
+        ))}
       </View>
     );
 
     return () => {
       removePortal(portalKey);
     };
-  }, [data, portalKey, keyExtractor, renderItem, addPortal, removePortal, style, props]);
+  }, [data, portalKey, addPortal, removePortal]);
 
   return null;
 }

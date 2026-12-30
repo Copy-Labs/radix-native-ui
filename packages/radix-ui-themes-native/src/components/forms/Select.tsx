@@ -219,7 +219,7 @@ export const SelectRoot = ({
       if (typeof node === 'number') return String(node);
       if (!node) return '';
       if (Array.isArray(node)) return node.map(extractText).join('');
-      if (React.isValidElement(node)) {
+      if (React.isValidElement<{ children?: ReactNode }>(node)) {
         // Handle React.Fragment
         if (node.type === React.Fragment) {
           const childNodes = Array.isArray(node.props.children)
@@ -241,7 +241,7 @@ export const SelectRoot = ({
         node.forEach(walkChildren);
         return;
       }
-      if (React.isValidElement(node)) {
+      if (React.isValidElement<{ children?: ReactNode; value?: unknown }>(node)) {
         // Handle React.Fragment — walk its children without trying to register it
         if (node.type === React.Fragment && node.props.children) {
           walkChildren(node.props.children);
@@ -671,7 +671,7 @@ export const SelectItem = ({ children, value: itemValue, disabled = false, style
     if (typeof node === 'number') return String(node);
     if (!node) return '';
     if (Array.isArray(node)) return node.map(extractText).join('');
-    if (React.isValidElement(node) && node.props.children) {
+    if (React.isValidElement<{ children?: ReactNode }>(node) && node.props.children) {
       return extractText(node.props.children);
     }
     return '';

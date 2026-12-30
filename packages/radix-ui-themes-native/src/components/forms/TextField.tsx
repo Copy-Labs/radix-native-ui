@@ -4,6 +4,7 @@ import {
   Animated,
   Easing,
   StyleSheet,
+  type StyleProp,
   type ViewStyle,
   TextInput as RNTextInput,
   type KeyboardType,
@@ -14,7 +15,7 @@ import {
 import { TextInput as RadixTextInputPrimitive, PrimitiveText } from '../primitives';
 import { Slot } from '../utilities/Slot';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import { getColorAlpha, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
+import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
 import { Flex } from '../../components';
 
@@ -148,6 +149,10 @@ interface TextFieldSlotProps {
    */
   paddingRight?: number;
   /**
+   * Optional custom style for the slot
+   */
+  style?: StyleProp<ViewStyle>;
+  /**
    * Content to display in the slot
    */
   children: React.ReactNode;
@@ -182,28 +187,29 @@ function getTextInputChild(children: React.ReactNode): React.ReactNode | null {
 // ============================================================================
 
 const TextFieldSlot = React.forwardRef<any, TextFieldSlotProps>(
-  ({ side, color, gap, paddingHorizontal, paddingLeft, paddingRight, children, ...props }, ref) => {
+  ({ side, color, gap, paddingHorizontal, paddingLeft, paddingRight, style, children, ...props }, ref) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
 
     // Build slot style based on props
-    const slotStyle: ViewStyle = {
-      ...props.style,
-      gap: gap !== undefined ? gap : undefined,
-      paddingHorizontal: paddingHorizontal !== undefined ? paddingHorizontal : undefined,
-      paddingLeft: paddingLeft !== undefined ? paddingLeft : undefined,
-      paddingRight: paddingRight !== undefined ? paddingRight : undefined,
-    };
+    const slotStyle: StyleProp<ViewStyle> = [
+      style,
+      {
+        gap: gap !== undefined ? gap : undefined,
+        paddingHorizontal: paddingHorizontal !== undefined ? paddingHorizontal : undefined,
+        paddingLeft: paddingLeft !== undefined ? paddingLeft : undefined,
+        paddingRight: paddingRight !== undefined ? paddingRight : undefined,
+      },
+    ];
 
     // Apply color if provided
     const coloredChild = useMemo(() => {
       if (!color || !isValidElement(children)) return children;
 
       return React.cloneElement(children as React.ReactElement<any>, {
-        color: theme.colors[color][9],
+        color: getColorScale(theme, color, mode)[9],
       });
-    }, [children, color, theme, isDark]);
+    }, [children, color, theme, mode]);
 
     return (
       <Slot ref={ref} style={slotStyle} {...props}>
@@ -265,7 +271,13 @@ const TextFieldRoot = React.forwardRef<
   // Modern variants follow the provider accent; legacy variants keep gray as
   // their neutral default so existing apps don't change appearance.
   const neutralColor = color ?? 'gray';
-  const variantColors = getVariantColors(theme, activeColor, mode, variant || 'outline', highContrast || false);
+  const baseVariant: 'soft' | 'outline' | 'surface' =
+    variant === 'soft' || variant === 'outline' || variant === 'surface'
+      ? variant
+      : variant === 'filled' || variant === 'search'
+        ? 'soft'
+        : 'outline';
+  const variantColors = getVariantColors(theme, activeColor, mode, baseVariant, highContrast || false);
   const [isFocused, setIsFocused] = React.useState(false);
 
   // Track the text so the floating label can lift on fill even in uncontrolled

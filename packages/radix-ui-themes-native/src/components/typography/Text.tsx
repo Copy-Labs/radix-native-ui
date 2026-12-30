@@ -1,12 +1,12 @@
-import type { ColorValue } from '../../theme/types';
+import type { Color, ColorValue } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type TextStyle, Text as RNText } from 'react-native';
-import { Slot } from '../../components';
+import { type StyleProp, type TextProps as RNTextProps, type TextStyle, Text as RNText } from 'react-native';
+import { Slot } from '../utilities/Slot';
 import { PrimitiveText as RnText } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import { Color } from '../../theme';
+import { getColorScale } from '../../theme/color-helpers';
 
-interface TextProps {
+interface TextProps extends Omit<RNTextProps, 'style' | 'children'> {
   /**
    * Whether to merge props onto the immediate child
    */
@@ -70,8 +70,6 @@ interface TextProps {
   opacity?: number;
 }
 
-type StyleProp<T> = T | T[];
-
 const TextComponent = React.memo(
   React.forwardRef<React.ComponentRef<typeof RNText>, TextProps>(
     (
@@ -105,27 +103,29 @@ const TextComponent = React.memo(
       // Determine font weight
       const fontWeight = weight ? fontWeights[weight] : undefined;
 
-      // Determine text color
-      const textColor =
-        (theme.colors as Record<string, Record<string, string> | string | undefined>)[color!]?.[
-          '11'
-        ] ||
-        color ||
-        colors[12];
+      // Determine text color (mode-aware for Radix theme tokens, pass-through for custom color strings)
+      const isThemeColor = Boolean(
+        color &&
+          color in theme.colors &&
+          typeof (theme.colors as unknown as Record<string, Record<string, unknown>>)[color]?.['11'] === 'string' &&
+          'dark' in ((theme.colors as unknown as Record<string, Record<string, unknown>>)[color] || {})
+      );
+      const textColor = isThemeColor
+        ? getColorScale(theme, color as Color, mode)['11']
+        : color || colors[12];
 
       // Determine truncation
       const truncateLines = truncate
         ? typeof truncate === 'number'
           ? truncate
-          : numberOfLines
+          : (numberOfLines ?? 1)
         : numberOfLines;
 
-      // console.log("fontSize", fontSizes, size, children)
       const textStyle: TextStyle = useMemo(
         () => ({
           fontSize: fontSizes.fontSize,
-          lineHeight: fontSizes.lineHeight,
-          letterSpacing: fontSizes.letterSpacing,
+          lineHeight: lineHeight ?? fontSizes.lineHeight,
+          letterSpacing: letterSpacing ?? fontSizes.letterSpacing,
           fontFamily,
           fontWeight,
           fontStyle,
@@ -133,11 +133,11 @@ const TextComponent = React.memo(
           color: textColor,
           textDecorationLine,
           opacity,
-          // For character truncation, we need a different approach
-          // This is a simplified version - full token/character truncation would need more work
         }),
         [
           fontSizes,
+          lineHeight,
+          letterSpacing,
           fontFamily,
           fontWeight,
           fontStyle,

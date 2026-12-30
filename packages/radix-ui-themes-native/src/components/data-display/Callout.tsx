@@ -226,10 +226,10 @@ const CalloutIcon = forwardRef<View, CalloutIconProps>(
     };
 
     // If children is a valid React element, clone it with the color
-    const coloredChildren = React.isValidElement(children)
-      ? React.cloneElement(children as React.ReactElement<{ color?: string; style?: StyleProp<any> }>, {
+    const coloredChildren = React.isValidElement<{ color?: string; style?: StyleProp<any> }>(children)
+      ? React.cloneElement(children, {
           color: iconColor,
-          style: [{}, (children as React.ReactElement).props?.style],
+          style: [{}, children.props?.style],
         })
       : children;
 

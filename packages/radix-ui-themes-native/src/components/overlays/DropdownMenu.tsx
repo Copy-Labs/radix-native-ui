@@ -195,7 +195,7 @@ interface DropdownMenuTriggerIconProps {
    * Button variant
    * @default 'ghost'
    */
-  variant?: 'classic' | 'solid' | 'soft' | 'outline' | 'ghost';
+  variant?: 'surface' | 'solid' | 'soft' | 'outline' | 'ghost';
   /**
    * Color scheme for the button
    * @default undefined (uses theme's accentColor)

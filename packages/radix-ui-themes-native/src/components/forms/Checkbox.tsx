@@ -72,8 +72,6 @@ interface CheckboxProps {
   hapticFeedback?: boolean;
 }
 
-type StyleProp<T> = T | T[];
-
 const Checkbox = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, CheckboxProps>(
   (
     {

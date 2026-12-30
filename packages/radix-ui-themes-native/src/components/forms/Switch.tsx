@@ -137,12 +137,17 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     useEffect(() => {
       // Cancel any in-flight animation before starting a new one
       animationRef.current?.stop();
-      animationRef.current = Animated.timing(animatedValue.current, {
+      const anim = Animated.timing(animatedValue.current, {
         toValue: isChecked ? 1 : 0,
         duration: 200,
         easing: Easing.bezier(0.4, 0.0, 0.2, 1),
-        useNativeDriver: false,
-      }).start();
+        useNativeDriver: true,
+      });
+      animationRef.current = anim;
+      anim.start();
+      return () => {
+        anim.stop();
+      };
     }, [isChecked]);
 
     const sizeValues = useMemo(
@@ -207,7 +212,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
         ? variant === 'surface'
           ? variantColors.borderColor
           : variantColors.backgroundColor
-        : gray['8'],
+        : grayScale['8'],
       borderRadius: selectedRadius === 'full' ? 9999 : radii,
       backgroundColor: thumbColor || (isChecked ? switchForeground : defaultThumbColor),
       transform: [{ translateX: thumbTranslateX }],

@@ -1,7 +1,7 @@
 import type { Color } from '../../theme/types';
 import type { SizeInput } from '../../utils/size';
 import React from 'react';
-import { StyleSheet, type ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { View } from '../primitives';
 import { Checkbox, type CheckboxProps } from './Checkbox';
 import RnView from '../../components/primitives/View';
@@ -65,8 +65,6 @@ interface CheckboxGroupProps {
    */
   color?: Color;
 }
-
-type StyleProp<T> = T | T[];
 
 const CheckboxGroup = React.forwardRef<React.ElementRef<typeof RnView>, CheckboxGroupProps>(
   (

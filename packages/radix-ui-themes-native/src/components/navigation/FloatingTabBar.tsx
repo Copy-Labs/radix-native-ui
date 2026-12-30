@@ -8,10 +8,15 @@ import React, {
   useMemo,
   useRef,
   useState,
-  type StyleProp,
-  ViewStyle,
 } from 'react';
-import { Animated, PanResponder, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  PanResponder,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { Text } from '../typography';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { getVariantColors } from '../../theme/color-helpers';
@@ -209,7 +214,7 @@ interface FloatingTabBarRootProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const SIZE_METRICS: Record<FloatingTabBarSize, FloatingTabBarContextValue['metrics']> = {
+const SIZE_METRICS: Record<FloatingTabBarSize, FloatingTabBarStableContext['metrics']> = {
   1: { iconSize: 16, fontSize: 10, paddingVertical: 6, pillSize: 30 },
   2: { iconSize: 18, fontSize: 11, paddingVertical: 7, pillSize: 34 },
   3: { iconSize: 21, fontSize: 12, paddingVertical: 8, pillSize: 40 },
@@ -791,7 +796,6 @@ export type {
   FloatingTabBarRootProps,
   FloatingTabBarItemProps,
   FloatingTabBarSize,
-  FloatingTabBarVariant,
 };
 
 const styles = StyleSheet.create({

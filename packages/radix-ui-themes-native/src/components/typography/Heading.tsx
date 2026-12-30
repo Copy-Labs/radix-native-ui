@@ -1,8 +1,10 @@
-import type { ColorValue } from '../../theme/types';
+import type { Color, ColorValue } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type TextStyle, Text as RNText } from 'react-native';
-import { Slot, Text } from '../../components';
+import { type StyleProp, type TextStyle, Text as RNText } from 'react-native';
+import { Slot } from '../utilities/Slot';
+import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { getColorScale } from '../../theme/color-helpers';
 
 interface HeadingProps {
   /**
@@ -53,8 +55,6 @@ interface HeadingProps {
   opacity?: number;
 }
 
-type StyleProp<T> = T | T[];
-
 const Heading = React.memo(
   React.forwardRef<React.ComponentRef<typeof RNText>, HeadingProps>(
     (
@@ -82,16 +82,15 @@ const Heading = React.memo(
       const fontWeights = theme.typography.fontWeights;
       const headingFont = theme.typography.fonts.heading;
 
-      // Map size 1-5 to fontSizes index (5 = size 7, 4 = size 6, 3 = size 5, 2 = size 4, 1 = size 3)
-      const sizeMap: Record<number, keyof typeof theme.typography.fontSizes> = {
-        1: 3,
-        2: 4,
-        3: 5,
-        4: 6,
-        5: 7,
-      };
-      const fontSizeKey = sizeMap[size] || 6;
-      const fontSizeSpec = theme.typography.fontSizes[fontSizeKey];
+      const isThemeColor = Boolean(
+        color &&
+          color in theme.colors &&
+          typeof (theme.colors as unknown as Record<string, Record<string, unknown>>)[color]?.['11'] === 'string' &&
+          'dark' in ((theme.colors as unknown as Record<string, Record<string, unknown>>)[color] || {})
+      );
+      const textColor = isThemeColor
+        ? getColorScale(theme, color as Color, mode)['11']
+        : color || colors[12];
 
       const textStyle: TextStyle = useMemo(
         () => ({
@@ -102,19 +101,21 @@ const Heading = React.memo(
           fontWeight: fontWeights[weight] || headingFont.fontWeight,
           fontStyle: headingFont.fontStyle,
           textAlign: align,
-          color: color || colors[12],
+          color: textColor,
           opacity,
         }),
-        [fontSizes, fontFamily, headingFont, fontWeights, weight, align, color, opacity, colors]
+        [fontSizes, fontFamily, headingFont, fontWeights, weight, align, textColor, opacity]
       );
 
+      const resolvedNumberOfLines = truncate ? (numberOfLines ?? 1) : numberOfLines;
       const Comp = asChild ? Slot : Text;
 
       return (
         <Comp
           ref={ref}
+          accessibilityRole="header"
           style={[textStyle, style]}
-          numberOfLines={truncate ? numberOfLines : undefined}
+          numberOfLines={resolvedNumberOfLines}
           {...rest}
         >
           {children}

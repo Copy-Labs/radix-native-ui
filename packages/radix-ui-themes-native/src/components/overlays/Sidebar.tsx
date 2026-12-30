@@ -70,11 +70,11 @@ interface SidebarContextValue {
   // the spring. `mainScale`/`revealDimOpacity` are the reveal variant's page
   // recession (scale down + in-page scrim), also progress-derived.
   slide: Animated.Value;
-  mainTranslateX: Animated.Value;
-  opacity: Animated.Value;
-  mainScale: Animated.Value;
-  revealDimOpacity: Animated.Value;
-  contentScale: Animated.Value;
+  mainTranslateX: Animated.AnimatedInterpolation<number>;
+  opacity: Animated.AnimatedInterpolation<number>;
+  mainScale: Animated.AnimatedInterpolation<number>;
+  revealDimOpacity: Animated.AnimatedInterpolation<number>;
+  contentScale: Animated.AnimatedInterpolation<number>;
   // Authoritative JS-side positions — native-driver animations do not write
   // values back to JS, so gestures must never read slide.__getValue().
   slideRef: { current: number };

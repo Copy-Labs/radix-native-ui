@@ -17,10 +17,14 @@ export const typography: TypographyTokens = {
     9: { fontSize: 60, lineHeight: 60, letterSpacing: -0.025 },
   },
   fontWeights: {
+    thin: '200',
     light: '300',
     regular: '400',
     medium: '500',
+    semibold: '600',
     bold: '700',
+    extrabold: '800',
+    black: '900',
   },
   lineHeights: {
     1: 16,

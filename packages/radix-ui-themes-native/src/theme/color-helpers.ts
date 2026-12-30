@@ -42,8 +42,10 @@ export const getColorAlpha = (theme: Theme, color: Color, mode?: 'light' | 'dark
  * Get the accent alpha scale
  * Returns the alpha color scale (1-12) for the accent color
  */
-export const getAccentAlpha = (theme: Theme) => {
-  return theme.colors[theme.accentColor].alpha;
+export const getAccentAlpha = (theme: Theme, mode?: 'light' | 'dark') => {
+  return mode === 'dark'
+    ? theme.colors[theme.accentColor].alpha.dark
+    : theme.colors[theme.accentColor].alpha;
 };
 
 /**
@@ -67,8 +69,8 @@ export const getFocusColor = (theme: Theme, mode: 'light' | 'dark'): string => {
  * Get selection color (accent-alpha-5)
  * Used for text selection highlighting
  */
-export const getSelectionColor = (theme: Theme): string => {
-  return theme.colors[theme.accentColor].alpha['5'];
+export const getSelectionColor = (theme: Theme, mode?: 'light' | 'dark'): string => {
+  return getAccentAlpha(theme, mode)['5'];
 };
 
 /**
@@ -93,23 +95,23 @@ export const getForegroundColor = (theme: Theme, color: Color, mode: 'light' | '
  * Returns the contrast value if available, otherwise falls back to dark/light text
  */
 export const getContrast = (theme: Theme, color: Color, mode: 'light' | 'dark', highContrast: boolean = false): string => {
+  const fullScale = theme.colors[color];
   const colorScale = getColorScale(theme, color, mode);
 
-  // Check if contrast exists on the color scale
-  if ('contrast' in colorScale) {
-    if (highContrast) {
-      return needsDarkText(color) ? '#0c0a09' : '#ffffff';
-    }
-    return colorScale.contrast as unknown as string;
-  }
-
-  // Fallback for colors without contrast property
   if (highContrast) {
     return needsDarkText(color) ? '#0c0a09' : '#ffffff';
   }
 
-  // Use the appropriate text color based on the color name
-  return needsDarkText(color) ? '#0c0a09' : '#18181b';
+  // Check if contrast exists on the active scale or parent color scale
+  if ('contrast' in colorScale && typeof colorScale.contrast === 'string') {
+    return colorScale.contrast;
+  }
+  if (fullScale && 'contrast' in fullScale && typeof fullScale.contrast === 'string') {
+    return fullScale.contrast;
+  }
+
+  // Fallback for colors without contrast property
+  return needsDarkText(color) ? '#0c0a09' : '#ffffff';
 };
 
 /**
@@ -267,7 +269,7 @@ export const getDisabledColors = (
   theme: Theme,
   mode: 'light' | 'dark'
 ): { backgroundColor: string; textColor: string } => {
-  const grayAlpha = getGrayAlpha(theme);
+  const grayAlpha = getGrayAlpha(theme, mode);
 
   return {
     backgroundColor: grayAlpha['3'],
@@ -283,7 +285,7 @@ export const getHoverColors = (
   mode: 'light' | 'dark',
   variant: 'solid' | 'soft' | 'outline' | 'ghost' | 'classic'
 ): { backgroundColor: string } | null => {
-  const accentAlpha = getAccentAlpha(theme);
+  const accentAlpha = getAccentAlpha(theme, mode);
 
   switch (variant) {
     case 'solid':
@@ -312,7 +314,7 @@ export const getActiveColors = (
   mode: 'light' | 'dark',
   variant: 'solid' | 'soft' | 'outline' | 'ghost' | 'classic'
 ): { backgroundColor: string } | null => {
-  const accentAlpha = getAccentAlpha(theme);
+  const accentAlpha = getAccentAlpha(theme, mode);
 
   switch (variant) {
     case 'solid':

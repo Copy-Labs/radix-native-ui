@@ -469,8 +469,8 @@ interface AlertDialogProps {
   action?: {
     label: string;
     onPress: () => void;
-    variant?: 'classic' | 'solid' | 'soft' | 'outline' | 'ghost';
-    color?: 'primary' | 'destructive';
+    variant?: 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+    color?: Color | 'primary' | 'destructive';
   };
   children?: ReactNode;
 }
@@ -506,7 +506,13 @@ export const AlertDialog = ({
             {action && (
               <AlertDialogAction
                 variant={action.variant || 'solid'}
-                color={action.color || 'primary'}
+                color={
+                  action.color === 'destructive'
+                    ? 'red'
+                    : !action.color || action.color === 'primary'
+                      ? theme.accentColor
+                      : action.color
+                }
                 onPress={action.onPress}
               >
                 {action.label}

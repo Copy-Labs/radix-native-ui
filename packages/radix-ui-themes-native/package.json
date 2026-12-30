@@ -27,18 +27,27 @@
     "dev": "tsdown --watch",
     "build:tsdown": "tsdown",
     "dev:tsdown": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
     "test": "jest",
     "clean": "rm -rf dist .turbo coverage",
     "yalc:publish": "yalc publish",
     "yalc:push": "yalc push",
     "yalc:watch": "yalc publish --watch",
-    "dev:for-demo-app": "pnpm dev:tsdown && pnpm yalc:watch"
+    "dev:for-demo-app": "tsdown --watch --onSuccess \"pnpm yalc:push\""
   },
   "peerDependencies": {
-    "expo": ">=48",
-    "expo-haptics": "^55.0.8",
+    "expo": ">=51",
+    "expo-haptics": ">=12.0.0",
     "react": ">=18",
-    "react-native": ">=0.70"
+    "react-native": ">=0.76"
+  },
+  "peerDependenciesMeta": {
+    "expo": {
+      "optional": true
+    },
+    "expo-haptics": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@react-native/babel-preset": "^0.81.5",

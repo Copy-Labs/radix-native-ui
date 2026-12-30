@@ -1,5 +1,5 @@
-import React, { useRef, useCallback } from 'react';
-import { Animated, GestureResponderEvent } from 'react-native';
+import React, { useRef, useCallback, useEffect } from 'react';
+import { Animated, GestureResponderEvent, type StyleProp, type ViewStyle } from 'react-native';
 import RnPressable, { PressableProps } from './Pressable';
 import { triggerHaptic } from '../../utils/haptics';
 import { useHaptics } from '../../hooks/useTheme';
@@ -7,7 +7,11 @@ import { useHaptics } from '../../hooks/useTheme';
 // Create an animated version of Pressable
 const AnimatedPressableComponent = Animated.createAnimatedComponent(RnPressable);
 
-export interface AnimatedPressableProps extends PressableProps {
+export interface AnimatedPressableProps extends Omit<PressableProps, 'style'> {
+  /**
+   * Style applied to the animated pressable container
+   */
+  style?: StyleProp<ViewStyle>;
   /**
    * Scale value when pressed (default: 0.97)
    */
@@ -51,12 +55,18 @@ export const AnimatedPressable = React.memo(
       const opacityAnim = useRef(new Animated.Value(1)).current;
       const animationRef = useRef<Animated.CompositeAnimation | null>(null);
 
+      useEffect(() => {
+        return () => {
+          animationRef.current?.stop();
+        };
+      }, []);
+
       // Animation function for press in
       const animatePressIn = useCallback(() => {
         if (disabled) return;
         // Cancel any in-flight animation before starting a new one
         animationRef.current?.stop();
-        animationRef.current = Animated.parallel([
+        const anim = Animated.parallel([
           Animated.timing(scaleAnim, {
             toValue: pressedScale,
             duration: animationDuration,
@@ -67,14 +77,16 @@ export const AnimatedPressable = React.memo(
             duration: animationDuration,
             useNativeDriver: true,
           }),
-        ]).start();
+        ]);
+        animationRef.current = anim;
+        anim.start();
       }, [disabled, pressedScale, pressedOpacity, animationDuration, scaleAnim, opacityAnim]);
 
       // Animation function for press out
       const animatePressOut = useCallback(() => {
         // Cancel any in-flight animation before starting a new one
         animationRef.current?.stop();
-        animationRef.current = Animated.parallel([
+        const anim = Animated.parallel([
           Animated.timing(scaleAnim, {
             toValue: 1,
             duration: animationDuration,
@@ -85,7 +97,9 @@ export const AnimatedPressable = React.memo(
             duration: animationDuration,
             useNativeDriver: true,
           }),
-        ]).start();
+        ]);
+        animationRef.current = anim;
+        anim.start();
       }, [animationDuration, scaleAnim, opacityAnim]);
 
       // Handle press in with animation only. The haptic belongs on `onPress`

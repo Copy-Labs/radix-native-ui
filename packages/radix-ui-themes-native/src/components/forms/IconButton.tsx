@@ -106,7 +106,7 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
     const accentScale = getAccentColor(theme, mode);
-    const accentAlpha = getAccentAlpha(theme);
+    const accentAlpha = getAccentAlpha(theme, mode);
     // const radii = theme.radii;
     const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
@@ -206,8 +206,8 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       >
         {loading ? (
           <ActivityIndicator size="small" color={variantColors.textColor} />
-        ) : React.isValidElement(children) ? (
-          React.cloneElement(children as React.ReactElement<any>, {
+        ) : React.isValidElement<{ size?: number; color?: string }>(children) ? (
+          React.cloneElement(children, {
             size: children.props?.size || sizeValues.iconSize,
             color: children.props?.color || variantColors.textColor,
           })

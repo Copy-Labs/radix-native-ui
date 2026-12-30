@@ -62,7 +62,7 @@ const Card = React.forwardRef<any, CardProps>(
       asChild = false,
       children,
       color,
-      radius = 'medium',
+      radius,
       size = 2,
       highContrast = false,
       variant = 'solid',
@@ -74,11 +74,10 @@ const Card = React.forwardRef<any, CardProps>(
     const theme = useTheme();
     const mode = useThemeMode();
     const isDark = mode === 'dark';
-    const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
-    const radii = theme.radii[radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
+    const radii = theme.radii[selectedRadius] ?? theme.radii.medium;
     const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
 
     const sizeValues = useMemo(
@@ -147,11 +146,14 @@ const Card = React.forwardRef<any, CardProps>(
 
     if (asChild) {
       const firstChild = React.Children.only(children);
-      return React.cloneElement(firstChild, {
-        style: [firstChild.props.style, styles.card, cardStyle, style],
-        ref,
-        ...rest,
-      });
+      if (React.isValidElement<{ style?: StyleProp<ViewStyle>; ref?: React.Ref<any> }>(firstChild)) {
+        return React.cloneElement(firstChild, {
+          style: [firstChild.props.style, styles.card, cardStyle, style],
+          ref,
+          ...rest,
+        });
+      }
+      return null;
     }
 
     return (

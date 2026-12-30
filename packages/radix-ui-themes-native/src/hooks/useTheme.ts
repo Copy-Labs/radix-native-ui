@@ -1,46 +1,11 @@
-import { useContext } from 'react';
-import { ThemeContext } from '../theme/ThemeProvider';
-import type { Theme, ThemeMode } from '../theme';
+import {
+  useTheme,
+  useThemeMode,
+  useThemeActions,
+  useHaptics,
+} from '../theme/ThemeProvider';
 
-/**
- * Hook to access the current theme
- * @returns The current theme object
- */
-export const useTheme = (): Theme => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
-  }
-  return context.theme;
-};
-
-/**
- * Hook to access the current theme mode
- * @returns The current theme mode ('light' or 'dark')
- */
-export const useThemeMode = (): ThemeMode => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useThemeMode must be used within a ThemeProvider');
-  }
-  return context.mode;
-};
-
-/**
- * Hook to access theme actions (setMode, toggleMode)
- * @returns Object with setMode, toggleMode, and mode
- */
-export const useThemeActions = () => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useThemeActions must be used within a ThemeProvider');
-  }
-  return {
-    setMode: context.setMode,
-    toggleMode: context.toggleMode,
-    mode: context.mode,
-  };
-};
+export { useTheme, useThemeMode, useThemeActions, useHaptics };
 
 /**
  * Hook to get theme colors for the current mode
@@ -59,17 +24,4 @@ export const useThemeColors = () => {
   };
 };
 
-/**
- * Hook to access the global haptics setting
- * @returns boolean - whether haptics are enabled globally
- */
-export const useHaptics = (): boolean => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error('useHaptics must be used within a ThemeProvider');
-  }
-  return context.haptics;
-};
-
 export default useTheme;
-// export {ThemeContext, ThemeProvider, useThemeContext} from '@/theme/ThemeProvider';

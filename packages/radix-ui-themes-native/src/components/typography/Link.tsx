@@ -1,8 +1,17 @@
-import type { ColorValue } from '../../theme/types';
+import type { Color, ColorValue } from '../../theme/types';
 import React from 'react';
-import { type TextStyle, Pressable as RNPressable } from 'react-native';
+import {
+  Linking,
+  type GestureResponderEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+  Pressable as RNPressable,
+} from 'react-native';
 import { Pressable } from '../primitives';
+import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { getAccentColor, getColorScale } from '../../theme/color-helpers';
 
 interface LinkProps {
   /**
@@ -10,19 +19,23 @@ interface LinkProps {
    */
   children?: React.ReactNode;
   /**
-   * Style prop for the Link
+   * Style prop for the Link text
    */
   style?: StyleProp<TextStyle>;
   /**
-   * Href for the link
+   * Style prop for the outer Pressable container
+   */
+  containerStyle?: StyleProp<ViewStyle>;
+  /**
+   * Href for the link (opens with Linking.openURL on press)
    */
   href?: string;
   /**
    * Callback when link is pressed
    */
-  onPress?: (event: import('react-native').GestureResponderEvent) => void;
+  onPress?: (event: GestureResponderEvent) => void;
   /**
-   * Text color
+   * Text color (Radix color token or custom color string)
    */
   color?: ColorValue;
   /**
@@ -35,39 +48,61 @@ interface LinkProps {
   accessibilityLabel?: string;
 }
 
-type StyleProp<T> = T | T[];
-
 const Link = React.forwardRef<React.ComponentRef<typeof RNPressable>, LinkProps>(
-  ({ children, style, href, onPress, color, disabled, accessibilityLabel, ...rest }, ref) => {
+  (
+    {
+      children,
+      style,
+      containerStyle,
+      href,
+      onPress,
+      color,
+      disabled,
+      accessibilityLabel,
+      ...rest
+    },
+    ref
+  ) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
-    const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
+    const accentScale = getAccentColor(theme, mode);
+
+    const isThemeColor = Boolean(
+      color &&
+        color in theme.colors &&
+        typeof (theme.colors as unknown as Record<string, Record<string, unknown>>)[color]?.['11'] === 'string' &&
+        'dark' in ((theme.colors as unknown as Record<string, Record<string, unknown>>)[color] || {})
+    );
+    const linkColor = isThemeColor
+      ? getColorScale(theme, color as Color, mode)['11']
+      : color || accentScale[11];
 
     const textStyle: TextStyle = {
-      fontFamily: 'System',
+      fontFamily: theme.typography.fonts.body.fontFamily,
       fontWeight: '400',
       fontSize: theme.typography.fontSizes[3].fontSize,
       lineHeight: theme.typography.fontSizes[3].lineHeight,
-      color: color || colors[9],
+      color: linkColor,
       textDecorationLine: 'underline',
+      opacity: disabled ? 0.5 : 1,
     };
 
-    const handlePress = (event: import('react-native').GestureResponderEvent) => {
+    const handlePress = (event: GestureResponderEvent) => {
       if (!disabled) {
         onPress?.(event);
-        // In a real app, you might handle href navigation here
         if (href) {
-          // Handle deep linking or URL opening
-          console.log('Link pressed:', href);
+          void Linking.openURL(href).catch(() => {});
         }
       }
     };
 
+    const isPrimitiveChild =
+      typeof children === 'string' || typeof children === 'number';
+
     return (
       <Pressable
         ref={ref}
-        style={[textStyle, style]}
+        style={[{ backgroundColor: 'transparent', alignSelf: 'flex-start' }, containerStyle]}
         onPress={handlePress}
         disabled={disabled}
         accessibilityRole="link"
@@ -77,7 +112,11 @@ const Link = React.forwardRef<React.ComponentRef<typeof RNPressable>, LinkProps>
         accessibilityState={{ disabled }}
         {...rest}
       >
-        {children}
+        {isPrimitiveChild ? (
+          <Text style={[textStyle, style]}>{children}</Text>
+        ) : (
+          children
+        )}
       </Pressable>
     );
   }

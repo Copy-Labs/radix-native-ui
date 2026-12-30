@@ -1,5 +1,5 @@
 import React from 'react';
-import { type ViewStyle, type TextStyle, type ImageStyle } from 'react-native';
+import { type StyleProp, type ViewStyle, type TextStyle, type ImageStyle } from 'react-native';
 
 /**
  * Props for the Slot component
@@ -12,71 +12,74 @@ interface SlotProps {
   /**
    * Style to merge onto the child
    */
-  style?: ViewStyle | TextStyle | ImageStyle | (ViewStyle | TextStyle | ImageStyle)[];
+  style?: StyleProp<ViewStyle | TextStyle | ImageStyle>;
   /**
    * Ref to forward to the child
    */
   ref?: React.Ref<any>;
+  [key: string]: any;
 }
 
 /**
- * Merges two style objects/arrays into a single array
- * The child's style takes precedence over the slot's style
+ * Compose multiple React refs so neither the forwarded ref nor the child's ref is dropped.
  */
-function mergeStyles(
-  slotStyle: SlotProps['style'],
-  childStyle: SlotProps['style']
-): (ViewStyle | TextStyle | ImageStyle)[] {
-  const slotStyles = slotStyle ? (Array.isArray(slotStyle) ? slotStyle : [slotStyle]) : [];
-  const childStyles = childStyle ? (Array.isArray(childStyle) ? childStyle : [childStyle]) : [];
-  return [...slotStyles, ...childStyles];
+function composeRefs<T>(...refs: Array<React.Ref<T> | undefined>): React.RefCallback<T> {
+  return (node: T | null) => {
+    for (const ref of refs) {
+      if (typeof ref === 'function') {
+        ref(node);
+      } else if (ref && typeof ref === 'object') {
+        (ref as React.MutableRefObject<T | null>).current = node;
+      }
+    }
+  };
 }
 
 /**
  * Slot component for React Native
  *
- * The Slot component is used to merge props onto the immediate child element.
- * This is useful for creating polymorphic components that can render as different
- * elements while still maintaining their styling and behavior.
- *
- * @example
- * ```tsx
- * <Slot style={{ padding: 10 }}>
- *   <View style={{ backgroundColor: 'red' }}>
- *     <Text>Content</Text>
- *   </View>
- * </Slot>
- * // Results in: <View style={[{ padding: 10 }, { backgroundColor: 'red' }]}>
- * ```
+ * Merges props, styles, event handlers, and refs onto the immediate child element.
  */
 const Slot = React.forwardRef<any, SlotProps>(
-  ({ children, style, ...props }, forwardedRef) => {
-    // Validate that we have a single valid React element as children
+  ({ children, style, ...slotProps }, forwardedRef) => {
     if (!React.isValidElement(children)) {
       console.warn('Slot component expects a single React element as children');
       return null;
     }
 
-    // Get the child's props
-    const childProps = children.props as Record<string, any>;
+    const childProps = (children.props ?? {}) as Record<string, any>;
+    const mergedProps: Record<string, any> = { ...slotProps, ...childProps };
+
+    // Compose event handlers (`onPress`, `onLayout`, etc.) so both child and slot handlers run
+    for (const propName of Object.keys(slotProps)) {
+      const slotPropValue = slotProps[propName];
+      const childPropValue = childProps[propName];
+
+      if (/^on[A-Z]/.test(propName)) {
+        if (typeof slotPropValue === 'function' && typeof childPropValue === 'function') {
+          mergedProps[propName] = (...args: any[]) => {
+            childPropValue(...args);
+            slotPropValue(...args);
+          };
+        } else if (typeof slotPropValue === 'function') {
+          mergedProps[propName] = slotPropValue;
+        }
+      }
+    }
 
     // Merge styles: slot style first, then child style (child takes precedence)
-    const mergedStyle = mergeStyles(style, childProps.style);
+    if (style !== undefined || childProps.style !== undefined) {
+      mergedProps.style = [style, childProps.style];
+    }
 
-    // Merge all props: child props first, then slot props
-    // Slot props take precedence except for style which is merged
-    const mergedProps: Record<string, any> = {
-      ...childProps,
-      ...props,
-      style: mergedStyle,
-    };
-
-    // Handle ref merging - use the forwarded ref
-    if (forwardedRef) {
+    // Compose forwarded ref with child's existing ref
+    const childRef = (children as React.ReactElement<any> & { ref?: React.Ref<any> }).ref ?? childProps.ref;
+    if (forwardedRef && childRef) {
+      mergedProps.ref = composeRefs(forwardedRef, childRef);
+    } else if (forwardedRef) {
       mergedProps.ref = forwardedRef;
     }
 
-    // Clone the element with merged props
     return React.cloneElement(children, mergedProps);
   }
 );

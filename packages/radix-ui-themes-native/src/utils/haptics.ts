@@ -75,7 +75,11 @@ const getHaptics = (): Promise<HapticsModule | null> => {
   if (!hapticsLoad) {
     hapticsLoad = import('expo-haptics')
       .then((module) => {
-        cachedHaptics = (module?.selectionAsync ? module : null) as HapticsModule | null;
+        cachedHaptics = (
+          typeof (module as Partial<HapticsModule> | null | undefined)?.selectionAsync === 'function'
+            ? module
+            : null
+        ) as HapticsModule | null;
         return cachedHaptics;
       })
       .catch(() => {

@@ -118,10 +118,17 @@ const DataListItem = ({
   const theme = useTheme();
   const sizeConfig = getSizeConfig(size, theme.space);
 
+  const resolvedAlignItems: ViewStyle['alignItems'] =
+    align === 'start'
+      ? 'flex-start'
+      : align === 'end'
+        ? 'flex-end'
+        : align;
+
   const itemStyle: ViewStyle = orientation === 'horizontal'
     ? {
         flexDirection: 'row',
-        alignItems: align === 'baseline' ? 'baseline' : align,
+        alignItems: resolvedAlignItems,
         gap: sizeConfig.gap,
       }
     : {

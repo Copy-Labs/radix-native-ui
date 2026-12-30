@@ -157,7 +157,7 @@ const Separator = React.memo<SeparatorProps>(
     return (
       <View
         style={[separatorStyle, style]}
-        accessibilityRole={decorative ? undefined : 'separator'}
+        accessibilityRole={decorative ? 'none' : undefined}
         accessible={!decorative}
       />
     );
