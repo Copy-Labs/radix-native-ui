@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- **Zero-dependency Opt-in Native GPU Blur & iOS 26 Liquid Glass (`ThemeProvider` `panelBackground` + `surfaces`)**:
+  - Added `SurfaceMaterial` (`'solid' | 'blur' | 'glass'`), `PanelBackground` (`'solid' | 'translucent'`), `SurfaceConfig`, `SurfaceAdapterComponent`, and `resolveSurfaceMaterial()` in `theme/surfaces`.
+  - Added `useReducedTransparency()` hook observing iOS/Android `AccessibilityInfo.isReduceTransparencyEnabled()` and Web `prefers-reduced-transparency: reduce` so translucent surfaces automatically fall back to crisp opaque Radix surfaces when Reduce Transparency is enabled.
+  - Added `SurfaceBackdrop` and `useResolvedSurfaceMaterial()` rendering native iOS 26+ Liquid Glass (`GlassView` from `expo-glass-effect` with `colorScheme` synced to `ThemeProvider`'s active light/dark mode and `isInteractive` shimmer on `FloatingTabBar`), native GPU blur (`BlurView` from `expo-blur` + contrast scrim on iOS/Android), or Web CSS `backdropFilter`, keeping host views `overflow: 'visible'` so iOS shadows are never clipped.
+  - Wired `panelBackground` and `surfaces` into `ThemeProvider` (with inheritance across nested providers) and exported `usePanelBackground()` and `useSurfaceConfig()`.
+  - Added optional per-surface `material?: 'solid' | 'blur' | 'glass'` prop and `SurfaceBackdrop` integration across all 10 elevated surfaces: `FloatingTabBar` (core + Reanimated), `BottomSheet` (core + Reanimated), `Sidebar` (core + Reanimated), `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`.
+  - Declared `expo-blur` and `expo-glass-effect` as optional peer dependencies (`peerDependenciesMeta.*.optional = true`) while keeping the default `radix-native-ui` entry 100% zero-dependency.
+- **Documentation**: Updated Mintlify guides for `ThemeProvider`, `FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`.
+
 ## [0.2.3] - 2026-12-30
 
 ### Added
