@@ -63,20 +63,20 @@ Icon element for an item with automatic color and size handling based on selecti
   <Prop name="disabled" type="boolean" default="false">
     Whether the entire control is disabled.
   </Prop>
-  <Prop name="size" type="1 | 2 | 3 | 4" default="3">
+  <Prop name="size" type="SizeInput<1 | 2 | 3 | 4>" default="3">
     Size of the control.
   </Prop>
   <Prop name="color" type="Color">
     Color of the selected item (e.g., 'blue', 'green', 'red').
   </Prop>
   <Prop name="radius" type="RadiusSize" default="medium">
-    Border radius variant.
+    Border radius variant (applies concentric `borderCurve: 'continuous'` corners to the elevated active pill).
   </Prop>
   <Prop name="highContrast" type="boolean" default="false">
-    Enable high contrast mode for accessibility.
+    Enable high contrast mode for accessibility (inherits `ThemeProvider highContrast` when omitted).
   </Prop>
   <Prop name="hapticFeedback" type="boolean" default="true">
-    Enable haptic feedback when selected.
+    Enable selection haptic feedback when switching segments.
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.

@@ -78,11 +78,13 @@ The Sidebar follows the Radix compound component pattern:
 - **Portal**: Renders the drawer through a Modal (overlay variant only)
 - **Overlay**: The dim behind the drawer (overlay variant only)
 - **Container**: Layout wrapper that layers the drawer and the page (push/under variants)
-- **Content**: The sidebar drawer itself
-- **Header**: A header section inside the drawer
-- **Item**: A menu item (closes the sidebar when pressed)
-- **Separator**: A divider between item groups
-- **Main**: The page content region (push/under variants)
+- **Content**: The sidebar drawer itself (continuous outer squircle corners, hairline edge border, and platform safe-area defaults)
+- **Header**: A header section with hairline bottom divider
+- **Label**: Muted uppercase section caption (`Navigation`, `Preferences`, etc.)
+- **Item**: An inset-pill navigation row with `active`, `icon`, `trailing`, `disabled`, and `closeOnPress` support
+- **Separator**: A hairline divider between item groups
+- **Footer**: A bottom-pinned footer section with hairline top divider
+- **Main**: The page content region (push/under/reveal variants)
 - **Backdrop**: The fading dim for the push variant (tap to close)
 
 ## Variants
@@ -212,7 +214,7 @@ The `variant` prop changes how the drawer and the page move together. All four s
 
 ### Sidebar.Portal
 
-Renders the drawer through a `Modal`. Overlay variant only — `push`/`under`/`reveal` render inside `Sidebar.Container` instead.
+Renders the drawer through a `Modal` wrapped in `ModalOverlayHost`, so `useToast()` notifications and nested `Select`/`Popover` menus render above the open drawer. Overlay variant only — `push`/`under`/`reveal` render inside `Sidebar.Container` instead.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
@@ -251,14 +253,28 @@ The drawer itself. Anchored flush with the configured edge and driven entirely b
 | `children` | `ReactNode` | - | Header content |
 | `style` | `StyleProp<ViewStyle>` | - | Custom styles |
 
-### Sidebar.Item
+### Sidebar.Label
 
-Closes the sidebar when pressed (so it doubles as a navigation link row).
+Uppercase tracked section label for organizing navigation groups.
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
-| `children` | `ReactNode` | - | Item content |
-| `onPress` | `() => void` | - | Callback run before closing |
+| `children` | `ReactNode` | - | Section title text or custom node |
+| `style` | `StyleProp<ViewStyle>` | - | Custom container styles |
+
+### Sidebar.Item
+
+Inset-pill navigation row with tactile press feedback (`AnimatedPressable`), auto-tinted leading icon, optional trailing accessory, and active accent highlight.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `ReactNode` | - | Item label text or custom content |
+| `onPress` | `() => void` | - | Callback run when pressed |
+| `active` | `boolean` | `false` | Highlights the row with a soft accent pill and accent label/icon tint |
+| `icon` | `ReactNode` | - | Optional leading icon (auto-tinted to match active/inactive state) |
+| `trailing` | `ReactNode` | - | Optional right-side accessory (e.g. `Badge`, count, or chevron) |
+| `disabled` | `boolean` | `false` | Disables interaction and dims the item |
+| `closeOnPress` | `boolean` | `true` | Automatically closes the drawer when pressed |
 | `style` | `StyleProp<ViewStyle>` | - | Custom styles |
 | `hapticFeedback` | `boolean` | `true` | Enable haptic feedback when pressed |
 
@@ -266,6 +282,15 @@ Closes the sidebar when pressed (so it doubles as a navigation link row).
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
+| `style` | `StyleProp<ViewStyle>` | - | Custom styles |
+
+### Sidebar.Footer
+
+Bottom-pinned footer section (`marginTop: 'auto'`) with a hairline top divider.
+
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `ReactNode` | - | Footer content (account switcher, version info, sign-out action) |
 | `style` | `StyleProp<ViewStyle>` | - | Custom styles |
 
 ### Sidebar.Main

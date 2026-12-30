@@ -138,9 +138,12 @@ Renders menu content in a Modal.
 
 ### DropdownMenu.Overlay
 
-Backdrop for menu. Closes menu when pressed.
+Transparent tap-outside backdrop by default (so it never double-dims inside a `BottomSheet` or `Dialog`).
 
 <PropTable>
+  <Prop name="dimmed" type="boolean" default="false">
+    Adds a subtle dim scrim behind the menu when `true`.
+  </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
   </Prop>
@@ -205,7 +208,7 @@ Icon button trigger for the menu.
   <Prop name="side" type="'top' | 'right' | 'bottom' | 'left'" default="'bottom'">
     Preferred side to render.
   </Prop>
-  <Prop name="sideOffset" type="number" default="4">
+  <Prop name="sideOffset" type="number" default="6">
     Distance from trigger.
   </Prop>
   <Prop name="align" type="'start' | 'center' | 'end'" default="'start'">
@@ -237,8 +240,14 @@ Icon button trigger for the menu.
   <Prop name="disabled" type="boolean" default="false">
     Whether the item is disabled.
   </Prop>
+  <Prop name="destructive" type="boolean" default="false">
+    Renders the item label and auto-tinted icon in mode-aware destructive red (`red[11]` light / `red.dark[11]` dark).
+  </Prop>
+  <Prop name="icon" type="ReactNode">
+    Optional leading icon element (automatically tinted to match normal, colored, or destructive state).
+  </Prop>
   <Prop name="color" type="Color">
-    Item color (e.g., "red" for destructive actions).
+    Item accent color.
   </Prop>
   <Prop name="shortcut" type="string">
     Keyboard shortcut to display.

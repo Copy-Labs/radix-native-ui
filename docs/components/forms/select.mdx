@@ -61,13 +61,17 @@ The Select component is composed of the following parts:
   <Prop name="disabled" type="boolean" default="false">
     Whether the select is disabled.
   </Prop>
-  <Prop name="color" type="Color" default="theme.accentColor">
-    Color of the selected item's chip and of the value text.
+  <Prop name="size" type="1 | 2 | 3 | 4" default="2">
+    Shared size scale for trigger height, value text, and menu items.
   </Prop>
-  <Prop name="variant" type="'solid' | 'soft' | 'outline' | 'surface' | 'ghost'" default="'soft'">
-    Variant of the trigger surface, so `Select.Value` can pick a text color that
-    contrasts with it. The trigger's background comes from your own `Button` —
-    declare the same variant here.
+  <Prop name="color" type="Color" default="theme.accentColor">
+    Accent color for the focus ring and selected item highlight.
+  </Prop>
+  <Prop name="variant" type="'solid' | 'soft' | 'outline' | 'surface' | 'ghost'" default="'surface'">
+    Surface variant for standalone `Select.Trigger` field chrome, or the surface variant to contrast against when wrapping a custom `Button` via `asChild`.
+  </Prop>
+  <Prop name="itemVariant" type="'soft' | 'solid'" default="'soft'">
+    Visual style of the selected row inside `Select.Content` (`'soft'` accent-tinted inset pill or `'solid'` filled accent chip).
   </Prop>
 </PropTable>
 
@@ -75,10 +79,39 @@ The Select component is composed of the following parts:
 
 <PropTable>
   <Prop name="asChild" type="boolean" default="false">
-    When true, the trigger will clone its child and inject the ref and onPress handler. When false, wraps children in an AnimatedPressable.
+    When `true`, clones its child (`Button` or custom pressable) and injects the anchor ref and `onPress`. When `false`, renders field-styled trigger chrome matching `TextField` and `TextArea`.
   </Prop>
-  <Prop name="children" type="ReactNode" required>
-    The trigger content. Usually a Button or custom pressable component.
+  <Prop name="label" type="string">
+    Optional field label rendered above the standalone trigger.
+  </Prop>
+  <Prop name="placeholder" type="string">
+    Placeholder text used automatically when `children` is omitted.
+  </Prop>
+  <Prop name="variant" type="'solid' | 'soft' | 'outline' | 'surface' | 'ghost'">
+    Overrides `Select.Root`'s surface variant on the standalone trigger.
+  </Prop>
+  <Prop name="radius" type="'none' | 'small' | 'medium' | 'large' | 'full'">
+    Corner radius override for the standalone trigger (`borderCurve: 'continuous'`).
+  </Prop>
+  <Prop name="error" type="string | boolean">
+    Tints the trigger border and focus ring ruby and displays an error message when a string is passed.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles for the standalone trigger box.
+  </Prop>
+  <Prop name="children" type="ReactNode">
+    Optional trigger content (defaults to `<Select.Value placeholder={placeholder} />`).
+  </Prop>
+</PropTable>
+
+### Overlay
+
+<PropTable>
+  <Prop name="dimmed" type="boolean" default="false">
+    Adds a subtle backdrop scrim behind the menu. Defaults to `false` (transparent) so anchored menus match iOS `UIMenu` and never double-dim inside a `BottomSheet` or `Dialog`.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom overlay styles.
   </Prop>
 </PropTable>
 
@@ -106,7 +139,7 @@ The Select component is composed of the following parts:
   <Prop name="side" type="'top' | 'right' | 'bottom' | 'left'" default="'bottom'">
     Preferred side of the trigger to render on.
   </Prop>
-  <Prop name="sideOffset" type="number" default="4">
+  <Prop name="sideOffset" type="number" default="6">
     Distance in pixels from the trigger.
   </Prop>
   <Prop name="align" type="'start' | 'center' | 'end'" default="'start'">
@@ -117,6 +150,15 @@ The Select component is composed of the following parts:
   </Prop>
   <Prop name="avoidCollisions" type="boolean" default="true">
     Whether to avoid collisions with the screen edges.
+  </Prop>
+  <Prop name="matchTriggerWidth" type="boolean" default="true">
+    Matches the menu's minimum width to the measured trigger width (clamped to screen margins).
+  </Prop>
+  <Prop name="maxHeight" type="number" default="320">
+    Maximum height of the scrollable menu before scrolling activates.
+  </Prop>
+  <Prop name="itemVariant" type="'soft' | 'solid'">
+    Overrides `Select.Root`'s selected row style (`'soft'` or `'solid'`).
   </Prop>
   <Prop name="size" type="1 | 2 | 3 | 4" default="2">
     Size of the content and items.
@@ -131,6 +173,12 @@ The Select component is composed of the following parts:
 <PropTable>
   <Prop name="value" type="string" required>
     The unique value of the item.
+  </Prop>
+  <Prop name="icon" type="ReactNode">
+    Optional leading icon (auto-tinted to match selected/inactive state).
+  </Prop>
+  <Prop name="description" type="string">
+    Optional secondary subtitle rendered below the item label.
   </Prop>
   <Prop name="disabled" type="boolean" default="false">
     Whether the item is disabled.
@@ -170,19 +218,26 @@ The Select component is composed of the following parts:
   </Prop>
 </PropTable>
 
-## Colors
+## Colors & Selection Styles
 
-Two surfaces are colored independently, and each resolves its own foreground so
-text always contrasts with what it sits on:
+- **Standalone field trigger (default):** `Select.Trigger` renders matching `TextField`/`TextArea` chrome (`minHeight: 44`, `borderCurve: 'continuous'`, open/error focus ring, neutral `gray[12]` value text, and a smoothly rotating `180°` chevron). Pass `label` and `placeholder` directly on `Select.Trigger` for clean form fields:
 
-- **The selected item** is always a solid chip in `color` (defaults to the theme
-  accent): its background is the mode-correct `color[9]` step and its label and
-  check use that chip's foreground — white, or near-black for pale colors like
-  `sky`, `mint`, `lime`, `yellow` and `amber`.
-- **The value inside the trigger** is painted with the foreground of the variant
-  you declare (`variant`, default `soft`). Because the trigger's background comes
-  from the `Button` you render, keep the two in sync — a solid Button needs
-  `variant="solid"`, otherwise its label stays too dark to read:
+```tsx
+<Select.Root value={currency} onValueChange={setCurrency}>
+  <Select.Trigger label="Currency" placeholder="Select currency" />
+  <Select.Portal>
+    <Select.Overlay />
+    <Select.Content>
+      <Select.Item value="ngn" description="Nigerian Naira">NGN (₦)</Select.Item>
+      <Select.Item value="usd" description="US Dollar">USD ($)</Select.Item>
+      <Select.Item value="gbp" description="British Pound">GBP (£)</Select.Item>
+    </Select.Content>
+  </Select.Portal>
+</Select.Root>
+```
+
+- **Selected item (`itemVariant`):** Defaults to `'soft'` (accent-tinted inset pill with accent text and checkmark, matching `Sidebar`). Pass `itemVariant="solid"` on `Select.Root` or `Select.Content` for a filled solid accent chip.
+- **Custom Button trigger (`asChild`):** When wrapping a custom `<Button>` via `asChild`, keep `Select.Root`'s `variant` in sync with your Button's `variant` so `Select.Value` contrasts cleanly against the button surface:
 
 ```tsx
 <Select.Root color="indigo" variant="solid">
