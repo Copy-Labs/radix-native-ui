@@ -5,19 +5,15 @@ import {
   type GestureResponderEvent,
   ActivityIndicator,
   DimensionValue,
+  StyleSheet,
   View,
   type TextStyle,
 } from 'react-native';
 import { Text } from '../typography';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import {
-  getGrayAlpha,
-  getColorScale,
-  getColorAlpha,
-  getVariantColors,
-  getFocusColor,
-} from '../../theme/color-helpers';
+import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 
 // ============================================================================
@@ -49,10 +45,10 @@ interface ButtonProps {
    */
   radius?: RadiusSize;
   /**
-   * Button size
+   * Button size (accepts 1–4 or '1'–'4')
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4;
+  size?: SizeInput<1 | 2 | 3 | 4>;
   /**
    * Whether the button is disabled
    */
@@ -208,9 +204,10 @@ const Button = React.memo(
       const theme = useTheme();
       const mode = useThemeMode();
       const grayAlpha = getGrayAlpha(theme, mode);
+      const numericSize: 1 | 2 | 3 | 4 = toNumericSize(size) ?? 2;
       const activeColor = color || theme.accentColor;
-      const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
       const selectedRadius = radius || theme.radius;
+      const rawRadius = theme.radii[selectedRadius] ?? theme.radii.medium;
       const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
 
       const variantColors = useMemo(
@@ -218,40 +215,51 @@ const Button = React.memo(
         [theme, activeColor, mode, variant, resolvedHighContrast]
       );
 
-      // Get size values
+      // Compute generous iOS continuous squircle radii & consistent minHeight per size
       const getSizeValues = useCallback(() => {
-        switch (size) {
+        const resolveRadius = (minSquircle: number) => {
+          if (selectedRadius === 'full') return 9999;
+          if (selectedRadius === 'none') return 0;
+          if (selectedRadius === 'small') return Math.max(6, rawRadius);
+          return Math.max(minSquircle, rawRadius);
+        };
+
+        switch (numericSize) {
           case 1:
             return {
+              minHeight: 32,
               paddingVertical: theme.space[1],
               paddingHorizontal: theme.space[3],
-              fontSize: theme.typography.fontSizes[1].fontSize,
-              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+              fontSize: theme.typography.fontSizes[2].fontSize,
+              borderRadius: resolveRadius(9),
             };
           case 3:
             return {
+              minHeight: 48,
               paddingVertical: theme.space[3],
               paddingHorizontal: theme.space[5],
               fontSize: theme.typography.fontSizes[4].fontSize,
-              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+              borderRadius: resolveRadius(14),
             };
           case 4:
             return {
+              minHeight: 56,
               paddingVertical: theme.space[4],
               paddingHorizontal: theme.space[6],
               fontSize: theme.typography.fontSizes[5].fontSize,
-              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+              borderRadius: resolveRadius(16),
             };
           case 2:
           default:
             return {
+              minHeight: 40,
               paddingVertical: theme.space[2],
               paddingHorizontal: theme.space[4],
-              fontSize: theme.typography.fontSizes[2].fontSize,
-              borderRadius: selectedRadius === 'full' ? 9999 : radii,
+              fontSize: theme.typography.fontSizes[3].fontSize,
+              borderRadius: resolveRadius(12),
             };
         }
-      }, [size, theme, radii, selectedRadius]);
+      }, [numericSize, theme.space, theme.typography.fontSizes, rawRadius, selectedRadius]);
 
       const sizeValues = useMemo(() => getSizeValues(), [getSizeValues]);
 
@@ -306,6 +314,8 @@ const Button = React.memo(
 
       const buttonStyle: ViewStyle = useMemo(
         () => ({
+          position: 'relative',
+          minHeight: sizeValues.minHeight,
           backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
           borderColor: variantColors.borderColor,
           borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
@@ -323,7 +333,7 @@ const Button = React.memo(
           flexShrink: 1,
           columnGap: theme.space[2],
         }),
-        [disabled, grayAlpha, variantColors, variant, sizeValues, width, color, activeColor]
+        [disabled, grayAlpha, variantColors, variant, sizeValues, selectedRadius, width, theme.space]
       );
 
       const textStyle = useMemo(
@@ -344,7 +354,7 @@ const Button = React.memo(
       );
 
       // Icon size based on button size
-      const iconSize = getIconSize(size);
+      const iconSize = getIconSize(numericSize);
       const iconColor = disabled ? grayAlpha['8'] : variantColors.textColor;
 
       // Render an icon or arbitrary element child
@@ -412,27 +422,43 @@ const Button = React.memo(
           hapticFeedback={hapticFeedback}
           {...rest}
         >
+          {/* Keep label & icons laid out at opacity 0 while loading so button width/height never jumps */}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              columnGap: theme.space[2],
+              opacity: loading ? 0 : 1,
+            }}
+          >
+            {/* Left Icons */}
+            {leftIcons.map((icon, index) => renderIcon(icon, index))}
+
+            {/* ButtonLabel (explicit) */}
+            {labelContent && renderLabel()}
+
+            {/* Text Content (implicit from string children) */}
+            {textContent && (
+              <Text weight="medium" style={[textStyle]}>
+                {textContent}
+              </Text>
+            )}
+
+            {/* Right Icons */}
+            {rightIcons.map((icon, index) => renderIcon(icon, index))}
+          </View>
           {loading ? (
-            <ActivityIndicator size="small" color={variantColors.textColor} />
-          ) : (
-            <>
-              {/* Left Icons */}
-              {leftIcons.map((icon, index) => renderIcon(icon, index))}
-
-              {/* ButtonLabel (explicit) */}
-              {labelContent && renderLabel()}
-
-              {/* Text Content (implicit from string children) */}
-              {textContent && (
-                <Text weight="medium" style={[textStyle]}>
-                  {textContent}
-                </Text>
-              )}
-
-              {/* Right Icons */}
-              {rightIcons.map((icon, index) => renderIcon(icon, index))}
-            </>
-          )}
+            <View
+              pointerEvents="none"
+              style={[
+                StyleSheet.absoluteFillObject,
+                { alignItems: 'center', justifyContent: 'center' },
+              ]}
+            >
+              <ActivityIndicator size="small" color={variantColors.textColor} />
+            </View>
+          ) : null}
         </AnimatedPressable>
       );
     }

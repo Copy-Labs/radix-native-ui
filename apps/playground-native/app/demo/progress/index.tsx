@@ -43,9 +43,13 @@ export default function ProgressDemo() {
                   Auto-incrementing value with smooth animation
                 </Text>
                 <Progress value={autoValue} />
-                <Text size={2} color="gray" align="right">
+                <Text size={2} color="gray" align="right" tabularNums>
                   {autoValue}%
                 </Text>
+                <Flex direction="column" gap={4}>
+                  <Text size={2} color="gray">Indeterminate</Text>
+                  <Progress indeterminate />
+                </Flex>
               </Flex>
             </Card>
 

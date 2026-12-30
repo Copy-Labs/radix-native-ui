@@ -48,6 +48,7 @@ export {
   useHaptics,
   usePanelBackground,
   useSurfaceConfig,
+  useListBackend,
 } from './ThemeProvider';
 
 // Color helpers

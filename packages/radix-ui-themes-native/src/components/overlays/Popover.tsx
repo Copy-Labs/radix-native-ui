@@ -23,7 +23,7 @@ import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/Surfa
 import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
@@ -173,10 +173,11 @@ interface PopoverPortalProps {
 
 export const PopoverPortal = ({ children }: PopoverPortalProps) => {
   const popoverContext = usePopover();
+  const present = useOverlayPresence(popoverContext.open);
 
   return (
     <OverlayPortal
-      open={popoverContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => popoverContext.onOpenChange(false)}
     >
@@ -349,6 +350,7 @@ export const PopoverContent = ({
     <TouchableWithoutFeedback>
       <Animated.View
         ref={contentRef as any}
+        pointerEvents={open ? 'auto' : 'none'}
         onLayout={handleLayout}
         style={[
           styles.content,
@@ -394,22 +396,24 @@ interface PopoverArrowProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const PopoverArrow = ({ size = 8, style }: PopoverArrowProps) => {
+export const PopoverArrow = ({ size = 10, style }: PopoverArrowProps) => {
   const { colors } = usePopover();
   const isDark = useThemeMode() === 'dark';
 
   return (
     <View
+      pointerEvents="none"
       style={[
         {
-          width: 0,
-          height: 0,
-          borderLeftWidth: size,
-          borderRightWidth: size,
-          borderBottomWidth: size,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: isDark ? colors[5] : colors[4],
+          width: size,
+          height: size,
+          borderRadius: Math.max(2, Math.round(size * 0.25)),
+          borderCurve: 'continuous',
+          backgroundColor: isDark ? colors[2] : '#ffffff',
+          borderLeftWidth: 1,
+          borderTopWidth: 1,
+          borderColor: isDark ? colors[5] : colors[4],
+          transform: [{ rotate: '45deg' }],
         },
         style,
       ]}

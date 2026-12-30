@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo, type ReactNode } from 'react
 import { View, StyleSheet, type StyleProp, type ViewStyle, type TextStyle } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { Text } from '../typography';
+import type { SizeInput } from '../../utils/size';
 import type { Color, SpaceScale } from '../../theme';
 
 // ============================================================================
@@ -9,7 +10,8 @@ import type { Color, SpaceScale } from '../../theme';
 // ============================================================================
 
 type DataListOrientation = 'horizontal' | 'vertical';
-type DataListSize = 1 | 2 | 3;
+type DataListNumericSize = 1 | 2 | 3;
+type DataListSize = SizeInput<DataListNumericSize>;
 type DataListTrim = 'normal' | 'start' | 'end' | 'both';
 type DataListItemAlign = 'baseline' | 'start' | 'center' | 'end' | 'stretch';
 
@@ -19,7 +21,7 @@ type DataListItemAlign = 'baseline' | 'start' | 'center' | 'end' | 'stretch';
 
 interface DataListContextValue {
   orientation: DataListOrientation;
-  size: DataListSize;
+  size: DataListNumericSize;
   trim: DataListTrim;
 }
 
@@ -35,22 +37,25 @@ const useDataList = () => useContext(DataListContext);
 // Size Configuration
 // ============================================================================
 
-const getSizeConfig = (size: DataListSize, space: SpaceScale) => {
+const getSizeConfig = (size: DataListNumericSize, space: SpaceScale) => {
   const configs = {
     1: {
       gap: space[3],
       labelMinWidth: 100,
+      fontSizeIndex: 1 as const,
     },
     2: {
       gap: space[4],
       labelMinWidth: 120,
+      fontSizeIndex: 2 as const,
     },
     3: {
       gap: Math.round(space[4] * 1.25),
       labelMinWidth: 140,
+      fontSizeIndex: 3 as const,
     },
   };
-  return configs[size];
+  return configs[size] ?? configs[2];
 };
 
 // ============================================================================
@@ -73,7 +78,8 @@ const DataListRoot = ({
   style,
 }: DataListRootProps) => {
   const theme = useTheme();
-  const sizeConfig = getSizeConfig(size, theme.space);
+  const numericSize = (Number(size) || 2) as DataListNumericSize;
+  const sizeConfig = getSizeConfig(numericSize, theme.space);
 
   const rootStyle: ViewStyle = {
     gap: sizeConfig.gap,
@@ -89,8 +95,8 @@ const DataListRoot = ({
   }
 
   const contextValue = useMemo(
-    () => ({ orientation, size, trim }),
-    [orientation, size, trim]
+    () => ({ orientation, size: numericSize, trim }),
+    [orientation, numericSize, trim]
   );
 
   return (
@@ -165,7 +171,7 @@ interface DataListLabelProps {
 const DataListLabel = ({
   children,
   color,
-  highContrast = false,
+  highContrast,
   width,
   style,
 }: DataListLabelProps) => {
@@ -173,30 +179,30 @@ const DataListLabel = ({
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
+  const effectiveHighContrast = highContrast ?? theme.highContrast ?? false;
 
   // Determine text color
   let textColor: string;
   if (color) {
     const colorScale = isDark ? theme.colors[color]?.dark : theme.colors[color];
     if (colorScale) {
-      textColor = highContrast ? colorScale[12] : colorScale[11];
+      textColor = effectiveHighContrast ? colorScale[12] : colorScale[11];
     } else {
-      // Fallback to gray if color not found
       const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-      textColor = highContrast ? grayScale[12] : grayScale[11];
+      textColor = effectiveHighContrast ? grayScale[12] : grayScale[11];
     }
   } else {
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
-    textColor = highContrast ? grayScale[12] : grayScale[11];
+    textColor = effectiveHighContrast ? grayScale[12] : grayScale[11];
   }
 
   const sizeConfig = getSizeConfig(size, theme.space);
+  const fontSpec = theme.typography.fontSizes[sizeConfig.fontSizeIndex];
 
   const labelStyle: TextStyle = {
     color: textColor,
-    fontWeight: '500',
-    fontSize: theme.typography.fontSizes[2].fontSize,
-    lineHeight: theme.typography.fontSizes[2].lineHeight,
+    fontSize: fontSpec.fontSize,
+    lineHeight: fontSpec.lineHeight,
   };
 
   // Apply width for horizontal orientation
@@ -210,7 +216,7 @@ const DataListLabel = ({
 
   return (
     <View style={containerStyle}>
-      <Text style={[labelStyle, style]}>
+      <Text weight="medium" style={[labelStyle, style]}>
         {children}
       </Text>
     </View>
@@ -225,16 +231,26 @@ DataListLabel.displayName = 'DataList.Label';
 
 interface DataListValueProps {
   children: ReactNode;
+  /**
+   * Use tabular numerals (`tabular-nums`) for prices, counts, IDs, and timestamps
+   * when rendering string or number children.
+   * @default false
+   */
+  tabularNums?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 const DataListValue = ({
   children,
+  tabularNums = false,
   style,
 }: DataListValueProps) => {
+  const { size } = useDataList();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
+  const sizeConfig = getSizeConfig(size, theme.space);
+  const fontSpec = theme.typography.fontSizes[sizeConfig.fontSizeIndex];
 
   const valueStyle: ViewStyle = {
     flex: 1,
@@ -243,15 +259,17 @@ const DataListValue = ({
 
   const textStyle: TextStyle = {
     color: isDark ? theme.colors.gray.dark[12] : theme.colors.gray[12],
-    fontSize: theme.typography.fontSizes[2].fontSize,
-    lineHeight: theme.typography.fontSizes[2].lineHeight,
+    fontSize: fontSpec.fontSize,
+    lineHeight: fontSpec.lineHeight,
   };
 
   // If children is a string or number, wrap in Text
   if (typeof children === 'string' || typeof children === 'number') {
     return (
       <View style={[valueStyle, style]}>
-        <Text style={textStyle}>{children}</Text>
+        <Text tabularNums={tabularNums} style={textStyle}>
+          {children}
+        </Text>
       </View>
     );
   }

@@ -5,4 +5,5 @@ export { useReducedMotion } from './useReducedMotion';
 export { useReducedTransparency } from './useReducedTransparency';
 export { useWebOverlayKeybindings } from './useWebOverlayKeybindings';
 export { useAnchorPosition, calculatePopoverPosition } from './useAnchorPosition';
+export { useOverlayPopInAnimation, useOverlayPresence, getAnchorTransformOrigin } from './useOverlayPopInAnimation';
 export type { AnchorPosition, ContentSize, ScreenSize, PopoverSide, PopoverAlign, CalculatedPosition } from './useAnchorPosition';

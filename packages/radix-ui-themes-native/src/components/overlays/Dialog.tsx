@@ -343,9 +343,9 @@ export const DialogContent = ({
   const isDark = mode === 'dark';
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  // Smooth spring entrance (0.92 -> 1) + crisp 150ms fade/scale exit
+  // Signature iOS alert over-scale spring settle (1.08 -> 1) + crisp 150ms exit (matches AlertDialog)
   const opacity = useRef(new Animated.Value(reducedMotion && open ? 1 : 0)).current;
-  const scale = useRef(new Animated.Value(reducedMotion ? 1 : 0.92)).current;
+  const scale = useRef(new Animated.Value(reducedMotion ? 1 : 1.08)).current;
 
   useEffect(() => {
     if (open) {
@@ -355,18 +355,18 @@ export const DialogContent = ({
         return;
       }
       opacity.setValue(0);
-      scale.setValue(0.92);
+      scale.setValue(1.08);
       const anim = Animated.parallel([
         Animated.timing(opacity, {
           toValue: 1,
-          duration: 160,
+          duration: 150,
           useNativeDriver: true,
         }),
         Animated.spring(scale, {
           toValue: 1,
-          stiffness: 360,
+          stiffness: 380,
           damping: 26,
-          mass: 0.82,
+          mass: 0.8,
           useNativeDriver: true,
         }),
       ]);
@@ -387,7 +387,7 @@ export const DialogContent = ({
         useNativeDriver: true,
       }),
       Animated.timing(scale, {
-        toValue: 0.95,
+        toValue: 0.94,
         duration: 150,
         useNativeDriver: true,
       }),

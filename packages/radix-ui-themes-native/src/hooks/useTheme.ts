@@ -3,9 +3,10 @@ import {
   useThemeMode,
   useThemeActions,
   useHaptics,
+  useListBackend,
 } from '../theme/ThemeProvider';
 
-export { useTheme, useThemeMode, useThemeActions, useHaptics };
+export { useTheme, useThemeMode, useThemeActions, useHaptics, useListBackend };
 
 /**
  * Hook to get theme colors for the current mode

@@ -26,7 +26,7 @@ import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/Surfa
 import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import {
@@ -227,10 +227,11 @@ interface ContextMenuPortalProps {
 
 export const ContextMenuPortal = ({ children }: ContextMenuPortalProps) => {
   const contextMenu = useContextMenuContext();
+  const present = useOverlayPresence(contextMenu.open);
 
   return (
     <OverlayPortal
-      open={contextMenu.open}
+      open={present}
       animationType="none"
       onRequestClose={() => contextMenu.onOpenChange(false)}
       hardwareAccelerated={false}
@@ -381,6 +382,7 @@ export const ContextMenuContent = ({
       <ContextMenuContext.Provider value={contextWithSize}>
         <Animated.View
           ref={contentRef as any}
+          pointerEvents={open ? 'auto' : 'none'}
           onLayout={handleLayout}
           style={[
             styles.content,

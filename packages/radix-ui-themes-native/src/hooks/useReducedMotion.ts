@@ -47,13 +47,16 @@ export const useReducedMotion = (): boolean => {
     let mounted = true;
 
     if (typeof AccessibilityInfo?.isReduceMotionEnabled === 'function') {
-      AccessibilityInfo.isReduceMotionEnabled()
-        .then((enabled) => {
-          if (mounted) {
-            updateIfChanged(Boolean(enabled));
-          }
-        })
-        .catch(() => {});
+      const maybePromise = AccessibilityInfo.isReduceMotionEnabled();
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise
+          .then((enabled) => {
+            if (mounted) {
+              updateIfChanged(Boolean(enabled));
+            }
+          })
+          .catch(() => {});
+      }
     }
 
     const subscription =

@@ -64,6 +64,12 @@ export default function App() {
   <Prop name="surfaces" type="SurfaceConfig">
     Optional zero-bloat native surface adapters (`blurComponent` from `expo-blur`, `glassComponent` + `isGlassAvailable` from `expo-glass-effect` on iOS 26+, `defaultMaterial`, `blurIntensity`, `androidBlurMethod`, `glassEffectStyle`, `glassTintColor`). Automatically degrades to opaque Radix surfaces when OS Reduce Transparency is enabled.
   </Prop>
+  <Prop name="listBackend" type="React.ComponentType<any>">
+    Optional app-wide virtualized list backend used by default by every `FancyList` (e.g. `LegendList` from `@legendapp/list/react-native` or Shopify `FlashList`). Keeps `radix-native-ui` zero-dependency while upgrading all lists in one place.
+  </Prop>
+  <Prop name="listBackendProps" type="Record<string, unknown>">
+    Default props forwarded to `listBackend` (e.g. `{ recycleItems: true }`), merged underneath per-list `backendProps`.
+  </Prop>
   <Prop name="highContrast" type="boolean" default="false">
     Global high-contrast default for solid buttons and interactive controls (pair with `accentColor="gray"` for monochrome black ↔ white inversion).
   </Prop>
@@ -188,6 +194,22 @@ import { ThemeProvider } from 'radix-native-ui';
 ```
 
 Any supported surface can also override its material individually via `material="solid" | "blur" | "glass"`. When the user enables OS **Reduce Transparency**, all translucent surfaces automatically fall back to crisp opaque Radix surfaces.
+
+### Opt-in Global List Backend (`LegendList` / `FlashList`)
+
+Keep `radix-native-ui` zero-dependency while defaulting every `<FancyList />` in your app to true cell-recycling virtualization:
+
+```tsx
+import { LegendList } from '@legendapp/list/react-native';
+import { ThemeProvider } from 'radix-native-ui';
+
+<ThemeProvider
+  listBackend={LegendList}
+  listBackendProps={{ recycleItems: true }}
+>
+  <App />
+</ThemeProvider>
+```
 
 ### With Mode Toggle
 

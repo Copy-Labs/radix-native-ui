@@ -414,14 +414,21 @@ const TextAreaRoot = React.forwardRef<
   const accentLine = statusColor ?? accentColorScale['9'];
   const modernRadius = radius && radius !== 'medium' ? theme.radii[radius] : 14;
   const modernFontSize = theme.typography.fontSizes[Number(size) === 1 ? 2 : Number(size) === 3 ? 4 : 3].fontSize;
+  const hasExplicitColor = color !== undefined;
   const surfaceFill = isDark ? grayScale[1] : '#ffffff';
   const fieldFill = isUnderline
     ? 'transparent'
     : isFloating || variant === 'outline' || isFocused
       ? surfaceFill
-      : variant === 'surface' || variant === 'soft'
-        ? variantColors.backgroundColor
-        : grayAlpha['3'];
+      : variant === 'surface'
+        ? hasExplicitColor
+          ? variantColors.backgroundColor
+          : surfaceFill
+        : variant === 'soft'
+          ? hasExplicitColor
+            ? variantColors.backgroundColor
+            : grayAlpha['3']
+          : grayAlpha['3'];
   const fieldBorder = grayAlpha['6'];
   const activeAlpha = getColorAlpha(theme, activeColor, mode);
   const ringColor =

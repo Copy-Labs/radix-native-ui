@@ -1,6 +1,7 @@
 import React, {
   createContext,
   useContext,
+  useMemo,
   type ReactNode,
   type ComponentRef,
 } from 'react';
@@ -9,12 +10,14 @@ import { StyleSheet, type StyleProp, ViewStyle, ScrollView, View } from 'react-n
 import { Text } from '../typography';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getGrayAlpha } from '../../theme/color-helpers';
+import type { RadiusSize } from '../../theme';
 
 // ============================================================================
 // Types
 // ============================================================================
 
 type TableSize = SizeInput<1 | 2 | 3>;
+type TableVariant = 'surface' | 'ghost';
 
 // ============================================================================
 // Table Context
@@ -22,6 +25,7 @@ type TableSize = SizeInput<1 | 2 | 3>;
 
 interface TableContextValue {
   size: TableSize;
+  variant: TableVariant;
   isRoot: boolean;
 }
 
@@ -50,6 +54,17 @@ interface TableRootProps {
    */
   size?: TableSize;
   /**
+   * Visual style variant (matches Radix Web)
+   * - `'surface'`: Elevated card background with crisp outer border and continuous squircle corners
+   * - `'ghost'`: Borderless transparent table
+   * @default 'surface'
+   */
+  variant?: TableVariant;
+  /**
+   * Corner radius override (applies to `'surface'` variant)
+   */
+  radius?: RadiusSize;
+  /**
    * Enable horizontal scrolling
    * @default true
    */
@@ -68,6 +83,8 @@ const TableRoot = React.forwardRef<
     {
       children,
       size = '2',
+      variant = 'surface',
+      radius,
       scrollable = true,
       style,
     },
@@ -76,18 +93,44 @@ const TableRoot = React.forwardRef<
     const theme = useTheme();
     const mode = useThemeMode();
     const isDark = mode === 'dark';
-    const grayAlpha = getGrayAlpha(theme, mode);
+    const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
-    const tableStyle: ViewStyle = {
-      borderRadius: theme.radii.medium,
-      overflow: 'hidden',
-      backgroundColor: isDark ? grayAlpha['2'] : grayAlpha['1'],
-    };
+    const isSurface = variant === 'surface';
+    const effectiveRadiusKey = radius ?? theme.radius;
+    const resolvedRadius = isSurface
+      ? effectiveRadiusKey === 'none'
+        ? 0
+        : effectiveRadiusKey === 'full'
+          ? theme.radii.large
+          : Math.max(12, theme.radii[effectiveRadiusKey] ?? theme.radii.medium)
+      : 0;
+    const useContinuousCurve = isSurface && resolvedRadius > 0;
 
-    const contextValue: TableContextValue = {
-      size,
-      isRoot: true,
-    };
+    const tableStyle = useMemo<ViewStyle>(
+      () =>
+        isSurface
+          ? {
+              borderRadius: resolvedRadius,
+              ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
+              borderWidth: 1,
+              borderColor: isDark ? grayScale[5] : grayScale[4],
+              overflow: 'hidden',
+              backgroundColor: isDark ? grayScale[2] : '#ffffff',
+            }
+          : {
+              backgroundColor: 'transparent',
+            },
+      [isSurface, resolvedRadius, useContinuousCurve, isDark, grayScale]
+    );
+
+    const contextValue = useMemo<TableContextValue>(
+      () => ({
+        size,
+        variant,
+        isRoot: true,
+      }),
+      [size, variant]
+    );
 
     const content = (
       <TableContext.Provider value={contextValue}>
@@ -134,6 +177,7 @@ const TableHeader = React.forwardRef<
   ComponentRef<typeof View>,
   TableHeaderProps
 >(({ children, style }, ref) => {
+  const { variant } = useTableContext();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
@@ -145,9 +189,12 @@ const TableHeader = React.forwardRef<
       style={[
         styles.header,
         {
-          backgroundColor: isDark ? grayAlpha['3'] : grayAlpha['2'],
-          borderBottomWidth: 0,
-          borderBottomColor: isDark ? grayAlpha['6'] : grayAlpha['5'],
+          backgroundColor:
+            variant === 'surface'
+              ? isDark
+                ? grayAlpha['3']
+                : grayAlpha['2']
+              : 'transparent',
         },
         style,
       ]}
@@ -178,8 +225,18 @@ const TableBody = React.forwardRef<
   ComponentRef<typeof View>,
   TableBodyProps
 >(({ children, style }, ref) => {
+  const { variant } = useTableContext();
+
   return (
-    <View ref={ref} style={[styles.body, style]}>
+    <View
+      ref={ref}
+      style={[
+        styles.body,
+        // Clip the last row's trailing hairline against the outer surface border
+        variant === 'surface' ? { marginBottom: -StyleSheet.hairlineWidth } : null,
+        style,
+      ]}
+    >
       {children}
     </View>
   );
@@ -218,8 +275,8 @@ const TableRow = React.forwardRef<
         styles.row,
         {
           flex: 1,
-          borderBottomWidth: 1,
-          borderBottomColor: isDark ? grayAlpha['6'] : grayAlpha['5'],
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: isDark ? grayAlpha['5'] : grayAlpha['4'],
         },
         style,
       ]}
@@ -241,7 +298,7 @@ interface TableColumnHeaderCellProps {
    */
   children: ReactNode;
   /**
-   * Column width
+   * Column width (matches `Table.Cell`'s `width` for pixel-exact alignment)
    */
   width?: number | string;
   /**
@@ -265,34 +322,20 @@ const TableColumnHeaderCell = React.forwardRef<
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
-  // Size-based padding
-  const getSizePadding = () => {
-    switch (Number(context.size)) {
-      case 1:
-        return { paddingVertical: theme.space[2], paddingHorizontal: theme.space[3] };
-      case 3:
-        return { paddingVertical: theme.space[4], paddingHorizontal: theme.space[5] };
-      case 2:
-      default:
-        return { paddingVertical: theme.space[3], paddingHorizontal: theme.space[4] };
-    }
-  };
+  const numericSize = Number(context.size);
+  const padding =
+    numericSize === 1
+      ? { paddingVertical: theme.space[2], paddingHorizontal: theme.space[3] }
+      : numericSize === 3
+        ? { paddingVertical: theme.space[4], paddingHorizontal: theme.space[5] }
+        : { paddingVertical: theme.space[3], paddingHorizontal: theme.space[4] };
 
-  // Size-based font
-  const getSizeFont = () => {
-    switch (Number(context.size)) {
-      case 1:
-        return { fontSize: theme.typography.fontSizes[1].fontSize };
-      case 3:
-        return { fontSize: theme.typography.fontSizes[3].fontSize };
-      case 2:
-      default:
-        return { fontSize: theme.typography.fontSizes[2].fontSize };
-    }
-  };
-
-  const padding = getSizePadding();
-  const fontSize = getSizeFont();
+  const fontSpec =
+    numericSize === 1
+      ? theme.typography.fontSizes[1]
+      : numericSize === 3
+        ? theme.typography.fontSizes[3]
+        : theme.typography.fontSizes[2];
 
   const alignStyle = {
     left: 'flex-start' as const,
@@ -300,29 +343,36 @@ const TableColumnHeaderCell = React.forwardRef<
     right: 'flex-end' as const,
   };
 
+  const isPlainText = typeof children === 'string' || typeof children === 'number';
+
   return (
     <View
       ref={ref}
       style={[
         styles.cell,
+        width !== undefined ? { width: width as any, flex: 0, flexShrink: 0 } : null,
         {
-          width: width as any,
-          // justifyContent: alignStyle[align],
           alignItems: alignStyle[align],
+          justifyContent: 'center',
           ...padding,
         },
         style,
       ]}
     >
-      <Text
-        style={{
-          color: grayScale[12],
-          fontWeight: '600',
-          ...fontSize,
-        }}
-      >
-        {children}
-      </Text>
+      {isPlainText ? (
+        <Text
+          weight="semibold"
+          style={{
+            color: grayScale[12],
+            fontSize: fontSpec.fontSize,
+            lineHeight: fontSpec.lineHeight,
+          }}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
     </View>
   );
 });
@@ -339,10 +389,19 @@ interface TableCellProps {
    */
   children: ReactNode;
   /**
+   * Column width (pair with `Table.ColumnHeaderCell`'s `width` for fixed-width columns)
+   */
+  width?: number | string;
+  /**
    * Text alignment
    * @default 'left'
    */
   align?: 'left' | 'center' | 'right';
+  /**
+   * Use tabular numerals (`tabular-nums`) for prices, counts, percentages, and IDs
+   * @default false
+   */
+  tabularNums?: boolean;
   /**
    * Custom style
    */
@@ -352,41 +411,27 @@ interface TableCellProps {
 const TableCell = React.forwardRef<
   ComponentRef<typeof View>,
   TableCellProps
->(({ children, align = 'left', style }, ref) => {
+>(({ children, width, align = 'left', tabularNums = false, style }, ref) => {
   const context = useTableContext();
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
-  // Size-based padding
-  const getSizePadding = () => {
-    switch (Number(context.size)) {
-      case 1:
-        return { paddingVertical: theme.space[2], paddingHorizontal: theme.space[3] };
-      case 3:
-        return { paddingVertical: theme.space[4], paddingHorizontal: theme.space[5] };
-      case 2:
-      default:
-        return { paddingVertical: theme.space[3], paddingHorizontal: theme.space[4] };
-    }
-  };
+  const numericSize = Number(context.size);
+  const padding =
+    numericSize === 1
+      ? { paddingVertical: theme.space[2], paddingHorizontal: theme.space[3] }
+      : numericSize === 3
+        ? { paddingVertical: theme.space[4], paddingHorizontal: theme.space[5] }
+        : { paddingVertical: theme.space[3], paddingHorizontal: theme.space[4] };
 
-  // Size-based font
-  const getSizeFont = () => {
-    switch (Number(context.size)) {
-      case 1:
-        return { fontSize: theme.typography.fontSizes[1].fontSize };
-      case 3:
-        return { fontSize: theme.typography.fontSizes[3].fontSize };
-      case 2:
-      default:
-        return { fontSize: theme.typography.fontSizes[2].fontSize };
-    }
-  };
-
-  const padding = getSizePadding();
-  const fontSize = getSizeFont();
+  const fontSpec =
+    numericSize === 1
+      ? theme.typography.fontSizes[1]
+      : numericSize === 3
+        ? theme.typography.fontSizes[3]
+        : theme.typography.fontSizes[2];
 
   const alignStyle = {
     left: 'flex-start' as const,
@@ -394,27 +439,36 @@ const TableCell = React.forwardRef<
     right: 'flex-end' as const,
   };
 
+  const isPlainText = typeof children === 'string' || typeof children === 'number';
+
   return (
     <View
       ref={ref}
       style={[
         styles.cell,
+        width !== undefined ? { width: width as any, flex: 0, flexShrink: 0 } : null,
         {
-          // justifyContent: alignStyle[align],
           alignItems: alignStyle[align],
+          justifyContent: 'center',
           ...padding,
         },
         style,
       ]}
     >
-      <Text
-        style={{
-          color: grayScale[11],
-          ...fontSize,
-        }}
-      >
-        {children}
-      </Text>
+      {isPlainText ? (
+        <Text
+          tabularNums={tabularNums}
+          style={{
+            color: grayScale[11],
+            fontSize: fontSpec.fontSize,
+            lineHeight: fontSpec.lineHeight,
+          }}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
     </View>
   );
 });
@@ -480,4 +534,5 @@ export type {
   TableColumnHeaderCellProps,
   TableCellProps,
   TableSize,
+  TableVariant,
 };

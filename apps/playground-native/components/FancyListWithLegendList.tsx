@@ -1,20 +1,15 @@
 // FancyListWithLegendList
 // ---------------------------------------------------------------------------
 // An AI-agent chat experience rendered through FancyList's pluggable
-// `ListBackend` prop. 500 messages out of the box, with a button to inflate
-// the conversation to 5,000 so the difference between cell *recycling*
-// (LegendList) and windowed re-creation (FlatList) becomes visible: flip the
-// backend mid-scroll on the large dataset and watch fast scrolling on FlatList
-// flash blank cells while LegendList keeps painted rows on screen.
-//
-// The library itself stays dependency-free — LegendList is an app-side
-// dependency supplied through `ListBackend`, and `renderItem`/`keyExtractor`
-// contracts are unchanged.
+// `ListBackend` (configured globally on ThemeProvider, with a live toggle to
+// compare against React Native's built-in FlatList). 500 messages out of the
+// box, with a button to inflate the conversation to 5,000 so cell recycling
+// (LegendList with `recycleItems: true`) vs. windowed re-creation (FlatList)
+// is directly visible.
 // ---------------------------------------------------------------------------
-import React, { useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { LegendList } from '@legendapp/list/react-native';
-import { Badge, Button, FancyList, Flex, Text } from 'radix-native-ui';
+import React, { useCallback, useMemo, useState } from 'react';
+import { FlatList, View } from 'react-native';
+import { Badge, Button, FancyList, Flex, Text, useTheme, useThemeMode } from 'radix-native-ui';
 
 interface ChatMessage {
   id: string;
@@ -50,7 +45,6 @@ const generateMessages = (count: number): ChatMessage[] => {
   return Array.from({ length: count }, (_, i) => {
     const isUser = i % 2 === 0;
     const pool = isUser ? USER_PROMPTS : AGENT_REPLIES;
-    // Vary bubble heights so estimatedItemSize actually matters.
     const repeats = 1 + (i % 4);
     const base = pool[i % pool.length];
     return {
@@ -62,12 +56,57 @@ const generateMessages = (count: number): ChatMessage[] => {
   });
 };
 
+const LEGEND_BACKEND_PROPS = {
+  recycleItems: true,
+  estimatedItemSize: 72,
+  maintainVisibleContentPosition: true,
+};
+
 export function FancyListWithLegendList() {
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
   const [useLegendBackend, setUseLegendBackend] = useState(true);
   const [messageCount, setMessageCount] = useState(500);
 
   const messages = useMemo(() => generateMessages(messageCount), [messageCount]);
-  const backend = useLegendBackend ? LegendList : undefined;
+
+  const accentScale = isDark ? theme.colors.indigo.dark : theme.colors.indigo;
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
+
+  const userBubbleBg = accentScale[9];
+  const agentBubbleBg = isDark ? grayScale[3] : grayScale[3];
+  const agentTextColor = grayScale[12];
+
+  const renderMessage = useCallback(
+    ({ item }: { item: ChatMessage }) => {
+      const isUser = item.sender === 'user';
+      return (
+        <Flex direction="column" align={isUser ? 'flex-end' : 'flex-start'}>
+          <Flex
+            style={{
+              maxWidth: '82%',
+              paddingHorizontal: 14,
+              paddingVertical: 9,
+              borderRadius: 18,
+              borderCurve: 'continuous',
+              backgroundColor: isUser ? userBubbleBg : agentBubbleBg,
+            }}
+          >
+            <Text style={{ color: isUser ? '#ffffff' : agentTextColor }}>{item.content}</Text>
+          </Flex>
+          <Text size={1} color="gray" tabularNums style={{ marginTop: 3 }}>
+            {isUser ? 'You' : 'AFriB Agent'} ·{' '}
+            {new Date(item.timestamp).toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+          </Text>
+        </Flex>
+      );
+    },
+    [userBubbleBg, agentBubbleBg, agentTextColor]
+  );
 
   return (
     <Flex direction="column" style={{ flex: 1 }}>
@@ -82,66 +121,41 @@ export function FancyListWithLegendList() {
           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#22C55E' }} />
           <Text weight="medium">AFriB Agent</Text>
           <Badge color="gray" size={1}>
-            {messageCount} messages
+            {messageCount} msgs
           </Badge>
         </Flex>
         <Flex direction="row" gap={8}>
-          <Button size={2} variant="soft" onPress={() => setUseLegendBackend((v) => !v)}>
+          <Button size={1} variant="soft" onPress={() => setUseLegendBackend((v) => !v)}>
             {useLegendBackend ? 'LegendList' : 'FlatList'}
           </Button>
           <Button
-            size={2}
+            size={1}
             variant={messageCount >= 5000 ? 'soft' : 'solid'}
             disabled={messageCount >= 5000}
             onPress={() => setMessageCount(5000)}
           >
-            {messageCount >= 5000 ? 'Stressed' : 'Load 5,000'}
+            {messageCount >= 5000 ? '5,000 ✓' : 'Load 5,000'}
           </Button>
         </Flex>
       </Flex>
 
-      {/* The chat — one FancyList, swappable engine underneath */}
+      {/* Omit ListBackend when using LegendList so it inherits ThemeProvider's global listBackend */}
       <FancyList
+        key={useLegendBackend ? 'legend' : 'flat'}
         data={messages}
+        variant="ghost"
         showDividers={false}
-        ListBackend={backend}
-        backendProps={
-          useLegendBackend
-            ? { estimatedItemSize: 64, maintainVisibleContentPosition: { minIndexForVisible: 0 } }
-            : undefined
-        }
+        itemPadding={6}
+        ListBackend={useLegendBackend ? undefined : FlatList}
+        backendProps={useLegendBackend ? LEGEND_BACKEND_PROPS : undefined}
         style={{ flex: 1 }}
-        renderItem={({ item }) => (
-          <Flex
-            direction="column"
-            align={item.sender === 'user' ? 'flex-end' : 'flex-start'}
-          >
-            <Flex
-              style={{
-                maxWidth: '82%',
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 14,
-                backgroundColor: item.sender === 'user' ? '#2563EB' : 'rgba(120,120,128,0.16)',
-              }}
-            >
-              <Text color={item.sender === 'user' ? 'white' : 'black'}>{item.content}</Text>
-            </Flex>
-            <Text size={1} color="gray" style={{ marginTop: 2 }}>
-              {item.sender === 'user' ? 'You' : 'AFriB Agent'} ·{' '}
-              {new Date(item.timestamp).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              })}
-            </Text>
-          </Flex>
-        )}
+        renderItem={renderMessage}
       />
 
-      <Text size={2} color="gray" style={{ padding: 12, paddingTop: 6 }}>
-        Recycling vs windowing: hit “Load 5,000”, scroll fast, then flip the backend button.
-        FlatList unmounts off-screen bubbles and re-creates them (blank flashes); LegendList
-        recycles the native views (button: {useLegendBackend ? 'LegendList ✔' : 'FlatList'}).
+      <Text size={1} color="gray" style={{ padding: 12, paddingTop: 6 }}>
+        Global `ThemeProvider` `listBackend` defaults every FancyList to LegendList (with
+        `recycleItems: true`), while any list can override via `ListBackend`. Active:{' '}
+        {useLegendBackend ? 'LegendList ✔' : 'FlatList'}.
       </Text>
     </Flex>
   );

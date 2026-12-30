@@ -50,6 +50,12 @@ function App() {
   <Prop name="surfaces" type="SurfaceConfig">
     Optional zero-bloat native surface adapters (`blurComponent` from `expo-blur`, `glassComponent` + `isGlassAvailable` from `expo-glass-effect` on iOS 26+, `defaultMaterial`, `blurIntensity`, `androidBlurMethod`, `glassEffectStyle`, `glassTintColor`). Automatically falls back to solid when OS Reduce Transparency is enabled.
   </Prop>
+  <Prop name="listBackend" type="React.ComponentType<any>">
+    Optional app-wide virtualized list backend used by default by every `FancyList` (e.g. `LegendList` from `@legendapp/list/react-native` or Shopify `FlashList`). Keeps `radix-native-ui` zero-dependency while upgrading all lists in one place.
+  </Prop>
+  <Prop name="listBackendProps" type="Record<string, unknown>">
+    Default props forwarded to `listBackend` (e.g. `{ recycleItems: true }`), merged underneath per-list `backendProps`.
+  </Prop>
   <Prop name="highContrast" type="boolean" default="false">
     Global high-contrast default for solid buttons and interactive controls (pair with `accentColor="gray"` for monochrome black ↔ white inversion).
   </Prop>

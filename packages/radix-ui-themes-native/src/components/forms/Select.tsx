@@ -26,7 +26,7 @@ import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from '../overlays/ModalOverlayHost';
 import { Text } from '../typography';
 import {
@@ -727,10 +727,11 @@ interface SelectPortalProps {
 
 export const SelectPortal = ({ children }: SelectPortalProps) => {
   const selectContext = useSelect();
+  const present = useOverlayPresence(selectContext.open);
 
   return (
     <OverlayPortal
-      open={selectContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => selectContext.onOpenChange(false)}
       hardwareAccelerated={false}
@@ -920,9 +921,9 @@ export const SelectContent = ({
 
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
-  const isReady = open && hasValidPosition && hasContentSize;
+  const isPositioned = hasValidPosition && hasContentSize;
 
-  const popInStyle = useOverlayPopInAnimation(isReady, {
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
     side: position.actualSide ?? side,
     align,
   });
@@ -954,6 +955,7 @@ export const SelectContent = ({
       <SelectContext.Provider value={contextWithOverrides}>
         <Animated.View
           ref={contentRef}
+          pointerEvents={open ? 'auto' : 'none'}
           onLayout={handleLayout}
           style={[
             styles.content,
@@ -967,7 +969,7 @@ export const SelectContent = ({
               maxWidth: computedMaxWidth,
               maxHeight,
               ...(shadow || {}),
-              ...(isReady
+              ...(isPositioned
                 ? {
                     position: 'absolute',
                     top: position.top ?? 0,
@@ -979,7 +981,7 @@ export const SelectContent = ({
                     opacity: 0,
                   }),
             },
-            isReady ? popInStyle : null,
+            isPositioned ? popInStyle : null,
             style,
           ]}
         >

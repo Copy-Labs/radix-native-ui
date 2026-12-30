@@ -37,6 +37,9 @@ import { Skeleton, Text, Box } from 'radix-native-ui';
   <Prop name="loading" type="boolean" default="true">
     When `true`, renders the pulsing placeholder. When `false`, renders `children` directly and stops the animation loop.
   </Prop>
+  <Prop name="radius" type="RadiusSize">
+    Corner radius token (defaults to `'small'` for inline text and `theme.radius` for block placeholders, with continuous squircle corners on iOS; use `radius="full"` for circular avatars).
+  </Prop>
   <Prop name="width" type="DimensionValue">
     Optional explicit width for the skeleton placeholder.
   </Prop>

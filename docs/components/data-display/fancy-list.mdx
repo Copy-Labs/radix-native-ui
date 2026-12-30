@@ -38,55 +38,76 @@ const items = ['Apple', 'Banana', 'Orange'];
   <Prop name="keyExtractor" type="(item: T, index: number) => string">
     Function to extract unique key for each item.
   </Prop>
+  <Prop name="variant" type="'surface' | 'ghost'" default="'surface'">
+    Container style: `'surface'` renders a crisp card with continuous squircle corners and border; `'ghost'` renders a transparent borderless list (ideal for chat/feed screens).
+  </Prop>
+  <Prop name="radius" type="RadiusSize">
+    Corner radius override for `'surface'` lists (defaults to theme radius with continuous squircle corners on iOS).
+  </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles for the list container.
   </Prop>
   <Prop name="showDividers" type="boolean" default="true">
-    Show dividers between items.
+    Show hairline dividers between items (applies to both scrollable and `scrollable={false}` lists).
   </Prop>
   <Prop name="scrollable" type="boolean" default="true">
-    Whether the list is scrollable.
+    Whether the list is scrollable. Set `false` inside a parent `ScrollView` — keeps padding, hairline dividers, header/footer, and `ListEmptyComponent`.
   </Prop>
   <Prop name="itemPadding" type="number">
     Vertical padding for each list item.
   </Prop>
-  <Prop name="ListEmptyComponent" type="ReactNode">
-    Component to render when the list is empty.
+  <Prop name="ListEmptyComponent" type="ReactNode | ComponentType">
+    Component or element to render when the list is empty.
   </Prop>
-  <Prop name="ListHeaderComponent" type="ReactNode">
-    Component to render at the top of the list.
+  <Prop name="ListHeaderComponent" type="ReactNode | ComponentType">
+    Component or element to render at the top of the list.
   </Prop>
-  <Prop name="ListFooterComponent" type="ReactNode">
-    Component to render at the bottom of the list.
+  <Prop name="ListFooterComponent" type="ReactNode | ComponentType">
+    Component or element to render at the bottom of the list.
   </Prop>
-  <Prop name="ListBackend" type="React.ComponentType<any>" default="FlatList">
-    Virtualized list implementation to use as the backend. Any FlatList-compatible component (LegendList, FlashList v2, …) can be supplied.
+  <Prop name="ListBackend" type="React.ComponentType<any>" default="ThemeProvider.listBackend ?? FlatList">
+    Virtualized list implementation to use as the backend. Falls back to `ThemeProvider`'s global `listBackend` (if configured) and otherwise React Native's `FlatList`. Any FlatList-compatible component (`LegendList`, `FlashList` v2, …) can be supplied.
   </Prop>
   <Prop name="backendProps" type="Record<string, unknown>">
-    Extra props forwarded to the list backend (e.g. `estimatedItemSize`). Applied before FancyList's own wiring.
+    Extra props forwarded to the list backend (e.g. `recycleItems`, `estimatedItemSize`). Merged over `ThemeProvider`'s `listBackendProps` and applied before FancyList's own wiring.
   </Prop>
 </PropTable>
 
 ## Examples
 
-### Swapping the list backend
+### Swapping the list backend (Per-list or App-wide via `ThemeProvider`)
 
-By default FancyList virtualizes with `FlatList`. For very large datasets you can plug in any FlatList-compatible list (LegendList, FlashList v2) to get true native-style cell recycling — styling, dividers, and the `renderItem` contract stay identical:
+By default `FancyList` virtualizes with `FlatList` so `radix-native-ui` stays 100% zero-dependency. To upgrade **every** `FancyList` across your app to `LegendList` (with true native-style cell recycling), pass `listBackend` once on `<ThemeProvider>`:
+
+```tsx
+import { LegendList } from '@legendapp/list/react-native';
+import { ThemeProvider } from 'radix-native-ui';
+
+<ThemeProvider
+  listBackend={LegendList}
+  listBackendProps={{ recycleItems: true }}
+>
+  <App />
+</ThemeProvider>;
+```
+
+Or swap the backend on a single `FancyList`:
 
 ```tsx
 import { LegendList } from '@legendapp/list/react-native';
 
 <FancyList
   data={products}
+  variant="ghost"
   ListBackend={LegendList}
-  backendProps={{ estimatedItemSize: 80 }}
+  backendProps={{ recycleItems: true, estimatedItemSize: 80 }}
   renderItem={({ item }) => <Text>{item.name}</Text>}
 />;
 ```
 
 (LegendList v3 is exports-map only — import the `/react-native` subpath, not the bare package name.)
 
-`backendProps` are forwarded to the backend (applied *before* FancyList's own wiring, so `data`/`renderItem`/`keyExtractor` can't be clobbered). Note the `scrollable={false}` branch never mounts a backend — it renders plain views.
+`backendProps` are merged over `ThemeProvider`'s `listBackendProps` and applied *before* FancyList's own wiring, so `data`/`renderItem`/`keyExtractor` can't be clobbered. Note the `scrollable={false}` branch never mounts a backend — it renders plain views with identical padding, hairline dividers, and empty state.
 
 ### Basic List
 

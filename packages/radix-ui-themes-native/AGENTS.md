@@ -134,6 +134,8 @@ import { ThemeProvider } from 'radix-native-ui';
   - `<Select.Trigger label="..." placeholder="..." />` renders field chrome matching `TextField` out of the box (or use `asChild` for custom `<Button>` triggers).
   - `<Sidebar.Content>` includes `Sidebar.Header`, `Sidebar.Label`, `Sidebar.Item` (`active`, `icon`, `trailing`, `closeOnPress`), and `Sidebar.Footer`.
   - `<Dialog.Footer>` and `<AlertDialog.Footer>` render iOS 26 equal-width pill action rows (`layout="equal" | "row" | "stacked"`) inside `28px` continuous squircle modal cards with smooth enter/exit animations.
+  - Pass `listBackend={LegendList}` and `listBackendProps={{ recycleItems: true }}` once on `<ThemeProvider>` to make every `<FancyList />` use `LegendList` by default while keeping `radix-native-ui` zero-dependency (`variant="surface" | "ghost"`).
+  - `<Skeleton radius="full" />` supports continuous squircle and pill radii; `<Progress indeterminate />` supports native-driver sweeping bars; `<Table.Cell width={...} tabularNums />` aligns cleanly with `Table.ColumnHeaderCell` and renders non-string JSX (badges/avatars) directly.
 
 ---
 

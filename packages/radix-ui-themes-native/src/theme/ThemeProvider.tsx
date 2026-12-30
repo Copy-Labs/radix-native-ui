@@ -36,6 +36,9 @@ interface ThemeContextValue {
   // Surface material configuration (solid vs translucent GPU blur / Liquid Glass)
   panelBackground: PanelBackground;
   surfaces?: SurfaceConfig;
+  // Optional global virtualized list backend for FancyList (e.g. LegendList / FlashList)
+  listBackend?: React.ComponentType<any>;
+  listBackendProps?: Record<string, unknown>;
 }
 
 interface ToastStateContextValue {
@@ -122,6 +125,17 @@ export interface ThemeProviderProps {
    * Keeps `radix-native-ui` zero-dependency while unlocking native vibrancy when provided.
    */
   surfaces?: SurfaceConfig;
+  /**
+   * Optional app-wide virtualized list backend used by default by every `FancyList`
+   * (e.g. `LegendList` from `@legendapp/list/react-native` or Shopify `FlashList`).
+   * Keeps `radix-native-ui` zero-dependency while letting you upgrade all lists in one place.
+   */
+  listBackend?: React.ComponentType<any>;
+  /**
+   * Default props forwarded to `listBackend` (e.g. `{ recycleItems: true }`).
+   * Merged underneath any per-list `backendProps` on `FancyList`.
+   */
+  listBackendProps?: Record<string, unknown>;
   /**
    * Global high-contrast default for solid buttons and interactive controls.
    * Pair with `accentColor="gray"` for crisp monochrome black (light) <-> white (dark) inversion.
@@ -420,6 +434,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   scaling,
   panelBackground,
   surfaces,
+  listBackend,
+  listBackendProps,
   highContrast,
   fonts,
   // Runtime props
@@ -495,12 +511,16 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
   const theme = useMemo(() => createTheme(finalThemeOptions), [finalThemeOptions]);
 
-  // Resolve haptics & surface settings from prop, parent provider, or default
+  // Resolve haptics, surface & list backend settings from prop, parent provider, or default
   const resolvedHaptics = globalHaptics ?? parentContext?.haptics ?? true;
   const resolvedAppearance = appearance ?? 'inherit';
   const resolvedPanelBackground: PanelBackground =
     panelBackground ?? parentContext?.panelBackground ?? 'solid';
   const resolvedSurfaces = surfaces ?? parentContext?.surfaces;
+  const resolvedListBackend =
+    listBackend ?? themeOptions.listBackend ?? parentContext?.listBackend;
+  const resolvedListBackendProps =
+    listBackendProps ?? themeOptions.listBackendProps ?? parentContext?.listBackendProps;
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -512,6 +532,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       haptics: resolvedHaptics,
       panelBackground: resolvedPanelBackground,
       surfaces: resolvedSurfaces,
+      listBackend: resolvedListBackend,
+      listBackendProps: resolvedListBackendProps,
     }),
     [
       theme,
@@ -522,6 +544,8 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       resolvedHaptics,
       resolvedPanelBackground,
       resolvedSurfaces,
+      resolvedListBackend,
+      resolvedListBackendProps,
     ]
   );
 
@@ -586,6 +610,18 @@ export const usePanelBackground = (): PanelBackground => {
  */
 export const useSurfaceConfig = (): SurfaceConfig | undefined => {
   return useThemeContext().surfaces;
+};
+
+/**
+ * Hook to access the optional app-wide virtualized list backend (`LegendList`, `FlashList`, etc.)
+ * and default backend props configured on `ThemeProvider`.
+ */
+export const useListBackend = () => {
+  const { listBackend, listBackendProps } = useThemeContext();
+  return useMemo(
+    () => ({ listBackend, listBackendProps }),
+    [listBackend, listBackendProps]
+  );
 };
 
 /**

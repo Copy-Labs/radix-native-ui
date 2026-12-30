@@ -1,4 +1,12 @@
-# radix-native-ui
+<p align="center">
+  <img
+    src="https://media-staging.myafrib.com/studio/images/2026-12/fca23d2f-bb6e-4c6b-8294-eb3964cb41e1.jpg"
+    alt="Copy Native UI"
+    width="100%"
+  />
+</p>
+
+# Copy Native UI (`radix-native-ui`)
 
 [![npm version](https://img.shields.io/npm/v/radix-native-ui.svg)](https://www.npmjs.com/package/radix-native-ui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)

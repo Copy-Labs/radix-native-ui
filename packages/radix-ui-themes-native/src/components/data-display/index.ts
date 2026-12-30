@@ -31,7 +31,7 @@ export type {
 
 // FancyList
 export { FancyList } from './FancyList';
-export type { FancyListProps, FancyListItem } from './FancyList';
+export type { FancyListProps, FancyListItem, FancyListVariant } from './FancyList';
 
 // Progress
 export { Progress } from './Progress';
@@ -47,4 +47,4 @@ export type { SkeletonProps } from './Skeleton';
 
 // Table
 export { Table } from './Table';
-export type { TableRootProps, TableHeaderProps, TableBodyProps, TableRowProps, TableColumnHeaderCellProps, TableCellProps, TableSize } from './Table';
+export type { TableRootProps, TableHeaderProps, TableBodyProps, TableRowProps, TableColumnHeaderCellProps, TableCellProps, TableSize, TableVariant } from './Table';

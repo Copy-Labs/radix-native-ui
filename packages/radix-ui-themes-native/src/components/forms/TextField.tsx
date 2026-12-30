@@ -256,7 +256,7 @@ const TextFieldRoot = React.forwardRef<
     highContrast = false,
     radius = 'medium',
     size = '2',
-    variant = 'soft',
+    variant = 'surface',
     status,
     message,
     counter = false,
@@ -453,14 +453,21 @@ const TextFieldRoot = React.forwardRef<
     ? 38
     : theme.typography.fontSizes[Number(size) === 1 ? 2 : Number(size) === 3 ? 4 : 3].fontSize;
   const modernHeight = largeText ? 64 : Number(size) === 1 ? 40 : Number(size) === 3 ? 56 : 48;
+  const hasExplicitColor = color !== undefined;
   const surfaceFill = isDark ? grayScale[1] : '#ffffff';
   const fieldFill = isUnderline
     ? 'transparent'
     : isFloating || variant === 'outline' || isFocused
       ? surfaceFill
-      : variant === 'surface' || variant === 'soft'
-        ? variantColors.backgroundColor
-        : grayAlpha['3'];
+      : variant === 'surface'
+        ? hasExplicitColor
+          ? variantColors.backgroundColor
+          : surfaceFill
+        : variant === 'soft'
+          ? hasExplicitColor
+            ? variantColors.backgroundColor
+            : grayAlpha['3']
+          : grayAlpha['3'];
   const fieldBorder = grayAlpha['6'];
   const activeAlpha = getColorAlpha(theme, activeColor, mode);
   const ringColor =

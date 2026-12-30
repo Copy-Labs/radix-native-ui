@@ -14,38 +14,31 @@ import { PageBody, PageContainer, PageHeader, PageHeading } from '@/components/P
 
 export default function TableDemo() {
   return (
-    <ThemeProvider themeOptions={{ accentColor: 'blue', radius: 'medium', scaling: 1 }}>
-      <PageContainer>
-        <PageHeader showBackButton>
-          <PageHeading>
-            <Box>
-              <Heading size={6}>Table</Heading>
-              <Text color={'gray'}>Component for displaying tabular data.</Text>
-            </Box>
-          </PageHeading>
-        </PageHeader>
-        <PageBody>
-          <ScrollView>
-            <View style={{ flex: 1 }}>
-              <Flex direction={'column'} gap={20} padding={12}>
-                {/* Basic Table */}
-                <Flex direction={'column'} gap={16}>
-                  <Heading size={4}>Basic Table</Heading>
-                  <View>
-                    <Table.Root>
-                      <Table.Header>
-                        <Table.Row style={{ backgroundColor: 'gray' }}>
-                          <Table.ColumnHeaderCell style={{ backgroundColor: 'orange' }}>
-                            Full Name
-                          </Table.ColumnHeaderCell>
-                          <Table.ColumnHeaderCell align={'left'} style={{ backgroundColor: 'green' }}>
-                            Email
-                          </Table.ColumnHeaderCell>
-                          <Table.ColumnHeaderCell align={'left'} style={{ backgroundColor: 'blue' }}>
-                            Role
-                          </Table.ColumnHeaderCell>
-                        </Table.Row>
-                      </Table.Header>
+    <PageContainer>
+      <PageHeader showBackButton>
+        <PageHeading>
+          <Box>
+            <Heading size={6}>Table</Heading>
+            <Text color={'gray'}>Component for displaying tabular data.</Text>
+          </Box>
+        </PageHeading>
+      </PageHeader>
+      <PageBody>
+        <ScrollView>
+          <View style={{ flex: 1 }}>
+            <Flex direction={'column'} gap={20} padding={12}>
+              {/* Basic Table */}
+              <Flex direction={'column'} gap={16}>
+                <Heading size={4}>Basic Table</Heading>
+                <View>
+                  <Table.Root>
+                    <Table.Header>
+                      <Table.Row>
+                        <Table.ColumnHeaderCell>Full Name</Table.ColumnHeaderCell>
+                        <Table.ColumnHeaderCell align={'left'}>Email</Table.ColumnHeaderCell>
+                        <Table.ColumnHeaderCell align={'left'}>Role</Table.ColumnHeaderCell>
+                      </Table.Row>
+                    </Table.Header>
                       <Table.Body>
                         <Table.Row>
                           <Table.Cell>John Doe</Table.Cell>
@@ -189,29 +182,29 @@ export default function TableDemo() {
                       </Table.Header>
                       <Table.Body>
                         <Table.Row>
-                          <Table.Cell>1</Table.Cell>
-                          <Table.Cell>John Doe</Table.Cell>
-                          <Table.Cell>john@example.com</Table.Cell>
-                          <Table.Cell>Admin</Table.Cell>
-                          <Table.Cell>
+                          <Table.Cell width={60} tabularNums>1</Table.Cell>
+                          <Table.Cell width={150}>John Doe</Table.Cell>
+                          <Table.Cell width={200}>john@example.com</Table.Cell>
+                          <Table.Cell width={100}>Admin</Table.Cell>
+                          <Table.Cell width={100}>
                             <Badge color="green">Active</Badge>
                           </Table.Cell>
                         </Table.Row>
                         <Table.Row>
-                          <Table.Cell>2</Table.Cell>
-                          <Table.Cell>Jane Smith</Table.Cell>
-                          <Table.Cell>jane@example.com</Table.Cell>
-                          <Table.Cell>User</Table.Cell>
-                          <Table.Cell>
+                          <Table.Cell width={60} tabularNums>2</Table.Cell>
+                          <Table.Cell width={150}>Jane Smith</Table.Cell>
+                          <Table.Cell width={200}>jane@example.com</Table.Cell>
+                          <Table.Cell width={100}>User</Table.Cell>
+                          <Table.Cell width={100}>
                             <Badge color="green">Active</Badge>
                           </Table.Cell>
                         </Table.Row>
                         <Table.Row>
-                          <Table.Cell>3</Table.Cell>
-                          <Table.Cell>Bob Wilson</Table.Cell>
-                          <Table.Cell>bob@example.com</Table.Cell>
-                          <Table.Cell>User</Table.Cell>
-                          <Table.Cell>
+                          <Table.Cell width={60} tabularNums>3</Table.Cell>
+                          <Table.Cell width={150}>Bob Wilson</Table.Cell>
+                          <Table.Cell width={200}>bob@example.com</Table.Cell>
+                          <Table.Cell width={100}>User</Table.Cell>
+                          <Table.Cell width={100}>
                             <Badge color="red">Inactive</Badge>
                           </Table.Cell>
                         </Table.Row>
@@ -316,6 +309,5 @@ export default function TableDemo() {
           </ScrollView>
         </PageBody>
       </PageContainer>
-    </ThemeProvider>
   );
 }
