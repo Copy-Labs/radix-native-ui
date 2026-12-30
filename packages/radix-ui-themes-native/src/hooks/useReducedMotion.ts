@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 /**
@@ -16,6 +16,14 @@ export const useReducedMotion = (): boolean => {
     }
     return false;
   });
+  const currentRef = useRef(reducedMotion);
+
+  const updateIfChanged = (next: boolean) => {
+    if (currentRef.current !== next) {
+      currentRef.current = next;
+      setReducedMotion(next);
+    }
+  };
 
   useEffect(() => {
     if (Platform.OS === 'web') {
@@ -23,10 +31,10 @@ export const useReducedMotion = (): boolean => {
         return;
       }
       const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-      setReducedMotion(mediaQuery.matches);
+      updateIfChanged(mediaQuery.matches);
 
       const handleChange = (event: MediaQueryListEvent) => {
-        setReducedMotion(event.matches);
+        updateIfChanged(event.matches);
       };
 
       if (typeof mediaQuery.addEventListener === 'function') {
@@ -41,7 +49,9 @@ export const useReducedMotion = (): boolean => {
     if (typeof AccessibilityInfo?.isReduceMotionEnabled === 'function') {
       AccessibilityInfo.isReduceMotionEnabled()
         .then((enabled) => {
-          if (mounted) setReducedMotion(Boolean(enabled));
+          if (mounted) {
+            updateIfChanged(Boolean(enabled));
+          }
         })
         .catch(() => {});
     }
@@ -49,7 +59,9 @@ export const useReducedMotion = (): boolean => {
     const subscription =
       typeof AccessibilityInfo?.addEventListener === 'function'
         ? AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
-            if (mounted) setReducedMotion(Boolean(enabled));
+            if (mounted) {
+              updateIfChanged(Boolean(enabled));
+            }
           })
         : null;
 

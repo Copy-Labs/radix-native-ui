@@ -74,7 +74,21 @@ Components must always be imported from the package:
 import { Button, Text, Box } from 'radix-native-ui';
 ```
 
-Do NOT import primitives from react-native when equivalents exist in the library.
+For 120Hz UI-thread gesture animations in apps that already install `react-native-reanimated` and `react-native-gesture-handler`, drop-in replacements for gesture-heavy components are exported from the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
+
+Do NOT import primitives from react-native when equivalents exist in the library, and do NOT import from `radix-native-ui/reanimated` unless the target app has Reanimated and Gesture Handler installed.
+
+---
+
+# Motion & Reduced Motion
+
+- Read motion durations, easings, and springs from `theme.motion` rather than hardcoding animation numbers.
+- Use `useReducedMotion()` (and `getMotionDuration(ms, reducedMotion)`) when writing custom animations so OS Reduce Motion preferences are respected automatically.
+- On web (`react-native-web`), interactive surfaces include hover/focus-visible styles, and overlays automatically handle `Escape`-to-close via `useWebOverlayKeybindings`.
 
 ---
 
@@ -244,19 +258,19 @@ Text, Heading, Blockquote, Code, Em, Kbd, Link, Strong
 
 ## Forms & Inputs
 
-Button, IconButton, TextField, TextArea, Checkbox, CheckboxCards, Radio, RadioCards, Switch, Select, Slider
+Button, IconButton, TextField, TextArea, Checkbox, CheckboxGroup, CheckboxCards, Radio, RadioGroup, RadioCards, Switch, Select, Slider
 
 ## Navigation
 
-Tabs, TabNav, SegmentedControl, BottomSheet (NOT Sheet), Dialog, DropdownMenu, ContextMenu, Popover, Tooltip
+Tabs, TabNav, SegmentedControl, FloatingTabBar
 
 ## Overlays
 
-AlertDialog, Toast, Portal
+Dialog, AlertDialog, Popover, Tooltip, DropdownMenu, ContextMenu, Toast, BottomSheet (NOT Sheet), Sidebar, Portal
 
 ## Data Display
 
-Avatar, Badge, Card, Callout, DataList, FancyList, Progress, Spinner, Table
+Avatar, Badge, Card, Callout, DataList, FancyList, Progress, Skeleton, Spinner, Table
 
 ## Disclosure
 

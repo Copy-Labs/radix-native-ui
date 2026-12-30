@@ -192,6 +192,7 @@
               "guides/forms",
               "guides/compound-components",
               "guides/haptics",
+              "guides/motion",
               "guides/performance"
             ]
           }

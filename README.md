@@ -37,6 +37,8 @@ npm install react react-native
 - `react-native` >= 0.76
 - `expo` >= 51 *(optional)*
 - `expo-haptics` >= 12.0.0 *(optional — enables Taptic Engine on iOS and native Android haptics)*
+- `react-native-reanimated` >= 3.10.0 *(optional — only needed if you import from `radix-native-ui/reanimated`)*
+- `react-native-gesture-handler` >= 2.16.0 *(optional — only needed if you import gesture components from `radix-native-ui/reanimated`)*
 
 ---
 
@@ -223,6 +225,18 @@ import { triggerHaptic, Button } from 'radix-native-ui';
 ```
 
 Available types: `selection`, `press`, `toggleOn`, `toggleOff`, `impactLight`, `impactMedium`, `impactHeavy`, `notificationSuccess`, `notificationWarning`, `notificationError`. On iOS these use the Taptic Engine; on Android they use the system haptic engine via `expo-haptics`, falling back to a short vibration only when that module is unavailable. See the [Haptics guide](./docs/guides/haptics.mdx) for details.
+
+### Motion & Opt-in UI-Thread Reanimated
+
+All motion timings and springs are driven by `theme.motion` and automatically respect the OS Reduce Motion setting via `useReducedMotion()`.
+
+By default, importing from `'radix-native-ui'` uses React Native's built-in `Animated` API with **zero runtime dependencies**. For 120Hz UI-thread gesture physics (sheet dragging, drawer swipes, pill scrubbing, and slider scrubbing without JS-thread lag), switch individual imports to the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
+
+All 5 components share identical props and anatomy with the default exports. Apps that never import from `radix-native-ui/reanimated` pay zero bundle cost and do not need Reanimated or Gesture Handler installed. See the [Motion & Reanimated guide](./docs/guides/motion.mdx).
 
 ### Available Accent Colors
 

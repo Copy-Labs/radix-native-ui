@@ -1,0 +1,99 @@
+---
+title: Motion & Reanimated
+description: Unified motion tokens, Reduced Motion support, and the opt-in 120Hz UI-thread subpath.
+---
+
+# Motion & Reanimated
+
+`radix-native-ui` ships with a unified, iOS-caliber motion system out of the box with **zero required animation dependencies**, plus an **opt-in `radix-native-ui/reanimated` subpath** for apps that want 120Hz UI-thread gesture physics.
+
+---
+
+## Motion Tokens (`theme.motion`)
+
+Every theme exposes standardized timing, easing, and spring tokens under `theme.motion` so custom animations match the library's built-in components:
+
+```tsx
+import { useTheme, useReducedMotion, getMotionDuration } from 'radix-native-ui';
+
+function AnimatedCard() {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+
+  const duration = getMotionDuration(theme.motion.timings.popover.duration, reducedMotion);
+  // theme.motion.springs: { press, snappy, sheet, gentle }
+  // theme.motion.timings: { press, popover, field, toast, accordion }
+  // theme.motion.durations: { instant, fast, normal, slow }
+  // theme.motion.easings: { easeOut, easeInOut, linear }
+}
+```
+
+### Native-Driver by Default
+
+Interactive components (`AnimatedPressable`, `Button`, `Switch`, `Progress`, `Skeleton`, `TextField`, `TextArea`, `Toast`, `BottomSheet`, `Sidebar`, `FloatingTabBar`) animate `transform` and `opacity` using `useNativeDriver: true` so transitions run on the native UI thread without blocking JavaScript.
+
+---
+
+## Reduced Motion (`useReducedMotion`)
+
+All animated components automatically respect the user's OS/browser Reduced Motion setting:
+
+- **iOS & Android**: reads `AccessibilityInfo.isReduceMotionEnabled()` and subscribes to `reduceMotionChanged`.
+- **Web**: reads `matchMedia('(prefers-reduced-motion: reduce)')` (SSR-safe).
+
+When enabled, spring/timing transitions snap cleanly (`0ms`) and looping animations (such as `Skeleton`) pause automatically.
+
+---
+
+## Opt-in UI-Thread Subpath (`radix-native-ui/reanimated`)
+
+For gesture-heavy surfaces and layout transitions where you want locked **120Hz UI-thread finger tracking**, release velocity handoff, and rubber-banding, import directly from `radix-native-ui/reanimated`:
+
+```tsx
+// Default (zero extra dependencies — core Animated + PanResponder)
+import { Button, Text, Dialog } from 'radix-native-ui';
+
+// Opt-in 120Hz UI-thread components (identical props, tokens, haptics & a11y)
+import {
+  BottomSheet,
+  Sidebar,
+  FloatingTabBar,
+  Slider,
+  Accordion,
+} from 'radix-native-ui/reanimated';
+```
+
+### Setup
+
+1. Install the optional peer dependencies (if not already in your Expo/RN app):
+
+```bash
+npx expo install react-native-reanimated react-native-gesture-handler
+```
+
+2. Ensure your app root is wrapped in `<GestureHandlerRootView style={{ flex: 1 }}>` (standard for React Native Gesture Handler / Expo Router).
+
+### Zero Cost When Unused
+
+Nothing in the default `radix-native-ui` entry imports `react-native-reanimated` or `react-native-gesture-handler`. If you never import from `radix-native-ui/reanimated`, those packages are optional and add **0 bytes** to your bundle.
+
+### What Upgrades in Each Component
+
+| Component | Default (`radix-native-ui`) | Opt-in (`radix-native-ui/reanimated`) |
+|---|---|---|
+| `BottomSheet` | Native-driver spring + `PanResponder` | 120Hz UI-thread `Gesture.Pan()`, velocity handoff, rubber-banding above top snap, live backdrop opacity |
+| `Sidebar` | Native-driver spring + `PanResponder` | 120Hz UI-thread swipe-to-open/close driving drawer, page push/scale, and dim in lockstep (`overlay`, `push`, `under`, `reveal`) |
+| `FloatingTabBar` | Native-driver pill + `PanResponder` | 120Hz UI-thread pill drag & velocity-driven liquid stretch, crossing to JS only on tab boundary ticks and commit |
+| `Slider` | `PanResponder` + tap-to-seek | 120Hz UI-thread `Gesture.Pan()` + `Gesture.Tap()`, invoking `onValueChange` via `runOnJS` only when stepped values change |
+| `Accordion` | `Animated.timing` height/opacity | UI-thread `useSharedValue` + `withTiming` height, opacity, and chevron rotation |
+
+---
+
+## Web Ergonomics
+
+When running under `react-native-web`, shared primitives automatically provide crisp desktop/browser ergonomics with zero extra dependencies:
+
+- **Hover & Cursor**: `Pressable` / `AnimatedPressable` wire `onHoverIn`/`onHoverOut`, `cursor: 'pointer'` / `'not-allowed'`, and `userSelect: 'none'`.
+- **Keyboard Focus Rings**: `AnimatedPressable` renders a Radix `:focus-visible` accent outline on keyboard navigation without shifting layout.
+- **Escape-to-Close**: All 9 overlays (`Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, `Select`, `ContextMenu`, `Tooltip`, `BottomSheet`, `Sidebar`) dismiss on `Escape` via `useWebOverlayKeybindings`.
+- **Native Web Pointer Semantics**: `Tooltip` opens on hover/focus, `ContextMenu` opens on right-click (`onContextMenu`), and `Link` renders an anchor with `href`.

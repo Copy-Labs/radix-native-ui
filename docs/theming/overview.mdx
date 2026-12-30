@@ -202,7 +202,8 @@ interface Theme {
   space: SpaceScale;
   radii: RadiusScale;
   typography: TypographyTokens; // fontSizes, fontWeights, fonts, ...
-  shadows: { light: ShadowTokens; dark: ShadowTokens };
+  shadows: { light: ShadowTokens; dark: ShadowTokens }; // includes modern boxShadow
+  motion: MotionTokens; // durations, easings, springs, timings
 }
 ```
 

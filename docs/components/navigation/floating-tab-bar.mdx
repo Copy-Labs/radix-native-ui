@@ -5,12 +5,14 @@ description: Floating, elevated bottom tab bar with an animated active pill — 
 
 # FloatingTabBar
 
-`FloatingTabBar` is a floating bottom navigation bar: a rounded, shadowed surface hovering above the page, with icon + label items. One shared soft-accent pill is owned by the bar and **slides between item centers** — on taps and under the finger. Press a tab and drag sideways: the pill tracks your finger with a subtle liquid stretch, ticking a haptic as it crosses each item, and the release commits the hovered tab (the Apple "linear" tab-bar gesture). Everything is opacity and transform driven, so every animation runs on the native driver — no Reanimated, no new dependencies.
+`FloatingTabBar` is a floating bottom navigation bar: a rounded, shadowed surface hovering above the page, with icon + label items. One shared soft-accent pill is owned by the bar and **slides between item centers** — on taps and under the finger. Press a tab and drag sideways: the pill tracks your finger with a subtle liquid stretch, ticking a haptic as it crosses each item, and the release commits the hovered tab (the Apple "linear" tab-bar gesture). By default, everything is opacity- and transform-driven on the native driver with zero extra dependencies; for 120Hz UI-thread finger tracking, use the opt-in `radix-native-ui/reanimated` subpath.
 
 ## Usage
 
 ```tsx
 import { FloatingTabBar } from 'radix-native-ui';
+// Or for 120Hz UI-thread pill scrubbing (optional peer deps):
+// import { FloatingTabBar } from 'radix-native-ui/reanimated';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 

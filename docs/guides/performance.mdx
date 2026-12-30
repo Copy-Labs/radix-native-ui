@@ -314,13 +314,13 @@ function SearchInput() {
 
 ### What the library costs
 
-radix-native-ui has **zero runtime dependencies** — everything it pulls into your bundle is its own code (~500 KB unminified, both formats aside). One honest caveat: Metro's tree-shaking is still best-effort, so `import { Button } from 'radix-native-ui'` typically evaluates the library's module graph even if you use a handful of components. The package declares `"sideEffects": false`, which lets web/bundler toolchains (Expo web, webpack, Rollup, esbuild) drop unused components properly.
+`radix-native-ui` has **zero runtime dependencies** and builds **unbundled** ESM + CJS modules with `"sideEffects": false` and zero circular barrel imports. Web bundlers (Expo web, Vite, Rollup, webpack) and modern Metro tree-shaking can drop unused components cleanly, and importing from the default entry never pulls in `react-native-reanimated` or `react-native-gesture-handler`.
 
-In practice this is a raw-code-size cost, not a startup cost: module initialization is just `StyleSheet.create` calls and constant tables — measured in single-digit milliseconds.
+Module initialization is lightweight (`StyleSheet.create` tables and pre-combined color scales) — measured in single-digit milliseconds.
 
 ```tsx
-// Fine — tree-shaken correctly on web bundlers, best-effort under Metro
-import { Button } from 'radix-native-ui';
+// Good — tree-shakeable unbundled modules
+import { Button, Text } from 'radix-native-ui';
 
 // Avoid
 import * as Radix from 'radix-native-ui';
@@ -346,14 +346,11 @@ function App() {
 
 ## This Library's Rendering Cost Model
 
-Every component in radix-native-ui is wrapped in `React.memo` with the **default shallow comparison** — an earlier hand-written comparator per component was removed because enumerated prop lists silently go stale when new props ship.
-
-What that means for your app:
-
-- **Stable props keep the guarantee.** `memo` compares by identity: an inline `style={{...}}` or `onPress={() => ...}` creates a new reference every parent render and re-renders the subtree regardless. Hoist styles (`StyleSheet.create` at module scope) and use `useCallback` in hot paths like list rows.
-- **Compound components do most of this for you.** `Select.Item`, `Accordion.Item`, and friends read state from context and receive only primitive props (`value`, label text), so call sites rarely need memo gymnastics.
-- **Context changes re-render all consumers — deliberately.** A theme flip re-renders every themed component (the whole UI genuinely changed). It is a one-time global cost; keep theme updates rare.
-- **Known scale ceilings.** Dropdown-style components render all items (fine to ~100, heavy beyond); list animations that change height/width (Accordion, Progress, Slider thumb, Switch track) use the JS driver because React Native's native driver only supports `transform` and `opacity`. If a screen demands UI-thread layout animation, reach for `react-native-reanimated` on that screen; the library deliberately stays dependency-free.
+- **Isolated Toast Context**: Toast state lives in its own root context separate from `ThemeContext`. Calling `toast.show()`, updating, or dismissing a toast causes **0 re-renders** in `useTheme()`, `useThemeMode()`, `useToast()`, or unrelated component trees.
+- **Zero-subscription layout primitives**: The `View` primitive does not subscribe to `ThemeContext`, and `ThemeProvider` memoizes its context value and pre-combined color scales so unrelated parent re-renders don't churn `theme` identity.
+- **Memoized compound contexts & virtualized lists**: All compound component Roots memoize their context values, and `FancyList` memoizes row/separator renderers (and supports pluggable `ListBackend` such as LegendList or FlashList).
+- **Native-driver animations & clean teardown**: `AnimatedPressable`, `Switch`, `Progress` (`scaleX`), `Skeleton` (stops looping when `loading={false}` or under Reduced Motion), `TextField`, `TextArea`, `Toast`, `BottomSheet`, `Sidebar`, and `FloatingTabBar` animate transforms/opacity with `useNativeDriver: true`.
+- **Opt-in 120Hz UI-thread gestures**: For gesture-intensive or layout-animated components (`BottomSheet`, `Sidebar`, `FloatingTabBar`, `Slider`, `Accordion`), you can opt into `radix-native-ui/reanimated` without imposing Reanimated or Gesture Handler on apps that don't need them. See the [Motion & Reanimated Guide](/guides/motion).
 
 ## Profiling
 

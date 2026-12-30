@@ -9,11 +9,14 @@ description: Learn how to install Radix Themes Native in your React Native or Ex
 
 Radix Themes Native requires the following peer dependencies:
 
-| Package | Version |
-|---------|---------|
-| `react` | >= 18 |
-| `react-native` | >= 0.70 |
-| `expo` | >= 48 |
+| Package | Version | Required |
+|---------|---------|----------|
+| `react` | >= 18 | Yes |
+| `react-native` | >= 0.76 | Yes |
+| `expo` | >= 51 | Optional |
+| `expo-haptics` | >= 12.0.0 | Optional |
+| `react-native-reanimated` | >= 3.16 \|\| >= 4.0 | Optional (only for `radix-native-ui/reanimated`) |
+| `react-native-gesture-handler` | >= 2.20 | Optional (only for `radix-native-ui/reanimated`) |
 
 ## Install the Package
 
@@ -32,7 +35,7 @@ pnpm add radix-native-ui
 
 ## Install Peer Dependencies
 
-If you're starting a new project, make sure you have React Native and Expo installed:
+If you're starting a new project, make sure you have React and React Native installed:
 
 ```bash
 # Using Expo (recommended)
@@ -48,16 +51,36 @@ npm install radix-native-ui
 
 ## Optional Dependencies
 
-### Safe Area Context
+### Native Haptics (`expo-haptics`)
 
-For proper safe area handling on iOS and Android devices with notches:
+For Taptic Engine feedback on iOS and crisp system haptics on Android:
 
 ```bash
-npm install react-native-safe-area-context
+npx expo install expo-haptics
+```
+
+Without `expo-haptics`, the library still builds and runs cleanly (silent on iOS, short vibration fallback on Android). See the [Haptics Guide](/guides/haptics).
+
+### 120Hz UI-Thread Motion (`radix-native-ui/reanimated`)
+
+If you want opt-in UI-thread gesture/layout motion for `BottomSheet`, `Sidebar`, `FloatingTabBar`, `Slider`, and `Accordion`:
+
+```bash
+npx expo install react-native-reanimated react-native-gesture-handler
+```
+
+Then import those components from `radix-native-ui/reanimated`. See the [Motion & Reanimated Guide](/guides/motion).
+
+### Safe Area Context
+
+For passing exact device safe-area insets to `BottomSheet` and `Sidebar`:
+
+```bash
+npx expo install react-native-safe-area-context
 ```
 
 <Note>
-  If you're using Expo, this is likely already installed in your project.
+  If you're using Expo, `react-native-safe-area-context` is likely already installed in your project.
 </Note>
 
 ## Verify Installation

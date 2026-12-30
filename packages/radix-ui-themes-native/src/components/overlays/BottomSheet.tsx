@@ -123,7 +123,7 @@ const useBottomSheet = () => {
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 const ANIMATION_DURATION = 300;
 
-const parseSnapPoint = (snapPoint: SnapPoint, screenHeight: number): number => {
+export const parseSnapPoint = (snapPoint: SnapPoint, screenHeight: number): number => {
   if (typeof snapPoint === 'number') {
     return snapPoint;
   }

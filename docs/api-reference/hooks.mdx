@@ -46,6 +46,7 @@ interface Theme {
   radii: RadiusScale;
   typography: TypographyTokens;
   shadows: { light: ShadowTokens; dark: ShadowTokens };
+  motion: MotionTokens;
 }
 ```
 
@@ -107,7 +108,8 @@ function ThemeToggle() {
 ```tsx
 interface ThemeActions {
   mode: ThemeMode;
-  setMode: (mode: ThemeMode) => void;
+  appearance: ThemeAppearance;
+  setMode: (mode: ThemeAppearance) => void;
   toggleMode: () => void;
 }
 ```
@@ -231,7 +233,35 @@ interface ToastOptions {
 }
 ```
 
-The `show`, `success`, `error`, `warning`, `info`, and `accent` methods return the toast ID, which you can pass to `hide` or `update`. Use the `variant` field (not `type`) to set a toast's visual style.
+The `show`, `success`, `error`, `warning`, `info`, and `accent` methods return the toast ID, which you can pass to `hide` or `update`. Use the `variant` field (not `type`) to set a toast's visual style. `useToast` subscribes only to stable action callbacks, so callers never re-render when toasts are shown, updated, or dismissed.
+
+---
+
+## useReducedMotion
+
+Returns whether the user has enabled OS/browser Reduced Motion (`AccessibilityInfo.isReduceMotionEnabled()` on native, `prefers-reduced-motion: reduce` on web).
+
+```tsx
+import { useReducedMotion, getMotionDuration, useTheme } from 'radix-native-ui';
+
+function CustomTransition() {
+  const theme = useTheme();
+  const reducedMotion = useReducedMotion();
+  const duration = getMotionDuration(theme.motion.durations.normal, reducedMotion);
+}
+```
+
+---
+
+## useWebOverlayKeybindings
+
+Web-only helper that closes an open overlay when the user presses `Escape`. Complete no-op on iOS and Android.
+
+```tsx
+import { useWebOverlayKeybindings } from 'radix-native-ui';
+
+useWebOverlayKeybindings(isOpen, () => setIsOpen(false));
+```
 
 ---
 
@@ -300,14 +330,15 @@ const scale = getColorScale(theme, 'blue', mode);
 
 ### getColorAlpha
 
-Returns the alpha color scale for any color name.
+Returns the mode-aware alpha color scale for any color name.
 
 ```tsx
-import { getColorAlpha, useTheme } from 'radix-native-ui';
+import { getColorAlpha, useTheme, useThemeMode } from 'radix-native-ui';
 
 const theme = useTheme();
-const alpha = getColorAlpha(theme, 'blue');
-// Returns: AlphaColorScale object with keys 1-12
+const mode = useThemeMode();
+const alpha = getColorAlpha(theme, 'blue', mode);
+// Returns: AlphaColorScale object with keys 1-12 for the active mode
 ```
 
 ---

@@ -22,6 +22,8 @@ This package requires:
 - `react-native` >= 0.76
 - `expo` >= 51 *(optional)*
 - `expo-haptics` >= 12.0.0 *(optional)*
+- `react-native-reanimated` >= 3.10.0 *(optional — only for `radix-native-ui/reanimated`)*
+- `react-native-gesture-handler` >= 2.16.0 *(optional — only for `radix-native-ui/reanimated`)*
 
 ## Usage
 
@@ -121,11 +123,14 @@ function MyComponent() {
 
 - **Avatar** - User avatar with image support
 - **Badge** - Status badge component
+- **Callout** - Highlighted message block
 - **Card** - Card container component
-- **Table** - Data table component
 - **DataList** - Key-value list component
-- **Spinner** - Loading indicator
+- **FancyList** - Virtualized styled list component
 - **Progress** - Progress bar component
+- **Skeleton** - Theme-aware pulsing loading placeholder
+- **Spinner** - Loading indicator
+- **Table** - Data table component
 
 ### Navigation Components
 
@@ -144,7 +149,12 @@ function MyComponent() {
 - **ContextMenu** - Long-press context menu component
 - **Toast** - Brief notification messages
 - **BottomSheet** - Native slide-up sheet with gesture dismissal
+- **Sidebar** - Swipeable navigation drawer (`overlay`, `push`, `under`, `reveal`)
 - **Portal** - Render content outside component hierarchy
+
+### Disclosure Components
+
+- **Accordion** - Expandable content sections
 
 ## Example: Button Component
 
@@ -385,13 +395,23 @@ On iOS, feedback uses the Taptic Engine. On Android, it uses expo-haptics' `perf
 
 Button, IconButton, Switch, Radio, RadioCards, Checkbox, CheckboxCards, Select, Slider, Accordion, SegmentedControl, FloatingTabBar, DropdownMenu, ContextMenu, BottomSheet, Sidebar, and Toast. Each exposes `hapticFeedback` where it makes sense.
 
+### Motion Tokens & Opt-in UI-Thread Reanimated
+
+All motion timings and springs are defined on `theme.motion` and respect the system Reduce Motion setting via `useReducedMotion()`.
+
+The default `'radix-native-ui'` entry uses React Native's built-in `Animated` API with **zero runtime dependencies**. For 120Hz UI-thread gesture physics, import drop-in replacements from the optional subpath:
+
+```tsx
+import { BottomSheet, Sidebar, FloatingTabBar, Slider, Accordion } from 'radix-native-ui/reanimated';
+```
+
 ### Press Animations
 
 Interactive components use `AnimatedPressable` for consistent press animations:
-- Scale down to 0.97x on press
-- Opacity change to 0.9 on press
-- 100ms animation duration
-- Native driver for 60fps performance
+- Scale down to `theme.motion.press.scale` (0.97x) on press
+- Opacity change to `theme.motion.press.opacity` (0.9) on press
+- `theme.motion.duration.fast` (120ms) timing, collapsing to instant under Reduce Motion
+- Native driver for smooth frame rates
 
 ```tsx
 // Disable haptic feedback if needed
@@ -406,7 +426,10 @@ Interactive components use `AnimatedPressable` for consistent press animations:
 
 ## Performance
 
-All components are optimized to minimize unnecessary re-renders.
+- **Zero runtime dependencies** on the default entry point.
+- **Unbundled ESM + CJS output** (`sideEffects: false`) for clean tree-shaking.
+- **Isolated `ToastContext`**: Showing or dismissing toasts never re-renders theme consumers.
+- **Native-driver animations** across interactive controls, with optional 120Hz UI-thread gestures via `radix-native-ui/reanimated`.
 
 ## Contributing
 
