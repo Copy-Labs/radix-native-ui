@@ -1,20 +1,17 @@
 import type { SizeInput } from '../../utils/size';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, type ViewStyle, Animated, Easing, Vibration } from 'react-native';
+import { StyleSheet, type ViewStyle, Animated } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { getMotionDuration } from '../../theme/motion';
 import { Text } from '../typography/Text';
 import {
-  getAccentColor,
-  getContrast,
   getForegroundColor,
   getGrayAlpha,
   getVariantColors,
 } from '../../theme/color-helpers';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
-import { Color, gray, RadiusSize } from '../../theme';
+import type { Color, RadiusSize } from '../../theme';
 import { triggerHaptic } from '../../utils';
 
 interface SwitchProps {
@@ -108,13 +105,10 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
-    const accentScale = getAccentColor(theme, mode);
-    const switchColor = color || accentScale[9];
     const activeColor = color || theme.accentColor;
-    const switchContrast = getContrast(theme, activeColor, mode, highContrast);
-    const switchForeground = getForegroundColor(theme, activeColor, mode, highContrast);
-    const defaultThumbColor = isDark ? grayScale[4] : grayScale[1];
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
+    const switchForeground = getForegroundColor(theme, activeColor, mode, effectiveHighContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
     const radii = theme.radii[radius] ?? theme.radii.medium;
     const selectedRadius = radius || theme.radius;
 
@@ -128,17 +122,16 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       if (onCheckedChange) {
         onCheckedChange(value);
       }
-      // Trigger haptic feedback on toggle (check both global and local settings)
       if (globalHaptics && hapticFeedback && !disabled) {
-        triggerHaptic(value ? 'toggleOn' : 'toggleOff')
+        triggerHaptic(value ? 'toggleOn' : 'toggleOff');
       }
     };
 
     const animatedValue = useRef(new Animated.Value(isChecked ? 1 : 0));
+    const pressAnim = useRef(new Animated.Value(0)).current;
     const animationRef = useRef<Animated.CompositeAnimation | null>(null);
 
     useEffect(() => {
-      // Cancel any in-flight animation before starting a new one
       animationRef.current?.stop();
       const target = isChecked ? 1 : 0;
       if (reducedMotion) {
@@ -156,40 +149,45 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       return () => {
         anim.stop();
       };
-    }, [isChecked, reducedMotion, theme.motion.springs.snappy.tension, theme.motion.springs.snappy.friction]);
+    }, [
+      isChecked,
+      reducedMotion,
+      theme.motion.springs.snappy.tension,
+      theme.motion.springs.snappy.friction,
+    ]);
 
-    const sizeValues = useMemo(
-      () => {
-        switch (Number(size)) {
-          case 1:
-            return {
-              trackWidth: 32,
-              trackHeight: 20,
-              thumbSize: 14,
-              gap: theme.space[1],
-              fontSize: theme.typography.fontSizes[1].fontSize,
-            };
-          case 3:
-            return {
-              trackWidth: 58,
-              trackHeight: 32,
-              thumbSize: 26,
-              gap: theme.space[3],
-              fontSize: theme.typography.fontSizes[3].fontSize,
-            };
-          case 2:
-          default:
-            return {
-              trackWidth: 44,
-              trackHeight: 26,
-              thumbSize: 20,
-              gap: theme.space[2],
-              fontSize: theme.typography.fontSizes[2].fontSize,
-            };
-        }
-      },
-      [size, theme.space, theme.typography.fontSizes]
-    );
+    const sizeValues = useMemo(() => {
+      switch (Number(size)) {
+        case 1:
+          return {
+            trackWidth: 38,
+            trackHeight: 22,
+            inset: 2,
+            thumbSize: 16,
+            gap: theme.space[2],
+            fontSize: theme.typography.fontSizes[1].fontSize,
+          };
+        case 3:
+          return {
+            trackWidth: 58,
+            trackHeight: 34,
+            inset: 2.5,
+            thumbSize: 27,
+            gap: theme.space[3],
+            fontSize: theme.typography.fontSizes[3].fontSize,
+          };
+        case 2:
+        default:
+          return {
+            trackWidth: 48,
+            trackHeight: 28,
+            inset: 2,
+            thumbSize: 22,
+            gap: theme.space[2],
+            fontSize: theme.typography.fontSizes[2].fontSize,
+          };
+      }
+    }, [size, theme.space, theme.typography.fontSizes]);
 
     const handlePress = () => {
       if (!disabled) {
@@ -197,33 +195,86 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       }
     };
 
-    const trackStyle: ViewStyle = {
-      width: sizeValues.trackWidth + 2,
-      height: sizeValues.trackHeight,
-      borderRadius: selectedRadius === 'full' ? 9999 : radii,
-      backgroundColor: isChecked ? variantColors.backgroundColor : isDark ? grayScale['7'] : grayAlpha['6'],
-      borderWidth: 1,
-      borderColor: isChecked ? variantColors.borderColor : grayAlpha['7'],
-      opacity: disabled ? 0.5 : 1,
+    const handlePressIn = () => {
+      if (disabled || reducedMotion) return;
+      Animated.spring(pressAnim, {
+        toValue: 1,
+        tension: 320,
+        friction: 22,
+        useNativeDriver: true,
+      }).start();
     };
+
+    const handlePressOut = () => {
+      if (reducedMotion) return;
+      Animated.spring(pressAnim, {
+        toValue: 0,
+        tension: 320,
+        friction: 22,
+        useNativeDriver: true,
+      }).start();
+    };
+
+    const isFullRadius = selectedRadius === 'full';
+    const trackRadius = isFullRadius ? 9999 : Math.max(6, radii);
+    const thumbRadius = isFullRadius ? 9999 : Math.max(4, trackRadius - sizeValues.inset);
+    const continuousCurve = !isFullRadius ? { borderCurve: 'continuous' as const } : null;
+
+    // Inner track width accounts for 1px border on left & right
+    const innerTrackWidth = sizeValues.trackWidth - 2;
+    const travelDistance = innerTrackWidth - sizeValues.thumbSize - sizeValues.inset * 2;
 
     const thumbTranslateX = animatedValue.current.interpolate({
       inputRange: [0, 1],
-      outputRange: [-0.65, sizeValues.trackWidth - sizeValues.trackHeight + 0.65],
+      outputRange: [sizeValues.inset, sizeValues.inset + travelDistance],
     });
 
-    const thumbStyle: ViewStyle = {
-      width: sizeValues.trackHeight,
+    // iOS UISwitch thumb stretches horizontally inward on press-in before gliding across
+    const thumbScaleX = pressAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [1, 1.2],
+    });
+    const stretchCompensation = sizeValues.thumbSize * 0.1;
+    const thumbStretchShift = pressAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, isChecked ? -stretchCompensation : stretchCompensation],
+    });
+    const combinedTranslateX = Animated.add(thumbTranslateX, thumbStretchShift);
+
+    const uncheckedTrackBg = isDark ? grayScale[6] : grayAlpha[5];
+    const checkedTrackBg = variantColors.backgroundColor;
+
+    // Always keep thumb bright white unless monochrome highContrast dark solid makes track bright
+    const resolvedThumbColor =
+      thumbColor ||
+      (isChecked && variant === 'solid'
+        ? switchForeground
+        : '#ffffff');
+
+    const trackStyle: ViewStyle = {
+      width: sizeValues.trackWidth,
       height: sizeValues.trackHeight,
+      borderRadius: trackRadius,
+      ...continuousCurve,
+      backgroundColor: uncheckedTrackBg,
       borderWidth: 1,
-      borderColor: isChecked
-        ? variant === 'surface'
-          ? variantColors.borderColor
-          : variantColors.backgroundColor
-        : grayScale['8'],
-      borderRadius: selectedRadius === 'full' ? 9999 : radii,
-      backgroundColor: thumbColor || (isChecked ? switchForeground : defaultThumbColor),
-      transform: [{ translateX: thumbTranslateX }],
+      borderColor: isChecked ? variantColors.borderColor : grayAlpha[7],
+      opacity: disabled ? 0.45 : 1,
+      overflow: 'hidden',
+    };
+
+    const thumbStyle: Animated.WithAnimatedValue<ViewStyle> = {
+      width: sizeValues.thumbSize,
+      height: sizeValues.thumbSize,
+      borderRadius: thumbRadius,
+      ...continuousCurve,
+      backgroundColor: resolvedThumbColor,
+      shadowColor: '#000000',
+      shadowOffset: { width: 0, height: 1.5 },
+      shadowOpacity: isDark ? 0.32 : 0.18,
+      shadowRadius: 2.5,
+      elevation: isDark ? 0 : 2,
+      transform: [{ translateX: combinedTranslateX }, { scaleX: thumbScaleX }],
     };
 
     const labelStyle = {
@@ -236,21 +287,36 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
         ref={ref}
         style={styles.container}
         onPress={handlePress}
+        onPressIn={handlePressIn}
+        onPressOut={handlePressOut}
         disabled={disabled}
         accessibilityRole="switch"
         accessibilityLabel={accessibilityLabel || label}
         accessibilityHint={accessibilityHint || 'Toggle switch'}
         accessibilityState={{ checked: isChecked, disabled }}
-        pressedScale={0.975}
-        pressedOpacity={0.9}
+        pressedScale={1}
+        pressedOpacity={1}
         animationDuration={100}
         hapticFeedback={false}
         {...rest}
       >
         <View style={[styles.track, trackStyle]}>
+          {/* Native-driver cross-fade fill driven by the same spring as the thumb */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFillObject,
+              {
+                backgroundColor: checkedTrackBg,
+                opacity: animatedValue.current,
+              },
+            ]}
+          />
           <Animated.View style={[styles.thumb, thumbStyle]} />
         </View>
-        {label && <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>}
+        {label ? (
+          <Text style={[styles.label, labelStyle, { marginLeft: sizeValues.gap }]}>{label}</Text>
+        ) : null}
       </AnimatedPressable>
     );
   }

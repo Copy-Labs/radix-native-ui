@@ -7,11 +7,16 @@ import {
   Box,
   Button,
   Card,
+  ContextMenu,
+  DropdownMenu,
   Flex,
   Heading,
   IconButton,
+  Popover,
+  SegmentedControl,
   Select,
   Separator,
+  Switch,
   Text,
   TextArea,
   TextField,
@@ -54,6 +59,13 @@ export default function ReanimatedPolishShowcase() {
   // Reanimated Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeNav, setActiveNav] = useState('overview');
+
+  // Tactile Controls & Floating Overlays showcase state
+  const [notificationsOn, setNotificationsOn] = useState(true);
+  const [hapticsOn, setHapticsOn] = useState(false);
+  const [cadence, setCadence] = useState('weekly');
+  const [showGrid, setShowGrid] = useState(true);
+  const [pinnedNote, setPinnedNote] = useState(true);
 
   return (
     <PageContainer>
@@ -484,6 +496,126 @@ export default function ReanimatedPolishShowcase() {
                   </ReanimatedSidebar.Portal>
                 </ReanimatedSidebar.Root>
               </View>
+            </Flex>
+          </Card>
+
+          {/* 7. Tactile Switch, SegmentedControl & Floating Overlays */}
+          <Card variant="surface" radius="large">
+            <Flex direction="column" gap={16}>
+              <Flex align="center" justify="space-between">
+                <Heading size={4}>Switch, SegmentedControl &amp; Menus</Heading>
+                <Badge color="violet" size={1}>
+                  iOS Tactile
+                </Badge>
+              </Flex>
+
+              <Flex direction="row" align="center" justify="space-between">
+                <Switch
+                  label="Push Alerts"
+                  checked={notificationsOn}
+                  onCheckedChange={setNotificationsOn}
+                />
+                <Switch
+                  label="Silent Mode"
+                  color="jade"
+                  checked={hapticsOn}
+                  onCheckedChange={setHapticsOn}
+                />
+              </Flex>
+
+              <SegmentedControl.Root value={cadence} onValueChange={setCadence} radius="medium">
+                <SegmentedControl.Item value="daily">Daily</SegmentedControl.Item>
+                <SegmentedControl.Item value="weekly">Weekly</SegmentedControl.Item>
+                <SegmentedControl.Item value="monthly">Monthly</SegmentedControl.Item>
+              </SegmentedControl.Root>
+
+              <Separator />
+
+              <Flex direction="row" gap={10} wrap="wrap">
+                <Popover.Root>
+                  <Popover.Trigger>
+                    <Button variant="outline" color="gray" size={2}>
+                      Popover
+                    </Button>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Overlay />
+                    <Popover.Content>
+                      <Popover.Title>Quick Info</Popover.Title>
+                      <Popover.Description>
+                        Continuous squircle corners, spring pop-in, and crisp light/dark borders.
+                      </Popover.Description>
+                      <Popover.Close />
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+
+                <DropdownMenu.Root>
+                  <DropdownMenu.Trigger asChild>
+                    <Button variant="soft" size={2}>
+                      Dropdown Menu
+                    </Button>
+                  </DropdownMenu.Trigger>
+                  <DropdownMenu.Portal>
+                    <DropdownMenu.Overlay />
+                    <DropdownMenu.Content>
+                      <DropdownMenu.Label>View</DropdownMenu.Label>
+                      <DropdownMenu.CheckboxItem checked={showGrid} onCheckedChange={setShowGrid}>
+                        Show Grid
+                      </DropdownMenu.CheckboxItem>
+                      <DropdownMenu.Item
+                        icon={<Ionicons name="copy-outline" />}
+                        shortcut="⌘D"
+                        onSelect={() => toast.info({ title: 'Duplicated' })}
+                      >
+                        Duplicate
+                      </DropdownMenu.Item>
+                      <DropdownMenu.Separator />
+                      <DropdownMenu.Item
+                        destructive
+                        icon={<Ionicons name="trash-outline" />}
+                        shortcut="⌘⌫"
+                        onSelect={() => toast.error({ title: 'Deleted item' })}
+                      >
+                        Delete
+                      </DropdownMenu.Item>
+                    </DropdownMenu.Content>
+                  </DropdownMenu.Portal>
+                </DropdownMenu.Root>
+
+                <ContextMenu.Root>
+                  <ContextMenu.Trigger>
+                    <Card variant="classic" radius="medium" style={{ paddingVertical: 8, paddingHorizontal: 14 }}>
+                      <Text size={2} weight="medium">
+                        Long-press me
+                      </Text>
+                    </Card>
+                  </ContextMenu.Trigger>
+                  <ContextMenu.Portal>
+                    <ContextMenu.Overlay />
+                    <ContextMenu.Content>
+                      <ContextMenu.Label>Note Actions</ContextMenu.Label>
+                      <ContextMenu.CheckboxItem checked={pinnedNote} onCheckedChange={setPinnedNote}>
+                        Pin Note
+                      </ContextMenu.CheckboxItem>
+                      <ContextMenu.Item
+                        icon={<Ionicons name="share-outline" />}
+                        onSelect={() => toast.success({ title: 'Shared' })}
+                      >
+                        Share
+                      </ContextMenu.Item>
+                      <ContextMenu.Separator />
+                      <ContextMenu.Item
+                        destructive
+                        icon={<Ionicons name="trash-outline" />}
+                        onSelect={() => toast.error({ title: 'Note removed' })}
+                      >
+                        Remove Note
+                      </ContextMenu.Item>
+                    </ContextMenu.Content>
+                  </ContextMenu.Portal>
+                </ContextMenu.Root>
+              </Flex>
             </Flex>
           </Card>
         </ScrollView>

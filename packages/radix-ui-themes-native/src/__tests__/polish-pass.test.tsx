@@ -15,8 +15,10 @@ import {
   Heading,
   IconButton,
   Popover,
+  SegmentedControl,
   Select,
   Sidebar,
+  Switch,
   Text,
   TextArea,
   ThemeProvider,
@@ -489,6 +491,33 @@ describe('Pre-release polish pass', () => {
 
       fireEvent.press(getByText('Delete Item'));
       expect(onSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('renders Switch with inset bright thumb + press stretch and SegmentedControl with concentric continuous pill + spring animation', () => {
+      const { getByRole, getByText, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Switch label="Notifications" checked={false} />
+          <SegmentedControl.Root defaultValue="daily" radius="large">
+            <SegmentedControl.Item value="daily">Daily</SegmentedControl.Item>
+            <SegmentedControl.Item value="weekly">Weekly</SegmentedControl.Item>
+            <SegmentedControl.Item value="monthly">Monthly</SegmentedControl.Item>
+          </SegmentedControl.Root>
+        </ThemeProvider>
+      );
+
+      const sw = getByRole('switch');
+      fireEvent(sw, 'pressIn');
+      fireEvent(sw, 'pressOut');
+
+      expect(getByText('Notifications')).toBeTruthy();
+      expect(getByText('Daily')).toBeTruthy();
+      expect(getByText('Weekly')).toBeTruthy();
+
+      const serialized = JSON.stringify(toJSON());
+      // Unchecked dark-mode Switch thumb stays crisp #ffffff (never dim gray.dark[4])
+      expect(serialized).toContain('"backgroundColor":"#ffffff"');
+      // SegmentedControl uses continuous squircle curve
+      expect(serialized).toContain('"borderCurve":"continuous"');
     });
   });
 });
