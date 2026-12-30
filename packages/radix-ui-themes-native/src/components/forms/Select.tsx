@@ -4,33 +4,42 @@ import React, {
   useState,
   useCallback,
   useRef,
-  type ReactNode,
+  useEffect,
   useMemo,
+  type ReactNode,
 } from 'react';
 import {
+  Animated,
   View,
   StyleSheet,
   type StyleProp,
-  ViewStyle,
-  Modal,
-  Dimensions,
+  type ViewStyle,
   TouchableWithoutFeedback,
-  TextStyle,
+  type TextStyle,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native';
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
+import { PrimitiveText } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
+import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from '../overlays/ModalOverlayHost';
 import { Text } from '../typography';
 import {
-  BaseColorScale,
+  type BaseColorScale,
   type Color,
-  ColorScale,
+  type ColorScale,
+  getColorAlpha,
+  getColorScale,
   getGrayAlpha,
   getVariantColors,
-  RadiusScale,
+  type RadiusScale,
 } from '../../theme';
+import { getShadow } from '../../theme/shadows';
+import { resolveFontForWeight } from '../../theme/typography';
+import { getMotionDuration } from '../../theme/motion';
 import {
   useAnchorPosition,
   calculatePopoverPosition,
@@ -46,13 +55,17 @@ import { triggerHaptic } from '../../utils';
 // ============================================================================
 
 /**
- * Size variant for Select content
+ * Size variant for Select trigger and menu content.
  * - 1: Small - compact padding, smaller fonts
- * - 2: Medium - default padding and font sizes
- * - 3: Large - generous padding, large fonts
- * - 4: Larger - generous padding, larger fonts
+ * - 2: Medium - default field height (44px) and menu spacing
+ * - 3: Large - generous padding and larger fonts
+ * - 4: Extra large - spacious field and menu rows
  */
 export type SelectSize = 1 | 2 | 3 | 4;
+
+export type SelectVariant = 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+
+export type SelectItemVariant = 'soft' | 'solid';
 
 interface SelectContextValue {
   open: boolean;
@@ -66,17 +79,16 @@ interface SelectContextValue {
   anchorPosition: AnchorPosition;
   measureAnchor: () => void;
   size: SelectSize;
-  // For Select.Value to know the selected item text
   selectedItemText: string;
   setSelectedItemText: (text: string) => void;
-  // Track all items for Select.Value
   itemTexts: Map<string, string>;
   registerItem: (value: string, text: string) => void;
   unregisterItem: (value: string) => void;
-  // Accent color for selected items
   color: Color;
-  // Variant of the trigger surface, so Select.Value can contrast its text with it
-  variant: 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+  hasExplicitColor: boolean;
+  variant: SelectVariant;
+  hasExplicitVariant: boolean;
+  itemVariant: SelectItemVariant;
 }
 
 const SelectContext = createContext<SelectContextValue | null>(null);
@@ -87,6 +99,61 @@ const useSelect = () => {
     throw new Error('Select components must be used within a Select.Root');
   }
   return context;
+};
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+function extractNodeText(node: ReactNode): string {
+  if (typeof node === 'string') return node;
+  if (typeof node === 'number') return String(node);
+  if (!node) return '';
+  if (Array.isArray(node)) return node.map(extractNodeText).join('');
+  if (React.isValidElement<{ children?: ReactNode }>(node)) {
+    if (node.type === React.Fragment) {
+      const childNodes = Array.isArray(node.props.children)
+        ? node.props.children
+        : [node.props.children];
+      return childNodes.map(extractNodeText).join('');
+    }
+    if (node.props.children) {
+      return extractNodeText(node.props.children);
+    }
+  }
+  return '';
+}
+
+/**
+ * Crisp zero-dependency geometric checkmark using a single rotated L-border.
+ */
+const CrispCheckmark = ({ color, size = 14 }: { color: string; size?: number }) => {
+  const stroke = Math.max(1.75, Math.round(size * 0.14 * 2) / 2);
+  const w = Math.round(size * 0.42);
+  const h = Math.round(size * 0.72);
+
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: w,
+          height: h,
+          borderRightWidth: stroke,
+          borderBottomWidth: stroke,
+          borderColor: color,
+          borderRadius: 1,
+          transform: [{ translateY: -1.5 }, { rotate: '45deg' }],
+        }}
+      />
+    </View>
+  );
 };
 
 // ============================================================================
@@ -125,20 +192,28 @@ interface SelectRootProps {
    */
   disabled?: boolean;
   /**
-   * Accent color for selected items
+   * Size scale shared by Select.Trigger, Select.Value, and Select.Content.
+   * @default 2
+   */
+  size?: SelectSize;
+  /**
+   * Accent color for focus ring and selected items.
    * @default theme.accentColor
    */
   color?: Color;
   /**
-   * Variant of the trigger surface. `Select.Value` paints its text (and
-   * chevron) with a color that contrasts with this surface. The trigger's
-   * background itself comes from the `Button` you render inside
-   * `Select.Trigger` — keep this in sync with that Button's `variant` (a solid
-   * Button needs `variant="solid"` here, or the value text stays too dark), or
-   * set it per-value on `Select.Value`.
+   * Surface variant of the trigger. Defaults to `'surface'` for standalone
+   * `Select.Trigger` field chrome; keep in sync when wrapping a custom
+   * `<Button variant="...">` via `Select.Trigger asChild`.
+   */
+  variant?: SelectVariant;
+  /**
+   * Visual style of the selected row inside `Select.Content`.
+   * - `'soft'` (default): refined accent-tinted pill + accent label & check
+   * - `'solid'`: filled accent chip with high-contrast label & check
    * @default 'soft'
    */
-  variant?: 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+  itemVariant?: SelectItemVariant;
   /**
    * Child components
    */
@@ -153,52 +228,52 @@ export const SelectRoot = ({
   onOpenChange,
   defaultOpen = false,
   disabled = false,
+  size = 2,
   color,
-  variant = 'soft',
+  variant,
+  itemVariant = 'soft',
   children,
 }: SelectRootProps) => {
-  // Uncontrolled vs controlled state for open
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const isControlledOpen = controlledOpen !== undefined;
   const open = isControlledOpen ? controlledOpen : internalOpen;
 
-  // Uncontrolled vs controlled state for value
   const [internalValue, setInternalValue] = useState(defaultValue || '');
   const isControlledValue = controlledValue !== undefined;
   const value = isControlledValue ? controlledValue! : internalValue;
 
-  const handleOpenChange = useCallback((newOpen: boolean) => {
-    if (!isControlledOpen) {
-      setInternalOpen(newOpen);
-    }
-    onOpenChange?.(newOpen);
-  }, [isControlledOpen, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      if (!isControlledOpen) {
+        setInternalOpen(newOpen);
+      }
+      onOpenChange?.(newOpen);
+    },
+    [isControlledOpen, onOpenChange]
+  );
 
-  const handleValueChange = useCallback((newValue: string) => {
-    if (!isControlledValue) {
-      setInternalValue(newValue);
-    }
-    onValueChange?.(newValue);
-    // Close the select when a value is selected
-    handleOpenChange(false);
-  }, [isControlledValue, onValueChange, handleOpenChange]);
+  const handleValueChange = useCallback(
+    (newValue: string) => {
+      if (!isControlledValue) {
+        setInternalValue(newValue);
+      }
+      onValueChange?.(newValue);
+      handleOpenChange(false);
+    },
+    [isControlledValue, onValueChange, handleOpenChange]
+  );
 
   const theme = useTheme();
   const colors = useThemeMode() === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 
-  // Default size is 2, will be overridden by SelectContent
-  const [size, setSize] = useState<SelectSize>(2);
-
-  // Track selected item text for Select.Value
   const [selectedItemText, setSelectedItemText] = useState<string>('');
-
-  // Track all registered items - use state so changes trigger re-renders
   const [itemTexts, setItemTexts] = useState<Map<string, string>>(new Map());
 
   const registerItem = useCallback((itemValue: string, text: string) => {
-    setItemTexts(prev => {
+    setItemTexts((prev) => {
+      if (prev.get(itemValue) === text) return prev;
       const newMap = new Map(prev);
       newMap.set(itemValue, text);
       return newMap;
@@ -206,37 +281,16 @@ export const SelectRoot = ({
   }, []);
 
   const unregisterItem = useCallback((itemValue: string) => {
-    setItemTexts(prev => {
+    setItemTexts((prev) => {
+      if (!prev.has(itemValue)) return prev;
       const newMap = new Map(prev);
       newMap.delete(itemValue);
       return newMap;
     });
   }, []);
 
-  // Pre-register items from children on mount so Select.Value can display defaultValue text
-  React.useEffect(() => {
-    // Helper to extract text from children (same as in SelectItem)
-    const extractText = (node: ReactNode): string => {
-      if (typeof node === 'string') return node;
-      if (typeof node === 'number') return String(node);
-      if (!node) return '';
-      if (Array.isArray(node)) return node.map(extractText).join('');
-      if (React.isValidElement<{ children?: ReactNode }>(node)) {
-        // Handle React.Fragment
-        if (node.type === React.Fragment) {
-          const childNodes = Array.isArray(node.props.children)
-            ? node.props.children
-            : [node.props.children];
-          return childNodes.map(extractText).join('');
-        }
-        if (node.props.children) {
-          return extractText(node.props.children);
-        }
-      }
-      return '';
-    };
-
-    // Walk through children and register SelectItem components
+  // Pre-register items from children so Select.Value resolves initial/controlled labels immediately
+  useEffect(() => {
     const walkChildren = (node: ReactNode) => {
       if (!node) return;
       if (Array.isArray(node)) {
@@ -244,20 +298,17 @@ export const SelectRoot = ({
         return;
       }
       if (React.isValidElement<{ children?: ReactNode; value?: unknown }>(node)) {
-        // Handle React.Fragment — walk its children without trying to register it
         if (node.type === React.Fragment && node.props.children) {
           walkChildren(node.props.children);
           return;
         }
-        // Check if this is a SelectItem (has value prop and children)
         if (node.props && 'value' in node.props && node.props.children) {
           const itemValue = node.props.value;
-          const itemText = extractText(node.props.children);
+          const itemText = extractNodeText(node.props.children);
           if (itemValue && itemText) {
             registerItem(String(itemValue), itemText);
           }
         }
-        // Recursively walk children
         if (node.props.children) {
           walkChildren(node.props.children);
         }
@@ -267,23 +318,23 @@ export const SelectRoot = ({
     walkChildren(children);
   }, [children, registerItem]);
 
-  // Initialize selectedItemText from defaultValue when items are registered
-  React.useEffect(() => {
-    if (defaultValue && itemTexts.size > 0 && !selectedItemText) {
-      const text = itemTexts.get(defaultValue);
-      if (text) {
-        setSelectedItemText(text);
-      }
+  useEffect(() => {
+    if (!value) {
+      setSelectedItemText('');
+      return;
     }
-  }, [defaultValue, itemTexts, selectedItemText, setSelectedItemText]);
+    const text = itemTexts.get(value);
+    if (text) {
+      setSelectedItemText(text);
+    }
+  }, [value, itemTexts]);
 
-  // Determine the accent color used to tint the selected item. Like every other
-  // component in the library, it falls back to the theme accent.
   const accentColor = color ?? theme.accentColor;
+  const resolvedVariant: SelectVariant = variant ?? 'surface';
 
   useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
-  const contextValue = React.useMemo(
+  const contextValue = useMemo<SelectContextValue>(
     () => ({
       open,
       onOpenChange: handleOpenChange,
@@ -302,7 +353,10 @@ export const SelectRoot = ({
       registerItem,
       unregisterItem,
       color: accentColor,
-      variant,
+      hasExplicitColor: color !== undefined,
+      variant: resolvedVariant,
+      hasExplicitVariant: variant !== undefined,
+      itemVariant,
     }),
     [
       open,
@@ -321,47 +375,75 @@ export const SelectRoot = ({
       registerItem,
       unregisterItem,
       accentColor,
+      color,
+      resolvedVariant,
       variant,
+      itemVariant,
     ]
   );
 
-  return (
-    <SelectContext.Provider value={contextValue}>
-      {children}
-    </SelectContext.Provider>
-  );
+  return <SelectContext.Provider value={contextValue}>{children}</SelectContext.Provider>;
 };
 
 // ============================================================================
-// Select.Trigger - The button that opens the select
+// Select.Trigger - The field/button that opens the select
 // ============================================================================
 
 interface SelectTriggerProps {
-  children: ReactNode;
+  children?: ReactNode;
   asChild?: boolean;
+  /** Surface variant for the default (non-asChild) field trigger. */
+  variant?: SelectVariant;
+  /** Corner radius override (defaults to modern field radius). */
+  radius?: 'none' | 'small' | 'medium' | 'large' | 'full';
+  /** Optional field label displayed above the trigger (matches TextField). */
+  label?: string;
+  /** Optional placeholder shown when `children` is omitted. */
+  placeholder?: string;
+  /** Error state or message (tints border + focus ring ruby). */
+  error?: string | boolean;
+  style?: StyleProp<ViewStyle>;
 }
 
-export const SelectTrigger = ({ children, asChild = false }: SelectTriggerProps) => {
-  const { onOpenChange, open, anchorRef, measureAnchor, disabled } = useSelect();
+export const SelectTrigger = ({
+  children,
+  asChild = false,
+  variant: variantProp,
+  radius,
+  label,
+  placeholder,
+  error,
+  style,
+}: SelectTriggerProps) => {
+  const {
+    onOpenChange,
+    open,
+    anchorRef,
+    measureAnchor,
+    disabled,
+    size,
+    color,
+    hasExplicitColor,
+    variant: rootVariant,
+  } = useSelect();
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
   const globalHaptics = useHaptics();
 
   const handlePress = () => {
-    // Measure the anchor position before opening
     measureAnchor();
     onOpenChange(!open);
-    // Trigger haptic feedback (check global setting)
     if (globalHaptics) {
-      triggerHaptic('press')
+      triggerHaptic('press');
     }
   };
 
   if (asChild && React.isValidElement(children)) {
-    // Clone the child element and inject our ref and onPress handler
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
       ref: anchorRef,
       onPress: (e: any) => {
-        // Call the original onPress if it exists
         child.props?.onPress?.(e);
         if (!disabled) {
           handlePress();
@@ -370,20 +452,137 @@ export const SelectTrigger = ({ children, asChild = false }: SelectTriggerProps)
     });
   }
 
+  const effectiveVariant = variantProp ?? rootVariant;
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
+  const grayAlpha = getGrayAlpha(theme, mode);
+  const accentScale = getColorScale(theme, color, mode);
+  const accentAlpha = getColorAlpha(theme, color, mode);
+  const solidColors = getVariantColors(theme, color, mode, 'solid', Boolean(theme.highContrast));
+  const softColors = getVariantColors(theme, color, mode, 'soft', false);
+
+  const hasError = Boolean(error);
+  const accentLine = hasError ? theme.colors.ruby[9] : accentScale[9];
+  const ringColor = hasError
+    ? getColorAlpha(theme, 'ruby', mode)[4]
+    : accentAlpha[isDark ? 5 : 4];
+
+  const triggerMetrics =
+    size === 1
+      ? { minHeight: 36, paddingHorizontal: 12, radius: 10 }
+      : size === 3
+        ? { minHeight: 50, paddingHorizontal: 16, radius: 14 }
+        : size === 4
+          ? { minHeight: 54, paddingHorizontal: 16, radius: 14 }
+          : { minHeight: 44, paddingHorizontal: 14, radius: 12 };
+
+  const resolvedRadius =
+    radius !== undefined ? theme.radii[radius] : triggerMetrics.radius;
+  const useContinuousCurve = radius !== 'full' && radius !== 'none' && resolvedRadius > 0;
+
+  const surfaceFill = isDark ? grayScale[1] : '#ffffff';
+  const backgroundColor =
+    effectiveVariant === 'solid'
+      ? solidColors.backgroundColor
+      : effectiveVariant === 'soft'
+        ? hasExplicitColor
+          ? softColors.backgroundColor
+          : grayAlpha[3]
+        : effectiveVariant === 'ghost'
+          ? 'transparent'
+          : surfaceFill;
+
+  const showBorder = effectiveVariant !== 'ghost' && effectiveVariant !== 'solid';
+  const borderColor = open || hasError ? accentLine : grayAlpha[6];
+
+  const resolvedLabelFont = resolveFontForWeight(
+    theme.typography.fonts.body,
+    'semibold',
+    theme.typography.fontWeights
+  );
+  const resolvedErrorFont = resolveFontForWeight(
+    theme.typography.fonts.body,
+    'regular',
+    theme.typography.fontWeights
+  );
+
   return (
-    <AnimatedPressable
-      ref={anchorRef}
-      onPress={handlePress}
-      disabled={disabled}
-      hapticFeedback={false}
-    >
-      {children}
-    </AnimatedPressable>
+    <View style={styles.triggerFieldContainer}>
+      {label ? (
+        <PrimitiveText
+          style={{
+            color: grayScale[11],
+            fontSize: 13,
+            marginBottom: theme.space[2],
+            ...resolvedLabelFont,
+          }}
+        >
+          {label}
+        </PrimitiveText>
+      ) : null}
+
+      <View style={styles.triggerWrap}>
+        {effectiveVariant !== 'ghost' && (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.triggerRing,
+              {
+                borderColor: ringColor,
+                borderRadius: resolvedRadius + 3,
+                ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
+                opacity: open || hasError ? 1 : 0,
+              },
+            ]}
+          />
+        )}
+        <AnimatedPressable
+          ref={anchorRef}
+          onPress={handlePress}
+          disabled={disabled}
+          pressedScale={0.99}
+          pressedOpacity={0.92}
+          animationDuration={100}
+          hapticFeedback={false}
+          accessibilityRole="combobox"
+          accessibilityState={{ expanded: open, disabled }}
+          style={[
+            styles.triggerBox,
+            {
+              minHeight: triggerMetrics.minHeight,
+              paddingHorizontal: triggerMetrics.paddingHorizontal,
+              backgroundColor,
+              borderWidth: showBorder ? 1 : 0,
+              borderColor: showBorder ? borderColor : 'transparent',
+              borderRadius: resolvedRadius,
+              ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
+              opacity: disabled ? 0.55 : 1,
+            },
+            style,
+          ]}
+        >
+          {children ?? <SelectValue placeholder={placeholder} />}
+        </AnimatedPressable>
+      </View>
+
+      {typeof error === 'string' && error.length > 0 ? (
+        <PrimitiveText
+          accessibilityRole="alert"
+          style={{
+            color: theme.colors.ruby[9],
+            fontSize: 12,
+            marginTop: theme.space[1],
+            ...resolvedErrorFont,
+          }}
+        >
+          {error}
+        </PrimitiveText>
+      ) : null}
+    </View>
   );
 };
 
 // ============================================================================
-// Select.Value - Displays the selected value
+// Select.Value - Displays the selected value & animated chevron
 // ============================================================================
 
 interface SelectValueProps {
@@ -395,65 +594,129 @@ interface SelectValueProps {
   color?: Color;
   /**
    * Variant of the surface this value is rendered on. Defaults to `Select.Root`'s
-   * `variant`. Set it when the trigger `Button` uses a different variant, so the
-   * text stays legible on the surface it actually sits on.
+   * `variant`. Set it when wrapping a custom `Button` via `asChild`, so the
+   * text stays legible on the surface it sits on.
    */
-  variant?: 'solid' | 'soft' | 'outline' | 'surface' | 'ghost';
+  variant?: SelectVariant;
 }
 
-export const SelectValue = ({ placeholder = 'Select an option', style, color: colorProp, variant: variantProp }: SelectValueProps) => {
-  const { value, itemTexts, selectedItemText, size, color, variant } = useSelect();
+export const SelectValue = ({
+  placeholder = 'Select an option',
+  style,
+  color: colorProp,
+  variant: variantProp,
+}: SelectValueProps) => {
+  const {
+    open,
+    value,
+    itemTexts,
+    selectedItemText,
+    size,
+    color,
+    hasExplicitColor,
+    variant,
+  } = useSelect();
   const theme = useTheme();
   const mode = useThemeMode();
+  const reducedMotion = useReducedMotion();
+  const isDark = mode === 'dark';
+
   const selectedColor = colorProp ?? color;
   const effectiveVariant = variantProp ?? variant;
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
 
-  const grayAlpha = getGrayAlpha(theme, mode);
   const variantColors = useMemo(
-    () => getVariantColors(theme, selectedColor ?? theme.accentColor, mode, effectiveVariant, false),
+    () =>
+      getVariantColors(
+        theme,
+        selectedColor ?? theme.accentColor,
+        mode,
+        effectiveVariant,
+        Boolean(theme.highContrast && effectiveVariant === 'solid')
+      ),
     [theme, selectedColor, mode, effectiveVariant]
   );
 
-  // Priority: selectedItemText > itemTexts lookup > placeholder
-  // selectedItemText persists even when the dropdown closes (itemTexts gets cleared)
-  const selectedText = selectedItemText || (value ? itemTexts.get(value) : undefined);
-
-  const sizeStyles = () => {
-    switch (size) {
-      case 1: return 14;
-      case 2: return 16;
-      case 3: return 20;
-      case 4: return 24;
+  // Rotate chevron smoothly when open
+  const chevronAnim = useRef(new Animated.Value(open ? 1 : 0)).current;
+  useEffect(() => {
+    const duration = getMotionDuration(theme.motion.timings.field.duration, reducedMotion);
+    const target = open ? 1 : 0;
+    if (duration === 0) {
+      chevronAnim.setValue(target);
+      return;
     }
-  }
+    const anim = Animated.timing(chevronAnim, {
+      toValue: target,
+      duration,
+      easing: theme.motion.timings.field.easing,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => anim.stop();
+  }, [open, reducedMotion, chevronAnim, theme.motion.timings.field.duration, theme.motion.timings.field.easing]);
 
-  // Selected text takes the surface's foreground; a placeholder stays muted.
-  const valueColor = selectedText ? variantColors.textColor : grayAlpha[9];
+  const chevronRotate = chevronAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '180deg'],
+  });
+
+  // Always prefer live map lookup for the current controlled/uncontrolled value,
+  // falling back to cached selectedItemText when items are unmounted (portal closed).
+  const selectedText = value ? itemTexts.get(value) || selectedItemText || undefined : undefined;
+
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : size === 4
+          ? theme.typography.fontSizes[5].fontSize
+          : theme.typography.fontSizes[3].fontSize;
+
+  const chevronSize = size === 1 ? 12 : size === 3 ? 16 : size === 4 ? 18 : 14;
+
+  // On solid or explicitly colored soft triggers, contrast against the colored surface;
+  // on neutral field chrome (surface/outline/ghost/default soft), use crisp gray[12] text.
+  const useSurfaceAccentText =
+    effectiveVariant === 'solid' ||
+    (effectiveVariant === 'soft' && (hasExplicitColor || colorProp !== undefined));
+
+  const valueColor = selectedText
+    ? useSurfaceAccentText
+      ? variantColors.textColor
+      : grayScale[12]
+    : effectiveVariant === 'solid'
+      ? variantColors.textColor
+      : grayScale[9];
+
+  const chevronColor = useSurfaceAccentText ? variantColors.textColor : grayScale[10];
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
-      <Text style={[
-        {
-          color: valueColor,
-          flex: 1,
-          flexShrink: 1
-        },
-        style || {}
-      ]}>
+    <View style={styles.valueRow}>
+      <Text
+        numberOfLines={1}
+        style={[
+          {
+            color: valueColor,
+            fontSize,
+            flex: 1,
+            flexShrink: 1,
+          },
+          style,
+        ]}
+      >
         {selectedText || placeholder}
       </Text>
-      <ChevronDownIcon
-        color={valueColor}
-        width={sizeStyles()}
-        height={sizeStyles()}
-        style={{ justifyContent: 'center' }}
-      />
+      <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
+        <ChevronDownIcon color={chevronColor} width={chevronSize} height={chevronSize} />
+      </Animated.View>
     </View>
   );
 };
 
 // ============================================================================
-// Select.Portal - Renders content in modal
+// Select.Portal - Renders content in OverlayPortal (Modal or ModalOverlayHost)
 // ============================================================================
 
 interface SelectPortalProps {
@@ -466,7 +729,7 @@ export const SelectPortal = ({ children }: SelectPortalProps) => {
   return (
     <OverlayPortal
       open={selectContext.open}
-      animationType="fade"
+      animationType="none"
       onRequestClose={() => selectContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
@@ -476,25 +739,40 @@ export const SelectPortal = ({ children }: SelectPortalProps) => {
 };
 
 // ============================================================================
-// Select.Overlay - Backdrop
+// Select.Overlay - Tap-outside backdrop (transparent by default)
 // ============================================================================
 
 interface SelectOverlayProps {
   style?: StyleProp<ViewStyle>;
+  /**
+   * Adds a subtle backdrop scrim behind the dropdown menu.
+   * Defaults to `false` (matching iOS UIMenu and Radix Web, and avoiding
+   * double-dimming when opened inside a BottomSheet or Dialog).
+   * @default false
+   */
+  dimmed?: boolean;
 }
 
-export const SelectOverlay = ({ style }: SelectOverlayProps) => {
+export const SelectOverlay = ({ style, dimmed = false }: SelectOverlayProps) => {
   const { onOpenChange } = useSelect();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
+
+  const backgroundColor = dimmed
+    ? isDark
+      ? 'rgba(0, 0, 0, 0.5)'
+      : 'rgba(0, 0, 0, 0.22)'
+    : 'transparent';
 
   return (
     <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
-      <View style={[styles.overlay, style]} />
+      <View style={[styles.overlay, { backgroundColor }, style]} />
     </TouchableWithoutFeedback>
   );
 };
 
 // ============================================================================
-// Select.Content - The dropdown content
+// Select.Content - Anchored floating menu with iOS spring pop-in
 // ============================================================================
 
 export type { PopoverSide as SelectSide, PopoverAlign as SelectAlign };
@@ -507,66 +785,87 @@ interface SelectContentProps {
   alignOffset?: number;
   avoidCollisions?: boolean;
   size?: SelectSize;
+  /**
+   * Match the menu's minimum width to the trigger's measured width
+   * (clamped to screen margins), matching Radix Web & iOS menus.
+   * @default true
+   */
+  matchTriggerWidth?: boolean;
+  /**
+   * Maximum height of the scrollable menu before scrolling activates.
+   * @default 320
+   */
+  maxHeight?: number;
+  /**
+   * Override selected item style (`'soft'` or `'solid'`).
+   */
+  itemVariant?: SelectItemVariant;
   style?: StyleProp<ViewStyle>;
 }
 
 export const SelectContent = ({
   children,
   side = 'bottom',
-  sideOffset = 4,
+  sideOffset = 6,
   align = 'start',
   alignOffset = 0,
   avoidCollisions = true,
-  size = 2,
+  size: sizeProp,
+  matchTriggerWidth = true,
+  maxHeight = 320,
+  itemVariant: itemVariantProp,
   style,
 }: SelectContentProps) => {
-  const { colors, radii, anchorPosition } = useSelect();
+  const contextValue = useSelect();
+  const { open, radii, anchorPosition, size: rootSize, itemVariant: rootItemVariant } = contextValue;
+  const effectiveSize = sizeProp ?? rootSize;
+  const effectiveItemVariant = itemVariantProp ?? rootItemVariant;
+
   const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
+
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [position, setPosition] = useState<{ top?: number; left?: number }>({});
-  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  // Get size-based styles
-  const getSizeStyles = useCallback(() => {
-    switch (size) {
+  const sizeStyles = useMemo(() => {
+    switch (effectiveSize) {
       case 1:
         return {
-          paddingVertical: theme.space[1],
-          paddingHorizontal: theme.space[1],
-          minWidth: 140,
-          maxWidth: 220,
+          paddingVertical: 4,
+          paddingHorizontal: 4,
+          minWidth: 160,
+          maxWidth: Math.min(280, screenWidth - 24),
         };
       case 3:
-        return {
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[2],
-          minWidth: 240,
-          maxWidth: 360,
-        };
       case 4:
         return {
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[2],
-          minWidth: 240,
-          maxWidth: 360,
+          paddingVertical: 6,
+          paddingHorizontal: 6,
+          minWidth: 220,
+          maxWidth: Math.min(380, screenWidth - 24),
         };
       case 2:
       default:
         return {
-          paddingVertical: theme.space[2],
-          paddingHorizontal: theme.space[2],
-          minWidth: 180,
-          maxWidth: 280,
+          paddingVertical: 6,
+          paddingHorizontal: 6,
+          minWidth: 200,
+          maxWidth: Math.min(360, screenWidth - 24),
         };
     }
-  }, [size, theme.space]);
+  }, [effectiveSize, screenWidth]);
 
-  const sizeStyles = getSizeStyles();
+  const maxAllowedWidth = Math.max(160, screenWidth - 24);
+  const computedMinWidth =
+    matchTriggerWidth && anchorPosition.width > 0
+      ? Math.min(maxAllowedWidth, Math.max(sizeStyles.minWidth, anchorPosition.width))
+      : sizeStyles.minWidth;
+  const computedMaxWidth = Math.max(computedMinWidth, Math.min(maxAllowedWidth, sizeStyles.maxWidth));
 
-  // Calculate position when content size or anchor position changes
   const updatePosition = useCallback(() => {
     if (contentSize.width === 0 || contentSize.height === 0) {
       return;
@@ -587,64 +886,113 @@ export const SelectContent = ({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
     });
-  }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
+  }, [
+    anchorPosition,
+    contentSize,
+    screenWidth,
+    screenHeight,
+    side,
+    align,
+    sideOffset,
+    alignOffset,
+    avoidCollisions,
+  ]);
 
-  // Update position when dependencies change
-  React.useEffect(() => {
+  useEffect(() => {
     updatePosition();
   }, [updatePosition]);
 
-  // Handle content layout to get size
-  const handleLayout = useCallback((event: { nativeEvent: { layout: { width: number; height: number } } }) => {
-    const { width, height } = event.nativeEvent.layout;
-    setContentSize({ width, height });
-  }, []);
+  const handleLayout = useCallback(
+    (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = event.nativeEvent.layout;
+      setContentSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
+    },
+    []
+  );
 
-  // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
+  const isReady = open && hasValidPosition && hasContentSize;
 
-  // Create a new context with the size value for children
-  const contextValue = useSelect();
-  const contextWithSize = { ...contextValue, size };
+  const popInStyle = useOverlayPopInAnimation(isReady, {
+    initialScale: 0.96,
+    initialTranslateY: side === 'top' ? 4 : -4,
+  });
+
+  const shadow = getShadow(5, isDark);
+  const menuRadius = Math.max(14, radii.large);
+  const surfaceBg = isDark ? grayScale[2] : '#ffffff';
+  const borderColor = isDark ? grayScale[5] : grayScale[4];
+
+  const contextWithOverrides = useMemo(
+    () => ({
+      ...contextValue,
+      size: effectiveSize,
+      itemVariant: effectiveItemVariant,
+    }),
+    [contextValue, effectiveSize, effectiveItemVariant]
+  );
 
   return (
     <TouchableWithoutFeedback>
-      <SelectContext.Provider value={contextWithSize}>
+      <SelectContext.Provider value={contextWithOverrides}>
+        <Animated.View
+          ref={contentRef}
+          onLayout={handleLayout}
+          style={[
+            styles.content,
+            {
+              backgroundColor: surfaceBg,
+              borderRadius: menuRadius,
+              borderCurve: 'continuous',
+              borderWidth: 1,
+              borderColor,
+              minWidth: computedMinWidth,
+              maxWidth: computedMaxWidth,
+              maxHeight,
+              ...(shadow || {}),
+              ...(isReady
+                ? {
+                    position: 'absolute',
+                    top: position.top ?? 0,
+                    left: position.left ?? 0,
+                  }
+                : {
+                    position: 'absolute',
+                    left: -9999,
+                    opacity: 0,
+                  }),
+            },
+            isReady ? popInStyle : null,
+            style,
+          ]}
+        >
           <View
-            ref={contentRef}
-            onLayout={handleLayout}
             style={[
-              styles.content,
+              styles.contentClip,
               {
-                backgroundColor: isDark ? colors[3] : colors[1],
-                borderRadius: radii.medium,
-                borderWidth: 1,
-                borderColor: isDark ? colors[3] : colors[6],
-                // Apply size-based styles
-                paddingVertical: sizeStyles.paddingVertical,
-                paddingHorizontal: sizeStyles.paddingHorizontal,
-                minWidth: sizeStyles.minWidth,
-                maxWidth: sizeStyles.maxWidth,
-                maxHeight: 400,
-                // Only apply position styles when we have valid measurements
-                ...(hasValidPosition && hasContentSize ? {
-                  position: 'absolute',
-                  top: position.top ?? 0,
-                  left: position.left ?? 0,
-                } : {
-                  position: 'absolute',
-                  left: -9999, // Off-screen until positioned
-                  opacity: 0,
-                }),
+                borderRadius: Math.max(0, menuRadius - 1),
+                borderCurve: 'continuous',
+                maxHeight: maxHeight - 2,
               },
-              style,
             ]}
           >
-        <ScrollView style={{ flex: 1 }}>
-            {children}
-        </ScrollView>
+            <ScrollView
+              bounces={false}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={{
+                paddingVertical: sizeStyles.paddingVertical,
+                paddingHorizontal: sizeStyles.paddingHorizontal,
+                gap: 2,
+              }}
+            >
+              {children}
+            </ScrollView>
           </View>
+        </Animated.View>
       </SelectContext.Provider>
     </TouchableWithoutFeedback>
   );
@@ -659,228 +1007,194 @@ interface SelectGroupProps {
 }
 
 export const SelectGroup = ({ children }: SelectGroupProps) => {
-  return <View>{children}</View>;
+  return <View style={styles.group}>{children}</View>;
 };
 
 // ============================================================================
-// Select.Item - Individual select item
+// Select.Item - Individual select item (soft inset pill by default)
 // ============================================================================
 
 interface SelectItemProps {
   children: ReactNode;
   value: string;
   disabled?: boolean;
+  /** Optional leading icon element (auto-tinted to match selected/inactive state). */
+  icon?: ReactNode;
+  /** Optional secondary subtitle rendered below the item label. */
+  description?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export const SelectItem = ({ children, value: itemValue, disabled = false, style }: SelectItemProps) => {
+export const SelectItem = ({
+  children,
+  value: itemValue,
+  disabled = false,
+  icon,
+  description,
+  style,
+}: SelectItemProps) => {
   const {
     value,
     onValueChange,
-    colors,
-    onOpenChange,
     size,
+    radii,
     registerItem,
     unregisterItem,
     setSelectedItemText,
     color,
+    itemVariant,
   } = useSelect();
   const theme = useTheme();
   const mode = useThemeMode();
+  const isDark = mode === 'dark';
   const globalHaptics = useHaptics();
   const isSelected = value === itemValue;
 
-  // Helper to extract text from children
-  const extractText = useCallback((node: ReactNode): string => {
-    if (typeof node === 'string') return node;
-    if (typeof node === 'number') return String(node);
-    if (!node) return '';
-    if (Array.isArray(node)) return node.map(extractText).join('');
-    if (React.isValidElement<{ children?: ReactNode }>(node) && node.props.children) {
-      return extractText(node.props.children);
-    }
-    return '';
-  }, []);
+  const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
+  const accentScale = getColorScale(theme, color, mode);
+  const accentAlpha = getColorAlpha(theme, color, mode);
 
-  // Extract text from children for Select.Value
-  React.useEffect(() => {
-    const text = extractText(children);
+  useEffect(() => {
+    const text = extractNodeText(children);
     registerItem(itemValue, text);
-
     return () => unregisterItem(itemValue);
-  }, [children, itemValue, registerItem, unregisterItem, extractText]);
+  }, [children, itemValue, registerItem, unregisterItem]);
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
+  const itemMetrics = useMemo(() => {
     switch (size) {
       case 1:
-        return theme.typography.fontSizes[2].fontSize;
+        return {
+          fontSize: theme.typography.fontSizes[2].fontSize,
+          minHeight: 36,
+          paddingHorizontal: 10,
+          paddingVertical: 7,
+          checkSize: 13,
+        };
       case 3:
-        return theme.typography.fontSizes[4].fontSize;
+        return {
+          fontSize: theme.typography.fontSizes[4].fontSize,
+          minHeight: 46,
+          paddingHorizontal: 14,
+          paddingVertical: 11,
+          checkSize: 16,
+        };
       case 4:
-        return theme.typography.fontSizes[5].fontSize;
+        return {
+          fontSize: theme.typography.fontSizes[5].fontSize,
+          minHeight: 50,
+          paddingHorizontal: 16,
+          paddingVertical: 12,
+          checkSize: 17,
+        };
       case 2:
       default:
-        return theme.typography.fontSizes[3].fontSize;
+        return {
+          fontSize: theme.typography.fontSizes[3].fontSize,
+          minHeight: 42,
+          paddingHorizontal: 12,
+          paddingVertical: 9,
+          checkSize: 15,
+        };
     }
   }, [size, theme.typography.fontSizes]);
 
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 4:
-        return { paddingHorizontal: theme.space[5], paddingVertical: theme.space[4] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space]);
-
-  const sizeValues = useMemo(
-    () => {
-      switch (size) {
-        case 1:
-          return {
-            boxSize: 20,
-            iconSize: 11,
-            fontSize: theme.typography.fontSizes[1].fontSize,
-            gap: theme.space[1],
-            borderWidth: 1,
-            height: 2.5,
-          };
-        case 3:
-          return {
-            boxSize: 28,
-            iconSize: 16,
-            fontSize: theme.typography.fontSizes[3].fontSize,
-            gap: theme.space[3],
-            borderWidth: 1,
-            height: 3,
-          };
-        case 2:
-        default:
-          return {
-            boxSize: 24,
-            iconSize: 12,
-            fontSize: theme.typography.fontSizes[2].fontSize,
-            gap: theme.space[2],
-            borderWidth: 1,
-            height: 2.7,
-          };
-      }
-    },
-    [size, theme.typography.fontSizes, theme.space]
+  const solidColors = useMemo(
+    () => getVariantColors(theme, color, mode, 'solid', Boolean(theme.highContrast)),
+    [theme, color, mode]
   );
+
+  const selectedBg =
+    itemVariant === 'solid' ? solidColors.backgroundColor : accentAlpha[3];
+  const selectedFg =
+    itemVariant === 'solid' ? solidColors.textColor : accentScale[11];
+  const textColor = disabled ? grayScale[8] : isSelected ? selectedFg : grayScale[12];
+  const descriptionColor = disabled
+    ? grayScale[8]
+    : isSelected && itemVariant === 'solid'
+      ? solidColors.textColor
+      : grayScale[10];
+  const iconTint = disabled ? grayScale[8] : isSelected ? selectedFg : grayScale[10];
+
+  const renderedIcon =
+    icon && React.isValidElement(icon)
+      ? React.cloneElement(icon as React.ReactElement<any>, {
+          color: (icon as React.ReactElement<any>).props?.color ?? iconTint,
+          size: (icon as React.ReactElement<any>).props?.size ?? 18,
+        })
+      : icon;
 
   const handlePress = () => {
     if (!disabled) {
-      // Store the selected item text before closing the dropdown
-      // This ensures Select.Value can display the text even after items unmount
-      const text = extractText(children);
+      const text = extractNodeText(children);
       setSelectedItemText(text);
       onValueChange(itemValue);
-      // Trigger haptic feedback (check global setting)
       if (globalHaptics) {
-        triggerHaptic('press')
+        triggerHaptic('selection');
       }
     }
   };
 
-  const itemPadding = getItemPadding();
-  const fontSize = getFontSize();
-  // The selected item is always a solid accent chip: `getVariantColors` resolves
-  // the mode-correct scale for the background and the contrasting foreground for
-  // the label/check. (It used to paint `theme.colors[color]['9']` directly, which
-  // is the light-mode ramp, and the memo never re-ran on mode changes.)
-  const variantColors = useMemo(
-    () => getVariantColors(theme, color, mode, 'solid', false),
-    [theme, color, mode]
-  );
+  const itemRadius = Math.max(8, radii.medium);
 
   return (
     <AnimatedPressable
       onPress={handlePress}
       disabled={disabled}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
       style={[
         styles.item,
         disabled && styles.itemDisabled,
-        itemPadding,
+        {
+          minHeight: itemMetrics.minHeight,
+          paddingHorizontal: itemMetrics.paddingHorizontal,
+          paddingVertical: itemMetrics.paddingVertical,
+          borderRadius: itemRadius,
+          borderCurve: 'continuous',
+          backgroundColor: isSelected ? selectedBg : 'transparent',
+        },
         style,
-        { backgroundColor: isSelected ? variantColors.backgroundColor : 'transparent', borderRadius: 8 },
       ]}
       accessibilityRole="menuitem"
       accessibilityState={{ selected: isSelected, disabled }}
     >
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          flex: 1,
-        }}
-      >
+      {renderedIcon ? <View style={styles.itemIcon}>{renderedIcon}</View> : null}
+      <View style={styles.itemTextColumn}>
         <Text
-          style={[
-            {
-              color: disabled ? colors[8] : isSelected ? variantColors.textColor : colors[12],
-              fontSize,
-              flex: 1,
-            },
-          ]}
+          weight={isSelected ? 'semibold' : 'regular'}
+          style={{
+            color: textColor,
+            fontSize: itemMetrics.fontSize,
+          }}
         >
           {children}
         </Text>
-        {isSelected && (
-          <View
+        {description ? (
+          <Text
+            size={1}
             style={{
-              alignItems: 'center',
-              justifyContent: 'center',
-              position: 'relative',
-              width: sizeValues.iconSize,
-              height: sizeValues.iconSize,
+              color: descriptionColor,
+              opacity: isSelected && itemVariant === 'solid' ? 0.85 : 1,
+              marginTop: 1,
             }}
           >
-            <View
-              style={{
-                position: 'absolute',
-                width: sizeValues.iconSize * 0.46,
-                height: sizeValues.height,
-                backgroundColor: variantColors.textColor,
-                borderRadius: 1,
-                transform: [
-                  { translateX: sizeValues.iconSize * -0.36 },
-                  { translateY: sizeValues.iconSize * 0.18 },
-                  { rotate: '45deg' },
-                ],
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                width: sizeValues.iconSize * 1.1,
-                height: sizeValues.height,
-                backgroundColor: variantColors.textColor,
-                borderRadius: 3,
-                transform: [
-                  { translateX: sizeValues.iconSize * 0.1 },
-                  { translateY: sizeValues.iconSize * 0.0001 },
-                  { rotate: '-55deg' },
-                ],
-              }}
-            />
-          </View>
-        )}
+            {description}
+          </Text>
+        ) : null}
       </View>
+      {isSelected ? (
+        <View style={styles.itemCheck}>
+          <CrispCheckmark color={selectedFg} size={itemMetrics.checkSize} />
+        </View>
+      ) : null}
     </AnimatedPressable>
   );
 };
 
 // ============================================================================
-// Select.Separator - Visual divider
+// Select.Separator - Hairline visual divider
 // ============================================================================
 
 interface SelectSeparatorProps {
@@ -888,17 +1202,12 @@ interface SelectSeparatorProps {
 }
 
 export const SelectSeparator = ({ style }: SelectSeparatorProps) => {
-  const { colors } = useSelect();
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
+  const borderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
-  return (
-    <View
-      style={[
-        styles.separator,
-        { backgroundColor: colors[6] },
-        style,
-      ]}
-    />
-  );
+  return <View style={[styles.separator, { backgroundColor: borderColor }, style]} />;
 };
 
 // ============================================================================
@@ -910,49 +1219,26 @@ interface SelectLabelProps {
   style?: TextStyle;
 }
 
-export const SelectLabel = ({ children, style = {} }: SelectLabelProps) => {
-  const { colors, size } = useSelect();
+export const SelectLabel = ({ children, style }: SelectLabelProps) => {
+  const { size } = useSelect();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const grayScale = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get padding based on size prop
-  const getPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[2] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[1] };
-    }
-  }, [size, theme.space]);
-
-  const padding = getPadding();
+  const paddingHorizontal = size === 1 ? 10 : size === 3 || size === 4 ? 14 : 12;
 
   return (
     <Text
+      weight="semibold"
       style={[
         {
-          color: colors[10],
-          fontSize: getFontSize(),
-          fontWeight: '600',
-          paddingHorizontal: padding.paddingHorizontal,
-          paddingVertical: padding.paddingVertical,
+          color: grayScale[10],
+          fontSize: 11,
+          paddingHorizontal,
+          paddingTop: 6,
+          paddingBottom: 4,
           textTransform: 'uppercase',
-          letterSpacing: 0.5,
+          letterSpacing: 0.6,
         },
         style,
       ]}
@@ -967,27 +1253,71 @@ export const SelectLabel = ({ children, style = {} }: SelectLabelProps) => {
 // ============================================================================
 
 const styles = StyleSheet.create({
+  triggerFieldContainer: {
+    width: '100%',
+  },
+  triggerWrap: {
+    position: 'relative',
+    width: '100%',
+  },
+  triggerRing: {
+    position: 'absolute',
+    top: -3,
+    left: -3,
+    right: -3,
+    bottom: -3,
+    borderWidth: 3,
+  },
+  triggerBox: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  valueRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)',
   },
   content: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
+    // Keep overflow visible on the outer card so iOS drop shadows are never clipped;
+    // inner contentClip clips scrolled rows to the squircle corner radius.
+  },
+  contentClip: {
+    overflow: 'hidden',
+  },
+  group: {
+    gap: 2,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    gap: 10,
+  },
+  itemIcon: {
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemTextColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  itemCheck: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 4,
   },
   itemDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 4,
     marginHorizontal: 8,
   },

@@ -13,6 +13,7 @@ import {
   Heading,
   IconButton,
   Select,
+  Sidebar,
   Text,
   TextArea,
   ThemeProvider,
@@ -146,23 +147,39 @@ describe('Pre-release polish pass', () => {
   });
 
   describe('3. TextArea autoGrow with minHeight / maxHeight', () => {
-    it('grows height on content size changes bounded by minHeight and maxHeight', () => {
+    it('lets native multiline TextArea autoGrow via minHeight/maxHeight without locking height and grows via contentSizeChange on web', () => {
       const { UNSAFE_getByType } = render(
         <ThemeProvider>
           <TextArea autoGrow minHeight={44} maxHeight={140} placeholder="Write a message" />
         </ThemeProvider>
       );
 
-      const input = UNSAFE_getByType(RNTextInput);
-      expect(StyleSheet.flatten(input.props.style).height).toBe(44);
+      const nativeInput = UNSAFE_getByType(RNTextInput);
+      const nativeStyle = StyleSheet.flatten(nativeInput.props.style);
+      expect(nativeStyle.minHeight).toBe(44);
+      expect(nativeStyle.maxHeight).toBe(140);
+      expect(nativeStyle.height).toBeUndefined();
 
-      fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 72 } } });
-      const expectedHeight = Platform.OS === 'ios' ? 72 : 88;
-      expect(StyleSheet.flatten(input.props.style).height).toBe(expectedHeight);
+      const origOS = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'web', configurable: true });
+      try {
+        const webRender = render(
+          <ThemeProvider>
+            <TextArea autoGrow minHeight={44} maxHeight={140} placeholder="Web message" />
+          </ThemeProvider>
+        );
+        const webInput = webRender.UNSAFE_getByType(RNTextInput);
+        expect(StyleSheet.flatten(webInput.props.style).height).toBe(44);
 
-      // Clamps at maxHeight
-      fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 300 } } });
-      expect(StyleSheet.flatten(input.props.style).height).toBe(140);
+        fireEvent(webInput, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 72 } } });
+        expect(StyleSheet.flatten(webInput.props.style).height).toBe(88);
+
+        // Clamps at maxHeight
+        fireEvent(webInput, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 300 } } });
+        expect(StyleSheet.flatten(webInput.props.style).height).toBe(140);
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
+      }
     });
 
     it('uses theme-aware focus ring (no hardcoded blue) on monochrome gray theme and resolves Button/style fontWeight for Inter', () => {
@@ -299,6 +316,100 @@ describe('Pre-release polish pass', () => {
 
       expect(getByText('Spring Dialog')).toBeTruthy();
       expect(getByText('Spring Alert')).toBeTruthy();
+    });
+
+    it('applies iOS safe-area top fallback, continuous corners, active items, and ModalOverlayHost on Sidebar', () => {
+      const origOS = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+      try {
+        const SidebarHarness = () => {
+          const toast = useToast();
+          return (
+            <Sidebar.Root open side="left">
+              <Sidebar.Portal>
+                <Sidebar.Overlay />
+                <Sidebar.Content>
+                  <Sidebar.Header>
+                    <Heading size={4}>Workspace</Heading>
+                  </Sidebar.Header>
+                  <Sidebar.Label>Navigation</Sidebar.Label>
+                  <Sidebar.Item active closeOnPress={false} onPress={() => toast.info({ title: 'Drawer toast' })}>
+                    Overview
+                  </Sidebar.Item>
+                  <Sidebar.Footer>
+                    <Text>Footer</Text>
+                  </Sidebar.Footer>
+                </Sidebar.Content>
+              </Sidebar.Portal>
+            </Sidebar.Root>
+          );
+        };
+
+        const { getByText, getAllByText, toJSON } = render(
+          <ThemeProvider>
+            <SidebarHarness />
+          </ThemeProvider>
+        );
+
+        expect(getByText('Workspace')).toBeTruthy();
+        expect(getByText('Navigation')).toBeTruthy();
+        expect(getByText('Footer')).toBeTruthy();
+
+        const serialized = JSON.stringify(toJSON());
+        expect(serialized).toContain('"paddingTop":54');
+        expect(serialized).toContain('"borderCurve":"continuous"');
+
+        fireEvent.press(getByText('Overview'));
+        expect(getAllByText('Drawer toast').length).toBe(1);
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
+      }
+    });
+
+    it('renders Select with field chrome trigger, transparent overlay, soft selected pill, descriptions, and non-clipping menu', () => {
+      const onValueChange = jest.fn();
+      const { getByText, getByRole, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Select.Root open value="ngn" onValueChange={onValueChange}>
+            <Select.Trigger label="Currency" placeholder="Select currency" />
+            <Select.Portal>
+              <Select.Overlay />
+              <Select.Content>
+                <Select.Label>Fiat</Select.Label>
+                <Select.Item value="ngn" description="Nigerian Naira">
+                  NGN (₦)
+                </Select.Item>
+                <Select.Item value="usd" description="US Dollar">
+                  USD ($)
+                </Select.Item>
+                <Select.Separator />
+                <Select.Item value="gbp" description="British Pound">
+                  GBP (£)
+                </Select.Item>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
+        </ThemeProvider>
+      );
+
+      expect(getByText('Currency')).toBeTruthy();
+      expect(getByText('Fiat')).toBeTruthy();
+      expect(getByText('Nigerian Naira')).toBeTruthy();
+      expect(getByText('British Pound')).toBeTruthy();
+
+      const trigger = getByRole('combobox');
+      const triggerStyle = StyleSheet.flatten(trigger.props.style);
+      expect(triggerStyle.minHeight).toBe(44);
+      expect(triggerStyle.borderCurve).toBe('continuous');
+      expect(triggerStyle.borderWidth).toBe(1);
+
+      const serialized = JSON.stringify(toJSON());
+      // Overlay defaults to transparent (never double-dims inside BottomSheet)
+      expect(serialized).toContain('"backgroundColor":"transparent"');
+      expect(serialized).not.toContain('rgba(0, 0, 0, 0.4)');
+
+      fireEvent.press(getByText('USD ($)'));
+      expect(onValueChange).toHaveBeenCalledWith('usd');
     });
   });
 });

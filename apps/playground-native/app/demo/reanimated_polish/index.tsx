@@ -53,6 +53,7 @@ export default function ReanimatedPolishShowcase() {
 
   // Reanimated Sidebar state
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [activeNav, setActiveNav] = useState('overview');
 
   return (
     <PageContainer>
@@ -158,15 +159,19 @@ export default function ReanimatedPolishShowcase() {
                       />
 
                       <Select.Root value={currency} onValueChange={setCurrency}>
-                        <Select.Trigger>
-                          <Select.Value placeholder="Select currency" />
-                        </Select.Trigger>
+                        <Select.Trigger label="Currency" placeholder="Select currency" />
                         <Select.Portal>
                           <Select.Overlay />
                           <Select.Content>
-                            <Select.Item value="ngn">NGN (₦ Nigerian Naira)</Select.Item>
-                            <Select.Item value="usd">USD ($ US Dollar)</Select.Item>
-                            <Select.Item value="gbp">GBP (£ British Pound)</Select.Item>
+                            <Select.Item value="ngn" description="Nigerian Naira">
+                              NGN (₦)
+                            </Select.Item>
+                            <Select.Item value="usd" description="US Dollar">
+                              USD ($)
+                            </Select.Item>
+                            <Select.Item value="gbp" description="British Pound">
+                              GBP (£)
+                            </Select.Item>
                           </Select.Content>
                         </Select.Portal>
                       </Select.Root>
@@ -375,7 +380,12 @@ export default function ReanimatedPolishShowcase() {
               </ReanimatedAccordion.Root>
 
               <View>
-                <ReanimatedSidebar.Root open={sidebarOpen} onOpenChange={setSidebarOpen} side="left">
+                <ReanimatedSidebar.Root
+                  open={sidebarOpen}
+                  onOpenChange={setSidebarOpen}
+                  side="left"
+                  safeAreaInsets={{ top: insets.top, bottom: insets.bottom }}
+                >
                   <ReanimatedSidebar.Trigger>
                     <Button variant="soft" color="gray">
                       Open 120Hz Reanimated Sidebar
@@ -385,14 +395,91 @@ export default function ReanimatedPolishShowcase() {
                     <ReanimatedSidebar.Overlay />
                     <ReanimatedSidebar.Content>
                       <ReanimatedSidebar.Header>
-                        <Heading size={4}>Workspace</Heading>
+                        <Flex direction="row" align="center" justify="space-between">
+                          <Box>
+                            <Heading size={4}>Workspace</Heading>
+                            <Text size={1} color="gray">
+                              radix-native-ui
+                            </Text>
+                          </Box>
+                          <Badge color="indigo" size={1}>
+                            Pro
+                          </Badge>
+                        </Flex>
                       </ReanimatedSidebar.Header>
-                      <ReanimatedSidebar.Item onPress={() => setSidebarOpen(false)}>
-                        <Text>Overview</Text>
+
+                      <ReanimatedSidebar.Label>Navigation</ReanimatedSidebar.Label>
+                      <ReanimatedSidebar.Item
+                        active={activeNav === 'overview'}
+                        icon={<Ionicons name="grid-outline" />}
+                        onPress={() => setActiveNav('overview')}
+                      >
+                        Overview
                       </ReanimatedSidebar.Item>
-                      <ReanimatedSidebar.Item onPress={() => setSidebarOpen(false)}>
-                        <Text>Settings</Text>
+                      <ReanimatedSidebar.Item
+                        active={activeNav === 'inbox'}
+                        icon={<Ionicons name="mail-outline" />}
+                        trailing={
+                          <Badge color="indigo" size={1}>
+                            5
+                          </Badge>
+                        }
+                        onPress={() => setActiveNav('inbox')}
+                      >
+                        Inbox
                       </ReanimatedSidebar.Item>
+                      <ReanimatedSidebar.Item
+                        active={activeNav === 'activity'}
+                        icon={<Ionicons name="pulse-outline" />}
+                        onPress={() => setActiveNav('activity')}
+                      >
+                        Activity
+                      </ReanimatedSidebar.Item>
+
+                      <ReanimatedSidebar.Separator />
+
+                      <ReanimatedSidebar.Label>Preferences</ReanimatedSidebar.Label>
+                      <ReanimatedSidebar.Item
+                        active={activeNav === 'settings'}
+                        icon={<Ionicons name="settings-outline" />}
+                        onPress={() => setActiveNav('settings')}
+                      >
+                        Settings
+                      </ReanimatedSidebar.Item>
+                      <ReanimatedSidebar.Item
+                        icon={<Ionicons name="notifications-outline" />}
+                        closeOnPress={false}
+                        onPress={() =>
+                          toast.info({
+                            title: 'Toast above Sidebar',
+                            description: 'ModalOverlayHost keeps toasts above the drawer.',
+                          })
+                        }
+                      >
+                        Test Toast Above Drawer
+                      </ReanimatedSidebar.Item>
+
+                      <ReanimatedSidebar.Footer>
+                        <Flex direction="row" align="center" justify="space-between">
+                          <Box>
+                            <Text size={2} weight="medium">
+                              Design System
+                            </Text>
+                            <Text size={1} color="gray">
+                              v0.2 · 120Hz Reanimated
+                            </Text>
+                          </Box>
+                          <IconButton
+                            size={1}
+                            variant="ghost"
+                            color="gray"
+                            accessibilityLabel="Close sidebar"
+                            onPress={() => setSidebarOpen(false)}
+                          >
+                            <Ionicons name="close" />
+                          </IconButton>
+                        </Flex>
+                      </ReanimatedSidebar.Footer>
                     </ReanimatedSidebar.Content>
                   </ReanimatedSidebar.Portal>
                 </ReanimatedSidebar.Root>
