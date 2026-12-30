@@ -5,6 +5,50 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-beta.1] - 2026-12-30
+
+### Added
+- **Opt-in 120Hz UI-thread Reanimated subpath (`radix-native-ui/reanimated`)**:
+  - Drop-in replacements for `BottomSheet`, `Sidebar`, `FloatingTabBar`, `Slider`, and `Accordion` powered by `react-native-reanimated` and `react-native-gesture-handler` (marked optional in `peerDependenciesMeta`).
+  - Zero bundle cost and zero leakage into the default zero-dependency `radix-native-ui` entry point.
+- **Unified motion system & Reduced Motion**:
+  - Added `theme.motion` (`durations`, `easings`, `springs`, `timings`) and `getMotionDuration`.
+  - Added `useReducedMotion()` hook respecting iOS/Android `AccessibilityInfo.isReduceMotionEnabled()` and web `prefers-reduced-motion`.
+  - Added native-driver iOS spring scale + fade pop-in animations (`useOverlayPopInAnimation`) across `Dialog`, `AlertDialog`, `Popover`, `DropdownMenu`, and `ContextMenu`.
+- **Per-weight custom font mapping & typography polish**:
+  - `ThemeProvider` now accepts `fonts` (and `themeOptions.fonts`) with per-weight `weights` maps (e.g. `{ regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' }`) so custom fonts on Android never fall back to Roboto.
+  - Added `weight="semibold"` (full `FontWeightKey`), `tabularNums` (`fontVariant: ['tabular-nums']`) on `Text` and `Heading`, and real pixel `letterSpacing` tightening on display headings (`6`–`9`).
+  - Unified `SizeInput` (accepting both numeric `2` and string `"2"`) across `Text`, `Heading`, `Card`, `Badge`, and `Avatar`.
+- **iOS & Android visual/tactile parity**:
+  - Added `ThemeProvider highContrast` global default (enables clean monochrome black↔white solid button inversion when paired with `accentColor="gray"`).
+  - Applied `borderCurve: 'continuous'` (iOS squircle corners) across rounded primitives when `radius !== 'full'`.
+  - Upgraded `Card` with first-class `onPress` / `onLongPress` / `disabled` / `hapticFeedback` support (renders `AnimatedPressable`) and crisp hairline borders without muddy dark-mode Android `elevation`.
+  - Set `android_ripple={null}` by default on `AnimatedPressable`.
+  - Upgraded `theme.shadows` to a distinct 6-level light/dark ramp with native CSS `boxShadow` strings for RN 0.76+ New Architecture and Web, and set `includeFontPadding: false` on Android `PrimitiveText`.
+- **`BottomSheet` dynamic sizing & keyboard avoidance**:
+  - Added `dynamicSizing` / `snapPoints={['auto']}` with configurable `maxDynamicHeight` (default `'85%'`), built-in `keyboardBehavior="extend"` shifting above the software keyboard, `24px` continuous top corners, and calm `gray[6]` handle.
+- **Zero-dependency `ModalOverlayHost` stacking**:
+  - `useToast()` notifications now automatically render above open `BottomSheet`, `Dialog`, and `AlertDialog` modals without duplication.
+  - Nested `Select`, `Popover`, `DropdownMenu`, and `ContextMenu` components opened inside a `BottomSheet` or `Dialog` render into the active modal's top layer instead of spawning a conflicting second native `<Modal>`.
+- **Web ergonomics**:
+  - Added `useWebOverlayKeybindings` (`Escape`-to-close across all modal/anchored overlays), hover/focus-visible rings on `Pressable`/`AnimatedPressable`, hover/focus triggers on `Tooltip`, right-click on `ContextMenu`, `href` anchor props on `Link`, and WAI-ARIA keyboard navigation on `FloatingTabBar`.
+
+### Changed
+- **Rebuilt `FloatingTabBar` (core + Reanimated)**:
+  - Fixed broken `PanResponder` drag coordinate math (`g.locationX` → window-measured `trackPageX` + `dx` fallback) and rapid-tap interruption physics.
+  - Replaced fragile `iconY` offsets with a padded inner track and full-height concentric capsule; added `activeIcon`, optional `label`, `onReselect`, `floating`/`bottomOffset`, disabled-tab drag skipping, opaque Android surfaces, and frosted Web `backdropFilter`.
+- **Wired `TextArea` `autoGrow`**:
+  - Connected `onContentSizeChange` with configurable `minHeight` / `maxHeight` props (defaulting to `44`/`160` when `autoGrow` is enabled) and automatic height reset when cleared.
+- **Performance & build architecture**:
+  - Decoupled `ToastStateContext` / `ToastActionsContext` out of `ThemeContext` so toast updates trigger zero re-renders across theme consumers.
+  - Memoized compound contexts across all 12 compound components, fixed `FancyList` virtualization, moved `Progress` to native-driver transforms, gated `Skeleton`'s loop on `loading`, replaced 50ms open timeouts in `BottomSheet`/`Sidebar` with `requestAnimationFrame`, removed all circular barrel imports, and enabled unbundled ESM + CJS output (`sideEffects: false`) in `tsdown`.
+- **Peer dependencies**:
+  - Updated `react` (`>=18`), `react-native` (`>=0.76`), and marked `expo`, `expo-haptics`, `react-native-reanimated`, and `react-native-gesture-handler` optional in `peerDependenciesMeta`.
+
+### Fixed
+- Resolved all 148 TypeScript errors (including broken `FloatingTabBar` type imports in published `.d.mts`) and added strict consumer `.d.mts` verification (`--skipLibCheck false`) in CI.
+- Fixed dark-mode color leaks in `color-helpers`, `red` missing from `getAccentScale`/`getAccentAlphaScale`, `radii.full`, deprecated RN `SafeAreaView` warning in `Toast`, `VisuallyHidden` screen-reader visibility, `Accordion` collapsed pointer/a11y behavior, and runtime issues across core primitives and overlays.
+
 ## [0.1.12] - 2026-11-18
 
 ### Added
