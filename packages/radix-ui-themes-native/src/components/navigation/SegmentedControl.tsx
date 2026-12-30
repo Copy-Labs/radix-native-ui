@@ -58,6 +58,7 @@ interface SegmentedControlContextValue {
   pillBackgroundColor: string;
   hapticFeedback: boolean;
   globalHaptics: boolean;
+  itemOrder: string[];
   // For Value / Icon components
   itemValue: string | null;
   isItemSelected: boolean;
@@ -185,10 +186,26 @@ const SegmentedControlItem = ({
     onItemLayout,
     hapticFeedback,
     globalHaptics,
+    itemOrder,
+    isDark,
+    grayAlpha,
   } = parentContext;
 
   const isSelected = value === selectedValue;
   const isDisabled = Boolean(disabled || itemDisabled);
+
+  // Subtle iOS vertical hairline separator between adjacent inactive segments
+  const itemIndex = itemOrder.indexOf(value);
+  const nextValue = itemIndex >= 0 && itemIndex < itemOrder.length - 1 ? itemOrder[itemIndex + 1] : null;
+  const showRightDivider =
+    Boolean(nextValue) && !isSelected && nextValue !== selectedValue;
+  const dividerColor = color
+    ? isDark
+      ? 'rgba(255,255,255,0.12)'
+      : 'rgba(0,0,0,0.08)'
+    : isDark
+      ? grayAlpha[5]
+      : grayAlpha[4];
 
   const hasStructuredChild =
     isValidElement(children) &&
@@ -269,6 +286,18 @@ const SegmentedControlItem = ({
             {children}
           </Text>
         )}
+        {showRightDivider ? (
+          <View
+            pointerEvents="none"
+            style={[
+              styles.divider,
+              {
+                height: Math.round(sizeValues.height * 0.38),
+                backgroundColor: dividerColor,
+              },
+            ]}
+          />
+        ) : null}
       </AnimatedPressable>
     </SegmentedControlContext.Provider>
   );
@@ -431,6 +460,16 @@ const SegmentedControlRoot = ({
       ? theme.colors.gray.dark[5]
       : '#ffffff';
 
+  const itemOrder = useMemo(() => {
+    const values: string[] = [];
+    React.Children.forEach(children, (child) => {
+      if (isValidElement<{ value?: string }>(child) && typeof child.props?.value === 'string') {
+        values.push(child.props.value);
+      }
+    });
+    return values;
+  }, [children]);
+
   const contextValue = useMemo<SegmentedControlContextValue>(
     () => ({
       value: currentValue,
@@ -454,6 +493,7 @@ const SegmentedControlRoot = ({
       pillBackgroundColor,
       hapticFeedback,
       globalHaptics,
+      itemOrder,
       itemValue: null,
       isItemSelected: false,
       itemDisabled: false,
@@ -480,6 +520,7 @@ const SegmentedControlRoot = ({
       pillBackgroundColor,
       hapticFeedback,
       globalHaptics,
+      itemOrder,
     ]
   );
 
@@ -511,8 +552,8 @@ const SegmentedControlRoot = ({
             backgroundColor: trackBg,
             borderRadius: outerRadius,
             ...continuousCurve,
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: isDark ? grayScale[5] : grayAlpha[4],
+            borderWidth: color ? 0 : StyleSheet.hairlineWidth,
+            borderColor: color ? 'transparent' : isDark ? grayScale[5] : grayAlpha[4],
             height: sizeValues.height,
             padding: sizeValues.inset,
           },
@@ -572,6 +613,11 @@ const styles = StyleSheet.create({
   },
   pill: {
     position: 'absolute',
+  },
+  divider: {
+    position: 'absolute',
+    right: 0,
+    width: StyleSheet.hairlineWidth,
   },
 });
 

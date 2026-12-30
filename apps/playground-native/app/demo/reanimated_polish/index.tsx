@@ -502,8 +502,10 @@ export default function ReanimatedPolishShowcase() {
           {/* 7. Tactile Switch, SegmentedControl & Floating Overlays */}
           <Card variant="surface" radius="large">
             <Flex direction="column" gap={16}>
-              <Flex align="center" justify="space-between">
-                <Heading size={4}>Switch, SegmentedControl &amp; Menus</Heading>
+              <Flex align="center" justify="space-between" gap={8}>
+                <Heading size={4} style={{ flexShrink: 1 }}>
+                  Switch, Segmented &amp; Menus
+                </Heading>
                 <Badge color="violet" size={1}>
                   iOS Tactile
                 </Badge>

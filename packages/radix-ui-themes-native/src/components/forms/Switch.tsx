@@ -156,6 +156,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       theme.motion.springs.snappy.friction,
     ]);
 
+    // True iOS UISwitch proportions (~86–88% thumb-to-track ratio with crisp 2px inset)
     const sizeValues = useMemo(() => {
       switch (Number(size)) {
         case 1:
@@ -163,7 +164,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
             trackWidth: 38,
             trackHeight: 22,
             inset: 2,
-            thumbSize: 16,
+            thumbSize: 18,
             gap: theme.space[2],
             fontSize: theme.typography.fontSizes[1].fontSize,
           };
@@ -171,18 +172,18 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
           return {
             trackWidth: 58,
             trackHeight: 34,
-            inset: 2.5,
-            thumbSize: 27,
+            inset: 2,
+            thumbSize: 30,
             gap: theme.space[3],
             fontSize: theme.typography.fontSizes[3].fontSize,
           };
         case 2:
         default:
           return {
-            trackWidth: 48,
-            trackHeight: 28,
+            trackWidth: 50,
+            trackHeight: 30,
             inset: 2,
-            thumbSize: 22,
+            thumbSize: 26,
             gap: theme.space[2],
             fontSize: theme.typography.fontSizes[2].fontSize,
           };
@@ -216,12 +217,20 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     };
 
     const isFullRadius = selectedRadius === 'full';
-    const trackRadius = isFullRadius ? 9999 : Math.max(6, radii);
-    const thumbRadius = isFullRadius ? 9999 : Math.max(4, trackRadius - sizeValues.inset);
-    const continuousCurve = !isFullRadius ? { borderCurve: 'continuous' as const } : null;
+    const isNoneRadius = selectedRadius === 'none';
+    const trackRadius = isFullRadius ? 9999 : isNoneRadius ? 0 : radii;
+    const thumbRadius = isFullRadius
+      ? 9999
+      : isNoneRadius
+        ? 0
+        : Math.max(2, trackRadius - sizeValues.inset);
+    const continuousCurve =
+      !isFullRadius && !isNoneRadius && trackRadius > 0
+        ? { borderCurve: 'continuous' as const }
+        : null;
 
-    // Inner track width accounts for 1px border on left & right
-    const innerTrackWidth = sizeValues.trackWidth - 2;
+    const borderWidth = variant === 'surface' ? 1 : StyleSheet.hairlineWidth;
+    const innerTrackWidth = sizeValues.trackWidth - borderWidth * 2;
     const travelDistance = innerTrackWidth - sizeValues.thumbSize - sizeValues.inset * 2;
 
     const thumbTranslateX = animatedValue.current.interpolate({
@@ -229,39 +238,47 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       outputRange: [sizeValues.inset, sizeValues.inset + travelDistance],
     });
 
+    const uncheckedOpacity = animatedValue.current.interpolate({
+      inputRange: [0, 1],
+      outputRange: [1, 0],
+    });
+
     // iOS UISwitch thumb stretches horizontally inward on press-in before gliding across
     const thumbScaleX = pressAnim.interpolate({
       inputRange: [0, 1],
-      outputRange: [1, 1.2],
+      outputRange: [1, 1.18],
     });
-    const stretchCompensation = sizeValues.thumbSize * 0.1;
+    const stretchCompensation = sizeValues.thumbSize * 0.09;
     const thumbStretchShift = pressAnim.interpolate({
       inputRange: [0, 1],
       outputRange: [0, isChecked ? -stretchCompensation : stretchCompensation],
     });
     const combinedTranslateX = Animated.add(thumbTranslateX, thumbStretchShift);
 
-    const uncheckedTrackBg = isDark ? grayScale[6] : grayAlpha[5];
+    const uncheckedTrackBg = isDark ? grayScale[6] : grayAlpha[4];
     const checkedTrackBg = variantColors.backgroundColor;
 
-    // Always keep thumb bright white unless monochrome highContrast dark solid makes track bright
+    // Keep thumb bright white unless monochrome highContrast dark solid makes the track bright
     const resolvedThumbColor =
-      thumbColor ||
-      (isChecked && variant === 'solid'
-        ? switchForeground
-        : '#ffffff');
+      thumbColor || (isChecked && variant === 'solid' ? switchForeground : '#ffffff');
+
+    const trackBorderColor = isChecked
+      ? variant === 'surface'
+        ? variantColors.borderColor
+        : 'transparent'
+      : grayAlpha[7];
 
     const trackStyle: ViewStyle = {
       width: sizeValues.trackWidth,
       height: sizeValues.trackHeight,
       borderRadius: trackRadius,
       ...continuousCurve,
-      backgroundColor: uncheckedTrackBg,
-      borderWidth: 1,
-      borderColor: isChecked ? variantColors.borderColor : grayAlpha[7],
+      borderWidth,
+      borderColor: trackBorderColor,
       opacity: disabled ? 0.45 : 1,
-      overflow: 'hidden',
     };
+
+    const innerFillRadius = isFullRadius ? 9999 : isNoneRadius ? 0 : Math.max(0, trackRadius - borderWidth);
 
     const thumbStyle: Animated.WithAnimatedValue<ViewStyle> = {
       width: sizeValues.thumbSize,
@@ -271,8 +288,8 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       backgroundColor: resolvedThumbColor,
       shadowColor: '#000000',
       shadowOffset: { width: 0, height: 1.5 },
-      shadowOpacity: isDark ? 0.32 : 0.18,
-      shadowRadius: 2.5,
+      shadowOpacity: isDark ? 0.35 : 0.2,
+      shadowRadius: 3,
       elevation: isDark ? 0 : 2,
       transform: [{ translateX: combinedTranslateX }, { scaleX: thumbScaleX }],
     };
@@ -300,18 +317,39 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
         hapticFeedback={false}
         {...rest}
       >
+        {/* Outer track keeps overflow visible so the thumb's soft shadow is never clipped */}
         <View style={[styles.track, trackStyle]}>
-          {/* Native-driver cross-fade fill driven by the same spring as the thumb */}
-          <Animated.View
+          {/* Inner clipped background layer cross-fades pure unchecked/checked fills cleanly */}
+          <View
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFillObject,
               {
-                backgroundColor: checkedTrackBg,
-                opacity: animatedValue.current,
+                borderRadius: innerFillRadius,
+                ...continuousCurve,
+                overflow: 'hidden',
               },
             ]}
-          />
+          >
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFillObject,
+                {
+                  backgroundColor: uncheckedTrackBg,
+                  opacity: uncheckedOpacity,
+                },
+              ]}
+            />
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFillObject,
+                {
+                  backgroundColor: checkedTrackBg,
+                  opacity: animatedValue.current,
+                },
+              ]}
+            />
+          </View>
           <Animated.View style={[styles.thumb, thumbStyle]} />
         </View>
         {label ? (
