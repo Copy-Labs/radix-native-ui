@@ -46,7 +46,7 @@ export type { SwitchProps } from './Switch';
 
 // Select component (compound)
 export { Select, SelectRoot, SelectTrigger, SelectPortal, SelectOverlay, SelectContent, SelectItem, SelectGroup, SelectLabel, SelectSeparator, SelectValue } from './Select';
-export type { SelectRootProps, SelectTriggerProps, SelectPortalProps, SelectOverlayProps, SelectContentProps, SelectItemProps, SelectGroupProps, SelectLabelProps, SelectSeparatorProps, SelectValueProps, SelectSize, SelectSide, SelectAlign } from './Select';
+export type { SelectRootProps, SelectTriggerProps, SelectPortalProps, SelectOverlayProps, SelectContentProps, SelectItemProps, SelectGroupProps, SelectLabelProps, SelectSeparatorProps, SelectValueProps, SelectSize, SelectSide, SelectAlign, SelectVariant, SelectItemVariant } from './Select';
 
 // Slider component
 export { Slider } from './Slider';

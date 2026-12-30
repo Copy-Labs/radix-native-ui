@@ -365,5 +365,51 @@ describe('Pre-release polish pass', () => {
         Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
       }
     });
+
+    it('renders Select with field chrome trigger, transparent overlay, soft selected pill, descriptions, and non-clipping menu', () => {
+      const onValueChange = jest.fn();
+      const { getByText, getByRole, toJSON } = render(
+        <ThemeProvider appearance="dark">
+          <Select.Root open value="ngn" onValueChange={onValueChange}>
+            <Select.Trigger label="Currency" placeholder="Select currency" />
+            <Select.Portal>
+              <Select.Overlay />
+              <Select.Content>
+                <Select.Label>Fiat</Select.Label>
+                <Select.Item value="ngn" description="Nigerian Naira">
+                  NGN (₦)
+                </Select.Item>
+                <Select.Item value="usd" description="US Dollar">
+                  USD ($)
+                </Select.Item>
+                <Select.Separator />
+                <Select.Item value="gbp" description="British Pound">
+                  GBP (£)
+                </Select.Item>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
+        </ThemeProvider>
+      );
+
+      expect(getByText('Currency')).toBeTruthy();
+      expect(getByText('Fiat')).toBeTruthy();
+      expect(getByText('Nigerian Naira')).toBeTruthy();
+      expect(getByText('British Pound')).toBeTruthy();
+
+      const trigger = getByRole('combobox');
+      const triggerStyle = StyleSheet.flatten(trigger.props.style);
+      expect(triggerStyle.minHeight).toBe(44);
+      expect(triggerStyle.borderCurve).toBe('continuous');
+      expect(triggerStyle.borderWidth).toBe(1);
+
+      const serialized = JSON.stringify(toJSON());
+      // Overlay defaults to transparent (never double-dims inside BottomSheet)
+      expect(serialized).toContain('"backgroundColor":"transparent"');
+      expect(serialized).not.toContain('rgba(0, 0, 0, 0.4)');
+
+      fireEvent.press(getByText('USD ($)'));
+      expect(onValueChange).toHaveBeenCalledWith('usd');
+    });
   });
 });

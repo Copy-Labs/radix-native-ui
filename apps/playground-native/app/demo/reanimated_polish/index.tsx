@@ -159,15 +159,19 @@ export default function ReanimatedPolishShowcase() {
                       />
 
                       <Select.Root value={currency} onValueChange={setCurrency}>
-                        <Select.Trigger>
-                          <Select.Value placeholder="Select currency" />
-                        </Select.Trigger>
+                        <Select.Trigger label="Currency" placeholder="Select currency" />
                         <Select.Portal>
                           <Select.Overlay />
                           <Select.Content>
-                            <Select.Item value="ngn">NGN (₦ Nigerian Naira)</Select.Item>
-                            <Select.Item value="usd">USD ($ US Dollar)</Select.Item>
-                            <Select.Item value="gbp">GBP (£ British Pound)</Select.Item>
+                            <Select.Item value="ngn" description="Nigerian Naira">
+                              NGN (₦)
+                            </Select.Item>
+                            <Select.Item value="usd" description="US Dollar">
+                              USD ($)
+                            </Select.Item>
+                            <Select.Item value="gbp" description="British Pound">
+                              GBP (£)
+                            </Select.Item>
                           </Select.Content>
                         </Select.Portal>
                       </Select.Root>
