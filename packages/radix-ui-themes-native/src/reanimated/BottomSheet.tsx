@@ -247,17 +247,32 @@ export const BottomSheetRoot = ({
     );
   }, [reducedMotion, translateY, maxSnapHeight, finishClose]);
 
+  const hasAnimatedOpenRef = useRef(false);
+
   useEffect(() => {
-    if (open) {
+    if (!open) {
+      hasAnimatedOpenRef.current = false;
+      translateY.value = maxSnapHeight || screenHeight;
+      return;
+    }
+
+    if (isDynamic && measuredContentHeight === 0) {
+      // Hold off-screen until the Modal content's first onLayout reports its height
+      translateY.value = screenHeight;
+      return;
+    }
+
+    if (!hasAnimatedOpenRef.current) {
+      hasAnimatedOpenRef.current = true;
+      const initialSnap = Math.min(defaultSnapPoint, Math.max(0, snapOffsets.length - 1));
       translateY.value = maxSnapHeight;
       const frame = requestAnimationFrame(() => {
-        animateToSnapPoint(currentSnapIndex);
+        animateToSnapPoint(initialSnap);
       });
       return () => cancelAnimationFrame(frame);
     }
-    translateY.value = maxSnapHeight;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }, [open, isDynamic, measuredContentHeight]);
 
   useWebOverlayKeybindings(open, animateClose);
 

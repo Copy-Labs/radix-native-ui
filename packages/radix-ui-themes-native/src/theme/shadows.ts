@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type { ShadowTokens, ShadowToken } from './types';
 
 /**
@@ -140,7 +141,13 @@ export const getShadow = (
   const shadowSet = isDark ? shadows.dark : shadows.light;
   const shadowArray = shadowSet[shadowLevel];
   if (!shadowArray || shadowArray.length === 0) return null;
-  return shadowArray[0];
+  const token = shadowArray[0];
+  if (Platform.OS === 'android' && (isDark || token.boxShadow)) {
+    // RN 0.76+ New Architecture renders `boxShadow` natively on Android; emitting
+    // `elevation` alongside `boxShadow` draws double shadows and muddies dark surfaces.
+    return { ...token, elevation: 0 };
+  }
+  return token;
 };
 
 export const getShadows = (

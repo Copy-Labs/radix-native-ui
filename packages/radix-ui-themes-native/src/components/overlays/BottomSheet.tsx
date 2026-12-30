@@ -510,23 +510,39 @@ export const BottomSheetRoot = ({
     findNearestSnapIndex,
   ]);
 
-  // Reset animation when opening; snap the transform to the hidden position
-  // immediately whenever the sheet is closed (even for controlled/immediate
-  // closes) so the first frame of the next open never paints at the open
-  // position (that stale translateY was the re-open flicker).
+  // Reset animation when opening; wait for the first layout measurement when
+  // `dynamicSizing` is active and not yet measured so the very first open still
+  // slides smoothly up from off-screen. Always reset to `defaultSnapPoint` on open.
+  const hasAnimatedOpenRef = useRef(false);
+
   useEffect(() => {
-    if (open) {
+    if (!open) {
+      hasAnimatedOpenRef.current = false;
+      const hiddenOffset = maxSnapHeight || screenHeight;
+      translateY.setValue(hiddenOffset);
+      offsetRef.current = hiddenOffset;
+      return;
+    }
+
+    if (isDynamic && measuredContentHeight === 0) {
+      // Wait for first onLayout measurement inside Modal before sliding in
+      translateY.setValue(screenHeight);
+      offsetRef.current = screenHeight;
+      return;
+    }
+
+    if (!hasAnimatedOpenRef.current) {
+      hasAnimatedOpenRef.current = true;
+      const initialSnap = Math.min(defaultSnapPoint, Math.max(0, snapHeights.length - 1));
       translateY.setValue(maxSnapHeight);
       offsetRef.current = maxSnapHeight;
-      // Animate open on next animation frame instead of a 50ms timeout lag
       const frame = requestAnimationFrame(() => {
-        animateToSnapPoint(currentSnapIndex);
+        animateToSnapPoint(initialSnap);
       });
       return () => cancelAnimationFrame(frame);
     }
-    translateY.setValue(maxSnapHeight);
-    offsetRef.current = maxSnapHeight;
-  }, [open]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, isDynamic, measuredContentHeight]);
 
   useWebOverlayKeybindings(open, animateClose);
 

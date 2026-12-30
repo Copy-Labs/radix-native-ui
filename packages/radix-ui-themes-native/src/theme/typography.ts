@@ -26,15 +26,27 @@ export const SYSTEM_SERIF =
   }) ?? 'serif';
 
 const NUMERIC_WEIGHT_TO_KEY: Record<string, FontWeightKey> = {
+  '100': 'thin',
   '200': 'thin',
   '300': 'light',
   '400': 'regular',
+  normal: 'regular',
   '500': 'medium',
   '600': 'semibold',
   '700': 'bold',
+  bold: 'bold',
   '800': 'extrabold',
   '900': 'black',
 };
+
+/**
+ * Convert a React Native `fontWeight` style value (`'500'`, `'600'`, `'bold'`, etc.)
+ * into its semantic `FontWeightKey`.
+ */
+export function fontWeightToKey(fontWeight?: TextStyle['fontWeight']): FontWeightKey | undefined {
+  if (fontWeight === undefined || fontWeight === null) return undefined;
+  return NUMERIC_WEIGHT_TO_KEY[String(fontWeight)];
+}
 
 /**
  * Resolve `fontFamily` and `fontWeight` for a typography role token and requested weight.

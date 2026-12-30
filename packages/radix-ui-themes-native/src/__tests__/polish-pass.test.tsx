@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, StyleSheet, TextInput as RNTextInput } from 'react-native';
+import { Modal, Platform, StyleSheet, TextInput as RNTextInput } from 'react-native';
 import { render, fireEvent } from '@testing-library/react-native';
 import {
   AlertDialog,
@@ -11,10 +11,12 @@ import {
   Card,
   Dialog,
   Heading,
+  IconButton,
   Select,
   Text,
   TextArea,
   ThemeProvider,
+  getShadow,
   useToast,
 } from '../index';
 import { parseSnapPoint } from '../components/overlays/BottomSheet';
@@ -155,11 +157,69 @@ describe('Pre-release polish pass', () => {
       expect(StyleSheet.flatten(input.props.style).height).toBe(44);
 
       fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 72 } } });
-      expect(StyleSheet.flatten(input.props.style).height).toBe(92);
+      const expectedHeight = Platform.OS === 'ios' ? 72 : 88;
+      expect(StyleSheet.flatten(input.props.style).height).toBe(expectedHeight);
 
       // Clamps at maxHeight
       fireEvent(input, 'contentSizeChange', { nativeEvent: { contentSize: { width: 300, height: 300 } } });
       expect(StyleSheet.flatten(input.props.style).height).toBe(140);
+    });
+
+    it('uses theme-aware focus ring (no hardcoded blue) on monochrome gray theme and resolves Button/style fontWeight for Inter', () => {
+      const interWeights = {
+        regular: 'Inter_400Regular',
+        medium: 'Inter_500Medium',
+        semibold: 'Inter_600SemiBold',
+        bold: 'Inter_700Bold',
+      };
+
+      const { getByText, getByTestId, toJSON } = render(
+        <ThemeProvider
+          accentColor="gray"
+          highContrast
+          fonts={{ body: { fontFamily: 'Inter_400Regular', weights: interWeights } }}
+        >
+          <Button>Save Changes</Button>
+          <IconButton testID="surface-icon-btn" variant="surface" accessibilityLabel="Add">
+            <Text>+</Text>
+          </IconButton>
+          <Text testID="inline-bold" style={{ fontWeight: '600' }}>
+            Inline Semibold
+          </Text>
+          <TextArea autoGrow placeholder="Type message" />
+        </ThemeProvider>
+      );
+
+      // Button label resolves Inter_500Medium with no fontWeight override
+      const btnTextStyle = StyleSheet.flatten(getByText('Save Changes').props.style);
+      expect(btnTextStyle.fontFamily).toBe('Inter_500Medium');
+      expect(btnTextStyle.fontWeight).toBeUndefined();
+
+      // Inline style.fontWeight also translates to mapped face with fontWeight stripped
+      const inlineStyle = StyleSheet.flatten(getByTestId('inline-bold').props.style);
+      expect(inlineStyle.fontFamily).toBe('Inter_600SemiBold');
+      expect(inlineStyle.fontWeight).toBeUndefined();
+
+      // IconButton surface variant has 1px border
+      const iconBtnStyle = StyleSheet.flatten(getByTestId('surface-icon-btn').props.style);
+      expect(iconBtnStyle.borderWidth).toBe(1);
+
+      // Monochrome TextArea must not contain hardcoded Apple blue ring colors
+      const tree = JSON.stringify(toJSON());
+      expect(tree).not.toContain('rgba(0,122,255');
+      expect(tree).not.toContain('rgba(10,132,255');
+    });
+
+    it('strips Android elevation when boxShadow is present in getShadow() to avoid RN 0.81 double shadows', () => {
+      const origOS = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      try {
+        expect(getShadow(4, true)?.elevation).toBe(0);
+        expect(getShadow(4, false)?.elevation).toBe(0);
+        expect(getShadow(4, true)?.boxShadow).toBeTruthy();
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
+      }
     });
   });
 

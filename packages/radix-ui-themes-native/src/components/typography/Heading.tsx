@@ -1,11 +1,11 @@
 import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type StyleProp, type TextStyle, Text as RNText } from 'react-native';
+import { StyleSheet, type StyleProp, type TextStyle, Text as RNText } from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { Text } from './Text';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getColorScale } from '../../theme/color-helpers';
-import { resolveFontForWeight } from '../../theme/typography';
+import { fontWeightToKey, resolveFontForWeight } from '../../theme/typography';
 import { toNumericSize, type SizeInput } from '../../utils/size';
 
 type HeadingSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -97,9 +97,28 @@ const Heading = React.memo(
       const fontWeights = theme.typography.fontWeights;
       const headingFont = theme.typography.fonts.heading;
 
-      const resolvedFont = resolveFontForWeight(headingFont, weight, fontWeights, fontFamily, {
-        useTokenDefaultWeight: true,
-      });
+      const styleFlat = headingFont?.weights && style ? StyleSheet.flatten(style) : undefined;
+      const effectiveWeight =
+        (!fontFamily && !styleFlat?.fontFamily && styleFlat?.fontWeight
+          ? fontWeightToKey(styleFlat.fontWeight)
+          : undefined) ?? weight;
+
+      const resolvedFont = resolveFontForWeight(
+        headingFont,
+        effectiveWeight,
+        fontWeights,
+        fontFamily,
+        {
+          useTokenDefaultWeight: true,
+        }
+      );
+      const mappedWeightOverride: TextStyle | undefined =
+        headingFont?.weights &&
+        !fontFamily &&
+        !styleFlat?.fontFamily &&
+        resolvedFont.fontFamily !== undefined
+          ? { fontFamily: resolvedFont.fontFamily, fontWeight: undefined }
+          : undefined;
 
       const isThemeColor = Boolean(
         color &&
@@ -144,7 +163,7 @@ const Heading = React.memo(
         <Comp
           ref={ref}
           accessibilityRole="header"
-          style={[textStyle, style]}
+          style={mappedWeightOverride ? [textStyle, style, mappedWeightOverride] : [textStyle, style]}
           numberOfLines={resolvedNumberOfLines}
           {...rest}
         >

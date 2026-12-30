@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0-beta.2] - 2026-12-30
+
+### Fixed
+- **Android custom font-weight mapping across all components**:
+  - Updated `Button` and `Badge` to pass `weight="medium"` instead of hardcoding `fontWeight: '500'` in `style`, preventing Android from falling back to Roboto on custom fonts like Inter.
+  - Enhanced `Text` and `Heading` to automatically translate `style.fontWeight` into the configured `fonts.<role>.weights` face (stripping numeric `fontWeight`) so every component and inline style stays on the custom font face on Android.
+  - Applied `resolveFontForWeight` to `TextField` and `TextArea` labels, floating labels, inputs, and helper text.
+- **Android double shadows & dark-mode `elevation` leak**:
+  - Updated `getShadow()` to strip `elevation` (`elevation: 0`) on Android whenever `boxShadow` is present or in dark mode, preventing RN 0.81 New Architecture double shadows and muddy dark surfaces across `FloatingTabBar`, `BottomSheet`, `Card`, `Dialog`, `AlertDialog`, and `Popover`.
+- **`TextArea` & `TextField` theme fidelity, padding, and chat-composer ergonomics**:
+  - Replaced hardcoded Apple blue focus rings (`rgba(0,122,255,...)`) and neutral hex grays with mode-aware Radix theme tokens (`getColorAlpha` / `grayScale`), so monochrome gray themes never flash blue on focus.
+  - Removed double right padding (`40px` → clean symmetric `14–16px`).
+  - Fixed iOS `autoGrow` height overshoot (iOS `contentSize.height` already includes vertical padding).
+  - Added `slotAlign?: 'top' | 'center' | 'bottom'` on `TextArea` (defaulting to `'bottom'` when `autoGrow` is enabled so Send/Mic slots anchor cleanly at the bottom edge of multi-line messages).
+- **`BottomSheet` & `reanimated/BottomSheet` first-open `dynamicSizing` & snap reset**:
+  - Wait for the Modal's first `onLayout` measurement when `dynamicSizing` is enabled so the initial open slides smoothly up from off-screen, and reset `currentSnapIndex` to `defaultSnapPoint` on subsequent opens.
+- **`IconButton` & `Button` polish**:
+  - Fixed `IconButton variant="surface"` missing its `1px` border and refined `IconButton`'s `pressedScale` (`0.95`) / `pressedOpacity` (`0.9`) to match `Button`.
+  - Added `selectedRadius` to `Button`'s `getSizeValues` memoization dependencies.
+
 ## [0.2.0-beta.1] - 2026-12-30
 
 ### Added

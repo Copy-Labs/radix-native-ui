@@ -251,7 +251,7 @@ const Button = React.memo(
               borderRadius: selectedRadius === 'full' ? 9999 : radii,
             };
         }
-      }, [size, theme, radii]);
+      }, [size, theme, radii, selectedRadius]);
 
       const sizeValues = useMemo(() => getSizeValues(), [getSizeValues]);
 
@@ -330,7 +330,6 @@ const Button = React.memo(
         () => ({
           color: disabled ? grayAlpha['8'] : variantColors.textColor,
           fontSize: sizeValues.fontSize,
-          fontWeight: '500' as const,
         }),
         [disabled, grayAlpha, variantColors, sizeValues]
       );
@@ -388,7 +387,7 @@ const Button = React.memo(
         const labelProps = (labelContent as React.ReactElement).props as ButtonLabelProps;
 
         return (
-          <Text key="label" style={[textStyle, labelProps.style || {}]}>
+          <Text key="label" weight="medium" style={[textStyle, labelProps.style || {}]}>
             {labelProps.children}
           </Text>
         );
@@ -424,7 +423,11 @@ const Button = React.memo(
               {labelContent && renderLabel()}
 
               {/* Text Content (implicit from string children) */}
-              {textContent && <Text style={[textStyle]}>{textContent}</Text>}
+              {textContent && (
+                <Text weight="medium" style={[textStyle]}>
+                  {textContent}
+                </Text>
+              )}
 
               {/* Right Icons */}
               {rightIcons.map((icon, index) => renderIcon(icon, index))}

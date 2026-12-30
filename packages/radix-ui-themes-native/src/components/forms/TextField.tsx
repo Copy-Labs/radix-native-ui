@@ -18,6 +18,7 @@ import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { getMotionDuration } from '../../theme/motion';
 import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
+import { resolveFontForWeight } from '../../theme/typography';
 import { Color, RadiusSize } from '../../theme';
 import { Flex } from '../layout/Flex';
 
@@ -415,11 +416,16 @@ const TextFieldRoot = React.forwardRef<
     gap: sizeValues.paddingVertical / 2 || theme.space[1],
   };
 
-  // HTML mockup label: 13px, font-weight 600, color #6e6e73 (warm muted gray)
+  const bodyFont = theme.typography.fonts.body;
+  const fontWeights = theme.typography.fontWeights;
+  const resolvedLabelFont = resolveFontForWeight(bodyFont, 'semibold', fontWeights);
+  const resolvedMediumFont = resolveFontForWeight(bodyFont, 'medium', fontWeights);
+  const resolvedRegularFont = resolveFontForWeight(bodyFont, 'regular', fontWeights);
+
   const labelStyle = {
-    color: isDark ? '#a1a1a1' : '#6e6e73',
+    color: grayScale['11'],
     fontSize: 13,
-    fontWeight: '600' as const,
+    ...resolvedLabelFont,
   };
 
   // Modern variants follow the web-native design 1:1: 48px height, 16px text,
@@ -448,30 +454,21 @@ const TextFieldRoot = React.forwardRef<
     : theme.typography.fontSizes[Number(size) === 1 ? 2 : Number(size) === 3 ? 4 : 3].fontSize;
   const modernHeight = largeText ? 64 : Number(size) === 1 ? 40 : Number(size) === 3 ? 56 : 48;
   const surfaceFill = isDark ? grayScale[1] : '#ffffff';
-  // HTML mockup uses translucent fills that feel premium:
-  // Light: --fill: rgba(120, 120, 128, 0.10) for filled, rgba(60, 60, 67, 0.16) for outline border
-  // Dark:  --fill: rgba(255,255,255,0.07) for filled, rgba(255,255,255,0.16) for outline border
   const fieldFill = isUnderline
     ? 'transparent'
     : isFloating || variant === 'outline' || isFocused
       ? surfaceFill
       : variant === 'surface' || variant === 'soft'
         ? variantColors.backgroundColor
-        : isDark
-          ? 'rgba(255,255,255,0.07)'
-          : 'rgba(120,120,128,0.10)';
-  // HTML mockup border: rgba(60, 60, 67, 0.16) light / rgba(255,255,255,0.16) dark
-  const fieldBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(60,60,67,0.16)';
-  // HTML mockup focus ring: rgba(0, 122, 255, 0.14) — a very soft, diffused accent ring
-  // Error/success rings use soft translucent colors, not solid theme colors:
-  // Error: rgba(255, 59, 48, 0.12) — matches web-native box-shadow
-  // Success: rgba(52, 199, 89, 0.12) — matches web-native box-shadow
+        : grayAlpha['3'];
+  const fieldBorder = grayAlpha['6'];
+  const activeAlpha = getColorAlpha(theme, activeColor, mode);
   const ringColor =
     effectiveStatus === 'error'
-      ? 'rgba(255,59,48,0.12)'
+      ? getColorAlpha(theme, 'ruby', mode)['4']
       : effectiveStatus === 'success'
-        ? 'rgba(52,199,89,0.12)'
-        : statusColor ?? (isDark ? 'rgba(10,132,255,0.18)' : 'rgba(0,122,255,0.14)');
+        ? getColorAlpha(theme, 'green', mode)['4']
+        : activeAlpha[isDark ? '5' : '4'];
 
   const inputContainerBorderColor = () => {
     return 'transparent';
@@ -529,17 +526,17 @@ const TextFieldRoot = React.forwardRef<
       ? { borderCurve: 'continuous' as const }
       : null),
     paddingLeft: isUnderline ? 2 : 8,
-    paddingRight: isUnderline ? 2 : 20,
+    paddingRight: isUnderline ? 2 : 8,
     paddingVertical: 0,
   };
 
   const inputStyle = {
     fontSize: modernFontSize,
-    fontWeight: largeText ? ('600' as const) : undefined,
+    ...(largeText ? resolvedLabelFont : resolvedRegularFont),
     letterSpacing: largeText ? -0.9 : undefined,
     color: grayScale[12],
-    paddingLeft: isUnderline ? 2 : 8,
-    paddingRight: isUnderline ? 2 : 20,
+    paddingLeft: isUnderline ? 2 : 6,
+    paddingRight: isUnderline ? 2 : 8,
     paddingVertical: isUnderline ? 8 : isFloating ? 0 : 13,
     paddingTop: isFloating ? 22 : isUnderline ? 8 : undefined,
     paddingBottom: isFloating ? 8 : undefined,
@@ -548,11 +545,11 @@ const TextFieldRoot = React.forwardRef<
     borderRadius: fieldRadius,
   };
 
-  // HTML mockup helper text: 12px, color #8e8e93 (tertiary gray)
-  const messageColor = statusColor ?? (isDark ? '#7d7d82' : '#8e8e93');
+  const messageColor = statusColor ?? grayScale['10'];
   const errorStyle = {
     color: messageColor,
     fontSize: 12,
+    ...resolvedRegularFont,
   };
   const helperRowStyle: ViewStyle = {
     flexDirection: 'row',
@@ -561,20 +558,17 @@ const TextFieldRoot = React.forwardRef<
     gap: theme.space[2],
   };
   const counterStyle = {
-    color: isDark ? '#7d7d82' : '#8e8e93',
+    color: grayScale['9'],
     fontSize: 12,
+    ...resolvedRegularFont,
   };
   const floatingLabelStyle = {
     position: 'absolute' as const,
-    // Floating label left position matches the text's left padding (8px) so the label
-    // sits where the text starts before focus, and stays aligned after focus.
-    left: 16,
+    left: 14,
     top: largeText ? 26 : (isFloating ? 16 : 21),
-    color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
+    color: isFocused ? accentLine : grayScale['9'],
     fontSize: modernFontSize,
-    fontWeight: '500' as const,
-    // Match web-native: transform-origin: left top — scales down from the top-left corner,
-    // keeping the left edge anchored, so no translateX compensation is needed.
+    ...resolvedMediumFont,
     transformOrigin: 'left top',
     transform: [
       { translateY: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [0, largeText ? -28 : -11] }) },
@@ -595,7 +589,7 @@ const TextFieldRoot = React.forwardRef<
     defaultValue,
     onChangeText: handleChangeText,
     placeholder,
-    placeholderTextColor: isDark ? '#7d7d82' : '#8e8e93',
+    placeholderTextColor: grayScale['9'],
     editable: !disabled,
     secureTextEntry,
     keyboardType,

@@ -1,11 +1,17 @@
 import type { Color, ColorValue, FontWeightKey } from '../../theme/types';
 import React, { useMemo } from 'react';
-import { type StyleProp, type TextProps as RNTextProps, type TextStyle, Text as RNText } from 'react-native';
+import {
+  StyleSheet,
+  type StyleProp,
+  type TextProps as RNTextProps,
+  type TextStyle,
+  Text as RNText,
+} from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { PrimitiveText as RnText } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getColorScale } from '../../theme/color-helpers';
-import { resolveFontForWeight } from '../../theme/typography';
+import { fontWeightToKey, resolveFontForWeight } from '../../theme/typography';
 import { toNumericSize, type SizeInput } from '../../utils/size';
 
 type TextSize = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
@@ -111,8 +117,31 @@ const TextComponent = React.memo(
       const fontWeights = theme.typography.fontWeights;
       const bodyFont = theme.typography.fonts.body;
 
+      // When theme configures a per-weight font-family map (e.g. Inter on Android),
+      // also honor `style.fontWeight` if passed via style so no component or caller
+      // accidentally combines a mapped face with numeric fontWeight (which causes
+      // Android to fall back to Roboto).
+      const styleFlat = bodyFont?.weights && style ? StyleSheet.flatten(style) : undefined;
+      const effectiveWeight =
+        weight ??
+        (!fontFamily && !styleFlat?.fontFamily
+          ? fontWeightToKey(styleFlat?.fontWeight)
+          : undefined);
+
       // Resolve custom font face + weight (prevents Roboto fallback on Android)
-      const resolvedFont = resolveFontForWeight(bodyFont, weight, fontWeights, fontFamily);
+      const resolvedFont = resolveFontForWeight(
+        bodyFont,
+        effectiveWeight,
+        fontWeights,
+        fontFamily
+      );
+      const mappedWeightOverride: TextStyle | undefined =
+        bodyFont?.weights &&
+        !fontFamily &&
+        !styleFlat?.fontFamily &&
+        resolvedFont.fontFamily !== undefined
+          ? { fontFamily: resolvedFont.fontFamily, fontWeight: undefined }
+          : undefined;
 
       // Determine text color (mode-aware for Radix theme tokens, pass-through for custom color strings)
       const isThemeColor = Boolean(
@@ -164,7 +193,12 @@ const TextComponent = React.memo(
       const Comp = asChild ? Slot : RnText;
 
       return (
-        <Comp ref={ref} style={[textStyle, style]} numberOfLines={truncateLines} {...rest}>
+        <Comp
+          ref={ref}
+          style={mappedWeightOverride ? [textStyle, style, mappedWeightOverride] : [textStyle, style]}
+          numberOfLines={truncateLines}
+          {...rest}
+        >
           {children}
         </Comp>
       );

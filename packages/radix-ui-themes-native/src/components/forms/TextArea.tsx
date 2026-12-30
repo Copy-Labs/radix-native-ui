@@ -3,6 +3,7 @@ import React, { useState, Children, isValidElement, useMemo, useRef, useEffect }
 import {
   Animated,
   Easing,
+  Platform,
   StyleSheet,
   type StyleProp,
   type ViewStyle,
@@ -16,6 +17,7 @@ import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { getMotionDuration } from '../../theme/motion';
 import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
+import { resolveFontForWeight } from '../../theme/typography';
 import { Color, RadiusSize } from '../../theme';
 import { Flex } from '../layout/Flex';
 
@@ -100,6 +102,11 @@ interface TextAreaProps extends Omit<RNTextInputProps, 'multiline'> {
    * Maximum height in pixels before scrolling. Defaults to `160` when `autoGrow` is enabled, or `220` otherwise.
    */
   maxHeight?: number;
+  /**
+   * Vertical alignment for `TextArea.Slot` children.
+   * Defaults to `'bottom'` when `autoGrow` is enabled (chat composer ergonomics), or `'top'` otherwise.
+   */
+  slotAlign?: 'top' | 'center' | 'bottom';
   /**
    * Accessibility label
    */
@@ -237,6 +244,7 @@ const TextAreaRoot = React.forwardRef<
     autoGrow = false,
     minHeight,
     maxHeight,
+    slotAlign,
     onContentSizeChange,
     onFocus,
     onBlur,
@@ -381,15 +389,18 @@ const TextAreaRoot = React.forwardRef<
     gap: theme.space[2],
   };
 
-  // HTML mockup label: 13px, font-weight 600, color #6e6e73 (warm muted gray)
+  const bodyFont = theme.typography.fonts.body;
+  const fontWeights = theme.typography.fontWeights;
+  const resolvedLabelFont = resolveFontForWeight(bodyFont, 'semibold', fontWeights);
+  const resolvedMediumFont = resolveFontForWeight(bodyFont, 'medium', fontWeights);
+  const resolvedRegularFont = resolveFontForWeight(bodyFont, 'regular', fontWeights);
+
   const labelStyle = {
-    color: isDark ? '#a1a1a1' : '#6e6e73',
+    color: grayScale['11'],
     fontSize: 13,
-    fontWeight: '600' as const,
+    ...resolvedLabelFont,
   };
 
-  // Match the HTML mockup 1:1: 14px radius, translucent fills, soft focus ring.
-  // The HTML uses --radius: 14px which maps to radii[7] = 14.
   const isModern = true;
   const isUnderline = variant === 'underline';
   const isFloating = variant === 'floating';
@@ -401,36 +412,24 @@ const TextAreaRoot = React.forwardRef<
         ? theme.colors.green[9]
         : undefined;
   const accentLine = statusColor ?? accentColorScale['9'];
-  // Match the HTML mockup 1:1: 14px radius, translucent fills, soft focus ring.
-  // The HTML uses --radius: 14px. When the component's radius prop is explicitly set,
-  // use theme.radii[radius]; otherwise default to 14px to match the mockup.
   const modernRadius = radius && radius !== 'medium' ? theme.radii[radius] : 14;
   const modernFontSize = theme.typography.fontSizes[Number(size) === 1 ? 2 : Number(size) === 3 ? 4 : 3].fontSize;
   const surfaceFill = isDark ? grayScale[1] : '#ffffff';
-  // HTML mockup uses translucent fills that feel premium:
-  // Light: --fill: rgba(120, 120, 128, 0.10) for filled, rgba(60, 60, 67, 0.16) for outline border
-  // Dark:  --fill: rgba(255,255,255,0.07) for filled, rgba(255,255,255,0.16) for outline border
   const fieldFill = isUnderline
     ? 'transparent'
     : isFloating || variant === 'outline' || isFocused
       ? surfaceFill
       : variant === 'surface' || variant === 'soft'
         ? variantColors.backgroundColor
-        : isDark
-          ? 'rgba(255,255,255,0.07)'
-          : 'rgba(120,120,128,0.10)';
-  // HTML mockup border: rgba(60, 60, 67, 0.16) light / rgba(255,255,255,0.16) dark
-  const fieldBorder = isDark ? 'rgba(255,255,255,0.16)' : 'rgba(60,60,67,0.16)';
-  // HTML mockup focus ring: rgba(0, 122, 255, 0.14) — a very soft, diffused accent ring
-  // Error/success rings use soft translucent colors, not solid theme colors:
-  // Error: rgba(255, 59, 48, 0.12) — matches web-native box-shadow
-  // Success: rgba(52, 199, 89, 0.12) — matches web-native box-shadow
+        : grayAlpha['3'];
+  const fieldBorder = grayAlpha['6'];
+  const activeAlpha = getColorAlpha(theme, activeColor, mode);
   const ringColor =
     effectiveStatus === 'error'
-      ? 'rgba(255,59,48,0.12)'
+      ? getColorAlpha(theme, 'ruby', mode)['4']
       : effectiveStatus === 'success'
-        ? 'rgba(52,199,89,0.12)'
-        : statusColor ?? (isDark ? 'rgba(10,132,255,0.18)' : 'rgba(0,122,255,0.14)');
+        ? getColorAlpha(theme, 'green', mode)['4']
+        : activeAlpha[isDark ? '5' : '4'];
 
   const resolvedBorderRadius = isModern
     ? isUnderline
@@ -490,16 +489,25 @@ const TextAreaRoot = React.forwardRef<
     borderRadius: resolvedBorderRadius,
     ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
     paddingLeft: isModern ? (isUnderline ? 0 : 8) : undefined,
-    paddingRight: isModern ? (isUnderline ? 0 : 20) : undefined,
+    paddingRight: isModern ? (isUnderline ? 0 : 8) : undefined,
     paddingVertical: isModern ? 0 : undefined,
   };
 
+  const resolvedSlotAlign = slotAlign ?? (autoGrow ? 'bottom' : 'top');
+  const slotContainerAlignStyle: ViewStyle =
+    resolvedSlotAlign === 'bottom'
+      ? { alignItems: 'flex-end', alignSelf: 'flex-end', paddingBottom: 6 }
+      : resolvedSlotAlign === 'center'
+        ? { alignItems: 'center', alignSelf: 'center' }
+        : { alignItems: 'flex-start', alignSelf: 'flex-start', paddingTop: 8 };
+
   const inputStyle = {
     fontSize: isModern ? modernFontSize : sizeValues.fontSize,
+    ...resolvedRegularFont,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
     padding: isModern ? 0 : sizeValues.padding,
-    paddingLeft: isModern ? (isUnderline ? 0 : isFloating ? 8 : 8) : undefined,
-    paddingRight: isModern ? (isUnderline ? 0 : isFloating ? 20 : 20) : undefined,
+    paddingLeft: isModern ? (isUnderline ? 0 : 6) : undefined,
+    paddingRight: isModern ? (isUnderline ? 0 : 8) : undefined,
     paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : autoGrow ? 10 : 13) : undefined,
     paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : autoGrow ? 10 : 13) : undefined,
     textAlignVertical: autoGrow ? ('center' as const) : ('top' as const),
@@ -508,11 +516,11 @@ const TextAreaRoot = React.forwardRef<
     ...(autoGrow ? { height: grownHeight } : null),
   };
 
-  // HTML mockup helper text: 12px, color #8e8e93 (tertiary gray)
-  const messageColor = statusColor ?? (isDark ? '#7d7d82' : '#8e8e93');
+  const messageColor = statusColor ?? grayScale['10'];
   const errorStyle = {
     color: messageColor,
     fontSize: 12,
+    ...resolvedRegularFont,
   };
   const helperRowStyle: ViewStyle = {
     flexDirection: 'row',
@@ -521,20 +529,17 @@ const TextAreaRoot = React.forwardRef<
     gap: theme.space[2],
   };
   const counterStyle = {
-    color: isDark ? '#7d7d82' : '#8e8e93',
+    color: grayScale['9'],
     fontSize: 12,
+    ...resolvedRegularFont,
   };
   const floatingLabelStyle = {
     position: 'absolute' as const,
-    // Floating label left position matches the text's left padding (8px) so the label
-    // sits where the text starts before focus, and stays aligned after focus.
-    left: 8,
+    left: 14,
     top: isFloating ? 16 : 21,
-    color: isFocused ? accentLine : (isDark ? '#7d7d82' : '#8e8e93'),
+    color: isFocused ? accentLine : grayScale['9'],
     fontSize: modernFontSize,
-    fontWeight: '500' as const,
-    // Match web-native: transform-origin: left top — scales down from the top-left corner,
-    // keeping the left edge anchored, so no translateX compensation is needed.
+    ...resolvedMediumFont,
     transformOrigin: 'left top',
     transform: [
       { translateY: labelAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -11] }) },
@@ -559,7 +564,7 @@ const TextAreaRoot = React.forwardRef<
           )}
           {/* Left Slots */}
           {leftSlots.length > 0 && (
-            <View style={styles.leftSlots}>
+            <View style={[styles.leftSlots, slotContainerAlignStyle]}>
               {leftSlots.map((child, index) =>
                 isValidElement(child)
                   ? React.cloneElement(child as React.ReactElement<any>, {
@@ -578,7 +583,7 @@ const TextAreaRoot = React.forwardRef<
               value={value}
               onChangeText={handleChangeText}
               placeholder={placeholder}
-              placeholderTextColor={isModern ? (isDark ? '#7d7d82' : '#8e8e93') : neutralColor !== 'gray' ? theme.colors[neutralColor][12] + '99' : grayScale[9]}
+              placeholderTextColor={grayScale['9']}
               editable={!disabled}
               multiline={true}
               accessibilityLabel={accessibilityLabel || label}
@@ -589,7 +594,9 @@ const TextAreaRoot = React.forwardRef<
                 if (autoGrow) {
                   const measured = e.nativeEvent?.contentSize?.height;
                   if (typeof measured === 'number' && !Number.isNaN(measured)) {
-                    const pad = isUnderline ? 20 : isFloating ? 30 : 20;
+                    // On iOS multiline TextInput, contentSize.height already includes vertical padding.
+                    const pad =
+                      Platform.OS === 'ios' ? 0 : isUnderline ? 16 : isFloating ? 26 : 16;
                     const next = Math.min(
                       resolvedMaxHeight,
                       Math.max(resolvedMinHeight, Math.ceil(measured + pad))
@@ -613,7 +620,7 @@ const TextAreaRoot = React.forwardRef<
 
           {/* Right Slots */}
           {rightSlots.length > 0 && (
-            <View style={styles.rightSlots}>
+            <View style={[styles.rightSlots, slotContainerAlignStyle]}>
               {rightSlots.map((child, index) =>
                 isValidElement(child)
                   ? React.cloneElement(child as React.ReactElement<any>, {

@@ -166,7 +166,7 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       height: sizeValues.size,
       backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
-      borderWidth: variant === 'outline' ? 1 : 0,
+      borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
       // borderRadius: customBorderRadius !== undefined ? customBorderRadius : sizeValues.borderRadius,
       borderRadius: sizeValues.borderRadius,
       ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
@@ -202,8 +202,8 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
         accessibilityState={{ disabled }}
-        pressedScale={0.9}
-        pressedOpacity={0.8}
+        pressedScale={0.95}
+        pressedOpacity={0.9}
         animationDuration={100}
         hapticFeedback={hapticFeedback}
         {...rest}

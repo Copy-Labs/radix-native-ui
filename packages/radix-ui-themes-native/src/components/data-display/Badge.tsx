@@ -127,7 +127,6 @@ const Badge = React.forwardRef<any, BadgeProps>(
     const textStyle: TextStyle = {
       color: variantColors.textColor,
       fontSize: sizeValues.fontSize,
-      fontWeight: '500',
       lineHeight: numericSize === 1 ? sizeValues.fontSize * 1.3 : sizeValues.fontSize * 1.6,
     };
 
@@ -146,7 +145,9 @@ const Badge = React.forwardRef<any, BadgeProps>(
           // Text primitives (incl. mixed arrays like `{count} messages`) must be
           // wrapped in a Text host element; raw strings inside the badge View
           // crash with "Text strings must be rendered within a <Text> component".
-          <Text style={[styles.text, textStyle]}>{children}</Text>
+          <Text weight="medium" style={[textStyle]}>
+            {children}
+          </Text>
         ) : (
           children
         )}

@@ -79,6 +79,9 @@ import { TextArea } from 'radix-native-ui';
   <Prop name="maxHeight" type="number" default="160 (autoGrow) / 220">
     Maximum input height in pixels before scrolling.
   </Prop>
+  <Prop name="slotAlign" type="'top' | 'center' | 'bottom'" default="'bottom' (autoGrow) / 'top'">
+    Vertical alignment for `TextArea.Slot` children (anchors actions like Send/Mic to the bottom edge for multi-line chat composers).
+  </Prop>
   <Prop name="numberOfLines" type="number" default="4">
     Number of visible lines.
   </Prop>
