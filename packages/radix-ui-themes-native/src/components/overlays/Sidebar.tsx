@@ -20,15 +20,17 @@ import {
   StatusBar,
   type StyleProp,
   ViewStyle,
-  Pressable,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
+import { PrimitiveText } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { getGrayAlpha } from '../../theme/color-helpers';
-import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
+import { getAccentAlpha, getAccentColor, getGrayAlpha } from '../../theme/color-helpers';
+import { resolveFontForWeight } from '../../theme/typography';
+import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import { triggerHaptic } from '../../utils/haptics';
+import { ModalOverlayHost } from './ModalOverlayHost';
 
 // ============================================================================
 // Types
@@ -694,7 +696,7 @@ interface SidebarPortalProps {
 }
 
 export const SidebarPortal = ({ children }: SidebarPortalProps) => {
-  const { variant, open, modalVisible } = useSidebar();
+  const { variant, open, modalVisible, onOpenChange } = useSidebar();
 
   // Inline variants (push/under) render inside Sidebar.Container, never in a
   // Modal. The overlay Modal stays mounted through the closing animation
@@ -703,16 +705,18 @@ export const SidebarPortal = ({ children }: SidebarPortalProps) => {
     return null;
   }
 
+  const isVisible = modalVisible ?? open;
+
   return (
     <Modal
       transparent
-      visible={modalVisible ?? open}
+      visible={isVisible}
       animationType="none"
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
-      onRequestClose={() => {}}
+      onRequestClose={() => onOpenChange(false)}
     >
-      {children}
+      <ModalOverlayHost active={Boolean(isVisible)}>{children}</ModalOverlayHost>
     </Modal>
   );
 };
@@ -736,8 +740,8 @@ export const SidebarOverlay = ({ style, hapticFeedback = true }: SidebarOverlayP
     return null;
   }
 
-  // Use alpha black for overlay based on theme - matches radix-ui styling
-  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.6)' : 'rgba(10, 10, 10, 0.6)';
+  // Soft iOS-style scrim for overlay backdrop
+  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.42)';
 
   const handlePress = () => {
     onOpenChange(false);
@@ -781,28 +785,48 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
 
   // The overlay Modal spans the full screen (statusBarTranslucent), so the
   // drawer must pad itself away from the status bar / home indicator; its
-  // background still bleeds edge-to-edge. Inline variants sit inside the
-  // app's own layout, which already handles safe areas.
+  // background still bleeds edge-to-edge. Provide sensible iOS/Android
+  // fallbacks when safeAreaInsets is omitted so headers never collide with
+  // the status bar or Dynamic Island.
+  const defaultTopInset =
+    Platform.OS === 'ios' ? 54 : Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
+  const defaultBottomInset = Platform.OS === 'ios' ? 34 : Platform.OS === 'android' ? 16 : 0;
   const overlayInsets =
     variant === 'overlay'
       ? {
-          paddingTop:
-            safeAreaInsets?.top ?? (Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0),
-          paddingBottom: safeAreaInsets?.bottom ?? 0,
+          paddingTop: safeAreaInsets?.top ?? defaultTopInset,
+          paddingBottom: safeAreaInsets?.bottom ?? defaultBottomInset,
         }
       : undefined;
 
-  // Background color
+  // Background color & crisp hairline edge border
   const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  const hairlineBorderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
-  // Get shadow for current theme mode
+  // Get shadow for current theme mode (handles Android dark-mode elevation cleanly)
   const shadow = getShadow(6, isDark);
 
-  // Border radius based on side
-  const borderRadius =
+  // Continuous squircle corner radius & hairline border on the exposed vertical edge
+  const drawerRadius = Math.max(20, radii.large);
+  const edgeGeometry: ViewStyle =
     side === 'left'
-      ? { borderTopRightRadius: radii.large, borderBottomRightRadius: radii.large }
-      : { borderTopLeftRadius: radii.large, borderBottomLeftRadius: radii.large };
+      ? {
+          borderTopRightRadius: drawerRadius,
+          borderBottomRightRadius: drawerRadius,
+          borderCurve: 'continuous',
+          borderRightWidth: StyleSheet.hairlineWidth,
+          borderRightColor: hairlineBorderColor,
+        }
+      : {
+          borderTopLeftRadius: drawerRadius,
+          borderBottomLeftRadius: drawerRadius,
+          borderCurve: 'continuous',
+          borderLeftWidth: StyleSheet.hairlineWidth,
+          borderLeftColor: hairlineBorderColor,
+        };
+
+  const isInline = variant !== 'overlay';
+  const isStaticDrawer = variant === 'under' || variant === 'reveal';
 
   // One geometry for all variants: anchored flush with the edge, positioned
   // purely through the shared `slide` transform. The overlay Modal content
@@ -819,16 +843,16 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
           // Inline push rides above the shifting page; under/reveal render
           // below it so the drawer emerges from beneath (iOS paints in DOM
           // order — Container sequences that; Android mirrors via elevation).
-          zIndex: variant === 'under' || variant === 'reveal' ? 1 : 3,
-          elevation: variant === 'under' || variant === 'reveal' ? 1 : 3,
-          ...borderRadius,
+          zIndex: isStaticDrawer ? 1 : 3,
+          ...(isInline ? { elevation: isStaticDrawer ? 1 : 3 } : null),
+          ...edgeGeometry,
           ...(overlayInsets || {}),
           // `under`/`reveal` anchor the drawer statically at its edge — the
           // page slides aside over it, so the drawer appears to emerge from
           // underneath the page rather than off the screen edge. `under`
           // adds its own scale-up (0.9 → 1) as it is unmasked.
           transform: [
-            { translateX: variant === 'under' || variant === 'reveal' ? 0 : slide },
+            { translateX: isStaticDrawer ? 0 : slide },
             { scale: contentScale },
           ],
           ...(shadow || {}),
@@ -856,9 +880,7 @@ export const SidebarHeader = ({ children, style }: SidebarHeaderProps) => {
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
-  const borderColor = isDark
-    ? 'rgba(255, 255, 255, 0.1)'
-    : 'rgba(0, 0, 0, 0.1)';
+  const borderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
   return (
     <View
@@ -866,14 +888,65 @@ export const SidebarHeader = ({ children, style }: SidebarHeaderProps) => {
         styles.header,
         {
           paddingHorizontal: theme.space[4],
-          paddingVertical: theme.space[3],
-          borderBottomWidth: 1,
+          paddingTop: theme.space[3],
+          paddingBottom: theme.space[3],
+          marginBottom: theme.space[2],
+          borderBottomWidth: StyleSheet.hairlineWidth,
           borderBottomColor: borderColor,
         },
         style,
       ]}
     >
       {children}
+    </View>
+  );
+};
+
+// ============================================================================
+// Sidebar.Label - Muted section label
+// ============================================================================
+
+interface SidebarLabelProps {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const SidebarLabel = ({ children, style }: SidebarLabelProps) => {
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const grayScale = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
+  const resolvedFont = resolveFontForWeight(
+    theme.typography.fonts.body,
+    'semibold',
+    theme.typography.fontWeights
+  );
+
+  return (
+    <View
+      style={[
+        {
+          paddingHorizontal: theme.space[4],
+          paddingTop: theme.space[3],
+          paddingBottom: theme.space[1],
+        },
+        style,
+      ]}
+    >
+      {typeof children === 'string' || typeof children === 'number' ? (
+        <PrimitiveText
+          style={{
+            fontSize: 11,
+            letterSpacing: 0.6,
+            textTransform: 'uppercase',
+            color: grayScale[10],
+            ...resolvedFont,
+          }}
+        >
+          {children}
+        </PrimitiveText>
+      ) : (
+        children
+      )}
     </View>
   );
 };
@@ -887,6 +960,16 @@ interface SidebarItemProps {
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   hapticFeedback?: boolean;
+  /** Highlights the item as the currently active route/section. */
+  active?: boolean;
+  /** Optional leading icon element (auto-tinted to match active/inactive state). */
+  icon?: ReactNode;
+  /** Optional trailing accessory (badge, count, chevron). */
+  trailing?: ReactNode;
+  /** Disables interaction and dims the item. */
+  disabled?: boolean;
+  /** Whether pressing the item automatically closes the sidebar (default true). */
+  closeOnPress?: boolean;
 }
 
 export const SidebarItem = ({
@@ -894,37 +977,91 @@ export const SidebarItem = ({
   onPress,
   style,
   hapticFeedback = true,
+  active = false,
+  icon,
+  trailing,
+  disabled = false,
+  closeOnPress = true,
 }: SidebarItemProps) => {
-  const { onOpenChange, globalHaptics } = useSidebar();
+  const { onOpenChange, globalHaptics, radii } = useSidebar();
   const theme = useTheme();
   const mode = useThemeMode();
-  const isDark = mode === 'dark';
+  const grayScale = mode === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
+  const accentScale = getAccentColor(theme, mode);
+  const accentAlpha = getAccentAlpha(theme, mode);
 
   const handlePress = () => {
+    if (disabled) return;
     onPress?.();
-    onOpenChange(false);
+    if (closeOnPress) {
+      onOpenChange(false);
+    }
     if (globalHaptics && hapticFeedback) {
       triggerHaptic('selection');
     }
   };
 
+  const iconTint = active ? accentScale[11] : grayScale[10];
+  const renderedIcon =
+    icon && React.isValidElement(icon)
+      ? React.cloneElement(icon as React.ReactElement<any>, {
+          color: (icon as React.ReactElement<any>).props?.color ?? iconTint,
+          size: (icon as React.ReactElement<any>).props?.size ?? 18,
+        })
+      : icon;
+
+  const resolvedFont = resolveFontForWeight(
+    theme.typography.fonts.body,
+    active ? 'semibold' : 'medium',
+    theme.typography.fontWeights
+  );
+
   return (
-    <Pressable
-      style={({ pressed }: { pressed: boolean }) => [
+    <AnimatedPressable
+      onPress={handlePress}
+      disabled={disabled}
+      pressedScale={0.98}
+      pressedOpacity={0.85}
+      animationDuration={100}
+      hapticFeedback={false}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active, disabled }}
+      style={[
         styles.item,
         {
-          paddingHorizontal: theme.space[4],
-          paddingVertical: theme.space[3],
-          backgroundColor: pressed
-            ? (isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)')
-            : 'transparent',
+          marginHorizontal: theme.space[2],
+          marginVertical: 2,
+          paddingHorizontal: theme.space[3],
+          paddingVertical: 10,
+          minHeight: 42,
+          borderRadius: radii.medium,
+          borderCurve: 'continuous',
+          backgroundColor: active ? accentAlpha[3] : 'transparent',
+          gap: theme.space[3],
+          opacity: disabled ? 0.45 : 1,
         },
         style,
       ]}
-      onPress={handlePress}
     >
-      {children}
-    </Pressable>
+      {renderedIcon ? <View style={styles.itemIcon}>{renderedIcon}</View> : null}
+      <View style={styles.itemContent}>
+        {typeof children === 'string' || typeof children === 'number' ? (
+          <PrimitiveText
+            numberOfLines={1}
+            style={{
+              fontSize: 15,
+              color: active ? accentScale[11] : grayScale[12],
+              ...resolvedFont,
+            }}
+          >
+            {children}
+          </PrimitiveText>
+        ) : (
+          children
+        )}
+      </View>
+      {trailing ? <View style={styles.itemTrailing}>{trailing}</View> : null}
+    </AnimatedPressable>
   );
 };
 
@@ -941,22 +1078,55 @@ export const SidebarSeparator = ({ style }: SidebarSeparatorProps) => {
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
-  const borderColor = isDark
-    ? 'rgba(255, 255, 255, 0.1)'
-    : 'rgba(0, 0, 0, 0.1)';
+  const borderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
   return (
     <View
       style={[
         styles.separator,
         {
-          marginHorizontal: theme.space[4],
-          borderBottomWidth: 1,
-          borderBottomColor: borderColor,
+          marginHorizontal: theme.space[3],
+          marginVertical: theme.space[2],
+          backgroundColor: borderColor,
         },
         style,
       ]}
     />
+  );
+};
+
+// ============================================================================
+// Sidebar.Footer - Bottom-pinned footer section
+// ============================================================================
+
+interface SidebarFooterProps {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+export const SidebarFooter = ({ children, style }: SidebarFooterProps) => {
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
+
+  const borderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
+
+  return (
+    <View
+      style={[
+        styles.footer,
+        {
+          paddingHorizontal: theme.space[4],
+          paddingTop: theme.space[3],
+          paddingBottom: theme.space[2],
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: borderColor,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
   );
 };
 
@@ -1192,7 +1362,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     zIndex: 2,
-    elevation: 4,
+    flexDirection: 'column',
   },
   scrollContent: {
     flex: 1,
@@ -1205,10 +1375,27 @@ const styles = StyleSheet.create({
     // Styles defined inline
   },
   item: {
-    // Styles defined inline
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  itemIcon: {
+    width: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  itemTrailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
+  },
+  footer: {
+    marginTop: 'auto',
   },
   mainInline: {
     // Full-bleed page layer for the inline push/under variants. Absolute so
@@ -1233,8 +1420,10 @@ export const Sidebar = {
   Overlay: SidebarOverlay,
   Content: SidebarContent,
   Header: SidebarHeader,
+  Label: SidebarLabel,
   Item: SidebarItem,
   Separator: SidebarSeparator,
+  Footer: SidebarFooter,
   Main: SidebarMain,
   Backdrop: SidebarBackdrop,
   Container: SidebarContainer,
@@ -1248,8 +1437,10 @@ export type {
   SidebarOverlayProps,
   SidebarContentProps,
   SidebarHeaderProps,
+  SidebarLabelProps,
   SidebarItemProps,
   SidebarSeparatorProps,
+  SidebarFooterProps,
   SidebarMainProps,
   SidebarBackdropProps,
   SidebarContainerProps,

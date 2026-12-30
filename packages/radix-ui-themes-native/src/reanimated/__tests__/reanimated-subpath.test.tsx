@@ -190,10 +190,14 @@ describe('radix-native-ui/reanimated opt-in subpath', () => {
               <Sidebar.Header>
                 <Text>Workspace</Text>
               </Sidebar.Header>
-              <Sidebar.Item onPress={onItemPress}>
-                <Text>Settings</Text>
+              <Sidebar.Label>Navigation</Sidebar.Label>
+              <Sidebar.Item active onPress={onItemPress}>
+                Settings
               </Sidebar.Item>
               <Sidebar.Separator />
+              <Sidebar.Footer>
+                <Text>v0.2</Text>
+              </Sidebar.Footer>
             </Sidebar.Content>
             <Sidebar.Main>
               <Text>Main Page</Text>

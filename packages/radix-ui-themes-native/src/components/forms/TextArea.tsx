@@ -444,7 +444,7 @@ const TextAreaRoot = React.forwardRef<
     width: '100%',
     position: 'relative',
     flexDirection: 'row',
-    alignItems: autoGrow ? 'center' : 'flex-start',
+    alignItems: autoGrow ? 'stretch' : 'flex-start',
     justifyContent: 'space-between',
     borderWidth: isModern ? 0 : variant === 'soft' ? 1.4 : 2,
     borderColor: isModern ? 'transparent' : isFocused ? accentColorScale['8'] : 'transparent',
@@ -503,17 +503,22 @@ const TextAreaRoot = React.forwardRef<
 
   const inputStyle = {
     fontSize: isModern ? modernFontSize : sizeValues.fontSize,
+    ...(isModern ? { lineHeight: Math.round(modernFontSize * 1.375) } : null),
     ...resolvedRegularFont,
     color: isModern ? grayScale[12] : neutralColor !== 'gray' ? variantColors.textColor : grayScale[12],
     padding: isModern ? 0 : sizeValues.padding,
     paddingLeft: isModern ? (isUnderline ? 0 : 6) : undefined,
     paddingRight: isModern ? (isUnderline ? 0 : 8) : undefined,
-    paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : autoGrow ? 10 : 13) : undefined,
-    paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : autoGrow ? 10 : 13) : undefined,
-    textAlignVertical: autoGrow ? ('center' as const) : ('top' as const),
+    paddingTop: isModern ? (isUnderline ? 8 : isFloating ? 22 : autoGrow ? 11 : 13) : undefined,
+    paddingBottom: isModern ? (isUnderline ? 12 : isFloating ? 8 : autoGrow ? 11 : 13) : undefined,
+    textAlignVertical: 'top' as const,
     minHeight: resolvedMinHeight,
     maxHeight: resolvedMaxHeight,
-    ...(autoGrow ? { height: grownHeight } : null),
+    // On iOS & Android, a multiline TextInput without a pinned `height` natively
+    // grows and shrinks between `minHeight` and `maxHeight` via Yoga layout
+    // (avoiding iOS Fabric's 44px clipping bug when `height` is locked).
+    // On Web, HTML <textarea> needs explicit `height` driven by onContentSizeChange.
+    ...(autoGrow && Platform.OS === 'web' ? { height: grownHeight } : null),
   };
 
   const messageColor = statusColor ?? grayScale['10'];
@@ -577,7 +582,7 @@ const TextAreaRoot = React.forwardRef<
           )}
 
           {/* TextArea Input */}
-          <Flex direction={'row'} style={{ flex: 1 }} wrap={'wrap'}>
+          <View style={styles.inputWrapper}>
             <RadixTextInputPrimitive
               ref={ref}
               value={value}
@@ -591,12 +596,10 @@ const TextAreaRoot = React.forwardRef<
               accessibilityState={{ disabled }}
               style={[styles.input, inputStyle]}
               onContentSizeChange={(e) => {
-                if (autoGrow) {
+                if (autoGrow && Platform.OS === 'web') {
                   const measured = e.nativeEvent?.contentSize?.height;
                   if (typeof measured === 'number' && !Number.isNaN(measured)) {
-                    // On iOS multiline TextInput, contentSize.height already includes vertical padding.
-                    const pad =
-                      Platform.OS === 'ios' ? 0 : isUnderline ? 16 : isFloating ? 26 : 16;
+                    const pad = isUnderline ? 16 : isFloating ? 26 : 16;
                     const next = Math.min(
                       resolvedMaxHeight,
                       Math.max(resolvedMinHeight, Math.ceil(measured + pad))
@@ -616,7 +619,7 @@ const TextAreaRoot = React.forwardRef<
               }}
               {...rest}
             />
-          </Flex>
+          </View>
 
           {/* Right Slots */}
           {rightSlots.length > 0 && (
@@ -696,10 +699,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
   },
+  inputWrapper: {
+    flex: 1,
+    minWidth: 0,
+  },
   input: {
-    minWidth: '100%',
-    // width: '100%', // Using width causes the text to overflow the input field on android.
-    // minHeight: 100,
+    width: '100%',
   },
 });
 
