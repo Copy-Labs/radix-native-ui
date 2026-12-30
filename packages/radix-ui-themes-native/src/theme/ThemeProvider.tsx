@@ -3,13 +3,22 @@ import type { Theme, ThemeMode, Color, RadiusSize, ThemeAppearance, ThemeOptions
 import type { PanelBackground, SurfaceConfig } from './surfaces';
 import { createTheme } from './index';
 import { useDeviceColorScheme } from '../hooks/useColorScheme';
-import type { ToastConfig, ToastData, ToastOptions } from '../components/overlays/Toast.types';
+import type {
+  ResolvedToastConfig,
+  ToastConfig,
+  ToastController,
+  ToastData,
+  ToastOptions,
+  ToastPromiseOptions,
+  ToastVariant,
+} from '../components/overlays/Toast.types';
 import { DEFAULT_TOAST_CONFIG } from '../components/overlays/Toast.types';
 import { ToastViewport, markEvictionOnOverflow } from '../components/overlays/Toast';
 import {
   ToastOverlayRendererContext,
   useHasActiveModalHost,
 } from '../components/overlays/ModalOverlayHost';
+import { triggerHaptic } from '../utils/haptics';
 
 // Gray color type based on available options in the theme
 type GrayColor = 'mauve' | 'olive' | 'sage' | 'sand' | 'slate' | 'gray';
@@ -30,7 +39,7 @@ interface ThemeContextValue {
 }
 
 interface ToastStateContextValue {
-  toastConfig: Required<ToastConfig>;
+  toastConfig: ResolvedToastConfig;
   toasts: ToastData[];
 }
 
@@ -40,6 +49,10 @@ interface ToastActionsContextValue {
   removeToast: (id: string) => void;
   hideAllToasts: () => void;
   updateToast: (id: string, options: Partial<ToastOptions>) => void;
+  promiseToast: <T>(
+    promise: Promise<T> | (() => Promise<T>),
+    options: ToastPromiseOptions<T>
+  ) => Promise<T>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -168,51 +181,104 @@ export interface ThemeProviderProps {
   haptics?: boolean;
 }
 
+function fireToastHaptic(variant: ToastVariant) {
+  switch (variant) {
+    case 'success':
+      triggerHaptic('notificationSuccess');
+      break;
+    case 'error':
+      triggerHaptic('notificationError');
+      break;
+    case 'warning':
+      triggerHaptic('notificationWarning');
+      break;
+    case 'loading':
+      break;
+    default:
+      triggerHaptic('impactLight');
+      break;
+  }
+}
+
+function normalizeToastOption(
+  input: string | Omit<ToastOptions, 'variant'>
+): Omit<ToastOptions, 'variant'> {
+  return typeof input === 'string' ? { title: input } : input;
+}
+
 /**
  * Isolated root-only toast state host so toast updates never re-render
  * ThemeContext consumers across the application.
  */
 const RootToastHost: React.FC<{
   userToastConfig?: ToastConfig;
+  hapticsEnabled: boolean;
   children: ReactNode;
-}> = ({ userToastConfig, children }) => {
+}> = ({ userToastConfig, hapticsEnabled, children }) => {
   const [toasts, setToasts] = useState<ToastData[]>([]);
   const toastIdCounter = useRef(0);
 
-  const toastConfig = useMemo<Required<ToastConfig>>(
+  const toastConfig = useMemo<ResolvedToastConfig>(
     () => ({ ...DEFAULT_TOAST_CONFIG, ...userToastConfig }),
     [userToastConfig]
   );
 
   const toastConfigRef = useRef(toastConfig);
   toastConfigRef.current = toastConfig;
+  const hapticsEnabledRef = useRef(hapticsEnabled);
+  hapticsEnabledRef.current = hapticsEnabled;
 
   const showToast = useCallback((options: ToastOptions): string => {
     const cfg = toastConfigRef.current;
-    const id = `toast-${++toastIdCounter.current}`;
+    const id = options.id ?? `toast-${++toastIdCounter.current}`;
     const now = Date.now();
+    const variant = options.variant || cfg.defaultVariant;
+    const isLoading = variant === 'loading';
 
     const newToast: ToastData = {
       id,
       createdAt: now,
       title: options.title,
       description: options.description,
-      variant: options.variant || cfg.defaultVariant,
+      variant,
       color: options.color,
-      duration: options.duration ?? cfg.duration,
+      duration: options.duration ?? (isLoading ? Infinity : cfg.duration),
       position: options.position || cfg.position,
       action: options.action,
       onDismiss: options.onDismiss,
       onAutoClose: options.onAutoClose,
       accessibilityLabel: options.accessibilityLabel,
       icon: options.icon,
-      showClose: options.showClose ?? true,
+      showClose: options.showClose ?? !isLoading,
+      material: options.material,
       style: options.style,
       visible: true,
       isAnimating: false,
+      updateKey: 0,
     };
 
+    if (hapticsEnabledRef.current && cfg.hapticFeedback) {
+      fireToastHaptic(variant);
+    }
+
     setToasts((prev) => {
+      // Optional `id` deduplication: if an active toast with this ID already exists,
+      // update it in-place and bump `updateKey` to reset its countdown timer.
+      if (options.id !== undefined) {
+        const existingIdx = prev.findIndex((t) => t.id === options.id && !t.leaving);
+        if (existingIdx >= 0) {
+          return prev.map((t, i) =>
+            i === existingIdx
+              ? {
+                  ...newToast,
+                  createdAt: t.createdAt,
+                  updateKey: (t.updateKey ?? 0) + 1,
+                }
+              : t
+          );
+        }
+      }
+
       const samePosition = prev.filter((t) => t.position === newToast.position);
       const otherPosition = prev.filter((t) => t.position !== newToast.position);
 
@@ -241,12 +307,68 @@ const RootToastHost: React.FC<{
   }, []);
 
   const updateToast = useCallback((id: string, options: Partial<ToastOptions>) => {
-    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, ...options } : t)));
+    if (options.variant && hapticsEnabledRef.current && toastConfigRef.current.hapticFeedback) {
+      fireToastHaptic(options.variant);
+    }
+    setToasts((prev) =>
+      prev.map((t) =>
+        t.id === id
+          ? {
+              ...t,
+              ...options,
+              updateKey: (t.updateKey ?? 0) + 1,
+            }
+          : t
+      )
+    );
   }, []);
 
+  const promiseToast = useCallback(
+    async <T,>(
+      promiseOrFactory: Promise<T> | (() => Promise<T>),
+      options: ToastPromiseOptions<T>
+    ): Promise<T> => {
+      const loadingOpts = normalizeToastOption(options.loading);
+      const id = showToast({
+        ...loadingOpts,
+        variant: 'loading',
+        duration: loadingOpts.duration ?? Infinity,
+        showClose: loadingOpts.showClose ?? false,
+      });
+
+      try {
+        const result = await (typeof promiseOrFactory === 'function'
+          ? promiseOrFactory()
+          : promiseOrFactory);
+        const resolvedSpec =
+          typeof options.success === 'function' ? options.success(result) : options.success;
+        const successOpts = normalizeToastOption(resolvedSpec);
+        updateToast(id, {
+          ...successOpts,
+          variant: 'success',
+          duration: successOpts.duration ?? toastConfigRef.current.duration,
+          showClose: successOpts.showClose ?? true,
+        });
+        return result;
+      } catch (err) {
+        const rejectedSpec =
+          typeof options.error === 'function' ? options.error(err) : options.error;
+        const errorOpts = normalizeToastOption(rejectedSpec);
+        updateToast(id, {
+          ...errorOpts,
+          variant: 'error',
+          duration: errorOpts.duration ?? toastConfigRef.current.duration,
+          showClose: errorOpts.showClose ?? true,
+        });
+        throw err;
+      }
+    },
+    [showToast, updateToast]
+  );
+
   const toastActionsValue = useMemo<ToastActionsContextValue>(
-    () => ({ showToast, hideToast, removeToast, hideAllToasts, updateToast }),
-    [showToast, hideToast, removeToast, hideAllToasts, updateToast]
+    () => ({ showToast, hideToast, removeToast, hideAllToasts, updateToast, promiseToast }),
+    [showToast, hideToast, removeToast, hideAllToasts, updateToast, promiseToast]
   );
 
   const toastStateValue = useMemo<ToastStateContextValue>(
@@ -412,7 +534,9 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
 
   return (
     <ThemeContext.Provider value={value}>
-      <RootToastHost userToastConfig={userToastConfig}>{children}</RootToastHost>
+      <RootToastHost userToastConfig={userToastConfig} hapticsEnabled={resolvedHaptics}>
+        {children}
+      </RootToastHost>
     </ThemeContext.Provider>
   );
 };
@@ -468,22 +592,36 @@ export const useSurfaceConfig = (): SurfaceConfig | undefined => {
  * Hook to access toast functionality. Subscribes only to stable toast actions,
  * so callers never re-render when toasts are shown, updated, or dismissed.
  */
-export const useToast = () => {
-  const { showToast, hideToast, hideAllToasts, updateToast } = useToastActionsContext();
+export const useToast = (): ToastController => {
+  const { showToast, hideToast, hideAllToasts, updateToast, promiseToast } =
+    useToastActionsContext();
 
-  return useMemo(
+  return useMemo<ToastController>(
     () => ({
       show: showToast,
-      success: (options: Omit<ToastOptions, 'variant'>) => showToast({ ...options, variant: 'success' }),
-      error: (options: Omit<ToastOptions, 'variant'>) => showToast({ ...options, variant: 'error' }),
-      warning: (options: Omit<ToastOptions, 'variant'>) => showToast({ ...options, variant: 'warning' }),
-      info: (options: Omit<ToastOptions, 'variant'>) => showToast({ ...options, variant: 'info' }),
-      accent: (options: Omit<ToastOptions, 'variant'>) => showToast({ ...options, variant: 'accent' }),
+      success: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({ ...options, variant: 'success' }),
+      error: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({ ...options, variant: 'error' }),
+      warning: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({ ...options, variant: 'warning' }),
+      info: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({ ...options, variant: 'info' }),
+      accent: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({ ...options, variant: 'accent' }),
+      loading: (options: Omit<ToastOptions, 'variant'>) =>
+        showToast({
+          duration: Infinity,
+          showClose: false,
+          ...options,
+          variant: 'loading',
+        }),
+      promise: promiseToast,
       hide: hideToast,
       hideAll: hideAllToasts,
       update: updateToast,
     }),
-    [showToast, hideToast, hideAllToasts, updateToast]
+    [showToast, hideToast, hideAllToasts, updateToast, promiseToast]
   );
 };
 

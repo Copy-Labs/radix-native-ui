@@ -5,11 +5,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
+  AlertDialog,
   Badge,
   Box,
   Button,
   Card,
   ContextMenu,
+  Dialog,
   DropdownMenu,
   Flex,
   Heading,
@@ -91,6 +93,9 @@ export default function ReanimatedPolishShowcase() {
   const [cadence, setCadence] = useState('weekly');
   const [showGrid, setShowGrid] = useState(true);
   const [pinnedNote, setPinnedNote] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState('AFriB Mobile');
 
   return (
     <PageContainer>
@@ -442,11 +447,79 @@ export default function ReanimatedPolishShowcase() {
               </Flex>
 
               <ThemeProvider accentColor="gray" highContrast>
-                <Flex direction="row" gap={10} align="center">
-                  <Button onPress={() => toast.success({ title: 'Monochrome CTA pressed' })}>
+                <Flex direction="row" gap={10} align="center" wrap="wrap">
+                  <Button
+                    onPress={() =>
+                      toast.success({
+                        id: 'monochrome-cta',
+                        title: 'Monochrome CTA pressed',
+                        description: 'Tap again to see id deduplication (no duplicates)',
+                        material: surfaceMode,
+                      })
+                    }
+                  >
                     Monochrome Primary
                   </Button>
-                  <Button variant="outline">Outline</Button>
+                  <Button
+                    variant="outline"
+                    onPress={() => {
+                      toast.info({
+                        title: 'Sync started',
+                        description: 'Fetching workspace changes…',
+                        material: surfaceMode,
+                      });
+                      setTimeout(
+                        () =>
+                          toast.warning({
+                            title: 'Low balance',
+                            description: 'Top up before the next billing cycle.',
+                            action: {
+                              label: 'Top up',
+                              onPress: () =>
+                                toast.success({
+                                  title: 'Redirecting to billing',
+                                  material: surfaceMode,
+                                }),
+                            },
+                            material: surfaceMode,
+                          }),
+                        220
+                      );
+                      setTimeout(
+                        () =>
+                          toast.success({
+                            title: 'Invoice settled',
+                            description: 'Tap the stacked deck to fan open, or swipe down!',
+                            material: surfaceMode,
+                          }),
+                        440
+                      );
+                    }}
+                  >
+                    Stack 3 Toasts
+                  </Button>
+                  <Button
+                    variant="soft"
+                    color="gray"
+                    onPress={() => {
+                      toast.promise(
+                        new Promise<string>((resolve) =>
+                          setTimeout(() => resolve('₦145,000'), 1400)
+                        ),
+                        {
+                          loading: { title: 'Settling transfer…', material: surfaceMode },
+                          success: (amt) => ({
+                            title: 'Transfer complete',
+                            description: `${amt} settled to beneficiary.`,
+                            material: surfaceMode,
+                          }),
+                          error: 'Transfer failed',
+                        }
+                      );
+                    }}
+                  >
+                    Promise Toast
+                  </Button>
                 </Flex>
               </ThemeProvider>
             </Flex>
@@ -758,6 +831,91 @@ export default function ReanimatedPolishShowcase() {
                     </ContextMenu.Content>
                   </ContextMenu.Portal>
                 </ContextMenu.Root>
+              </Flex>
+
+              <Separator />
+
+              {/* iOS 26 Dialog & AlertDialog */}
+              <Flex direction="row" gap={10} wrap="wrap">
+                <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <Dialog.Trigger>
+                    <Button variant="soft" color="gray" size={2}>
+                      Open Dialog
+                    </Button>
+                  </Dialog.Trigger>
+                  <Dialog.Portal>
+                    <Dialog.Overlay />
+                    <Dialog.Content>
+                      <Dialog.Title>Rename Workspace</Dialog.Title>
+                      <Dialog.Description>
+                        Update the name shown across your team and shared links.
+                      </Dialog.Description>
+                      <Box style={{ marginTop: 12 }}>
+                        <TextField
+                          variant="surface"
+                          placeholder="Workspace name"
+                          value={workspaceName}
+                          onChangeText={setWorkspaceName}
+                        />
+                      </Box>
+                      <Dialog.Footer>
+                        <Dialog.Close>Cancel</Dialog.Close>
+                        <Dialog.Action
+                          onPress={() =>
+                            toast.success({
+                              title: 'Workspace renamed',
+                              description: workspaceName,
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Save
+                        </Dialog.Action>
+                      </Dialog.Footer>
+                    </Dialog.Content>
+                  </Dialog.Portal>
+                </Dialog.Root>
+
+                <AlertDialog.Root open={alertOpen} onOpenChange={setAlertOpen}>
+                  <AlertDialog.Trigger>
+                    <Button variant="soft" color="red" size={2}>
+                      Open AlertDialog
+                    </Button>
+                  </AlertDialog.Trigger>
+                  <AlertDialog.Portal>
+                    <AlertDialog.Overlay />
+                    <AlertDialog.Content>
+                      <AlertDialog.Title>Delete Workspace?</AlertDialog.Title>
+                      <AlertDialog.Description>
+                        This will permanently remove all projects, billing history, and team
+                        access. This action cannot be undone.
+                      </AlertDialog.Description>
+                      <AlertDialog.Footer>
+                        <AlertDialog.Cancel
+                          onPress={() =>
+                            toast.info({
+                              title: 'Deletion cancelled',
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Cancel
+                        </AlertDialog.Cancel>
+                        <AlertDialog.Action
+                          color="red"
+                          onPress={() =>
+                            toast.error({
+                              title: 'Workspace deleted',
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Delete
+                        </AlertDialog.Action>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Content>
+                  </AlertDialog.Portal>
+                </AlertDialog.Root>
               </Flex>
             </Flex>
           </Card>

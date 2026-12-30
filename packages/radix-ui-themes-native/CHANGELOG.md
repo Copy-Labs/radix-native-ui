@@ -15,7 +15,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Wired `panelBackground` and `surfaces` into `ThemeProvider` (with inheritance across nested providers) and exported `usePanelBackground()` and `useSurfaceConfig()`.
   - Added optional per-surface `material?: 'solid' | 'blur' | 'glass'` prop and `SurfaceBackdrop` integration across all 10 elevated surfaces: `FloatingTabBar` (core + Reanimated), `BottomSheet` (core + Reanimated), `Sidebar` (core + Reanimated), `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`.
   - Declared `expo-blur` and `expo-glass-effect` as optional peer dependencies (`peerDependenciesMeta.*.optional = true`) while keeping the default `radix-native-ui` entry 100% zero-dependency.
-- **Documentation**: Updated Mintlify guides for `ThemeProvider`, `FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`.
+- **iOS Anchor-Origin Overlay Bloom & Concentric Radii (`Popover`, `DropdownMenu`, `ContextMenu`, `Select`)**:
+  - Upgraded `useOverlayPopInAnimation` to compute native `transformOrigin` from resolved `actualSide` + `align` with spring bloom physics (`scale: 0.78 -> 1` + directional micro-slide) identically on iOS, Android, and Web (respecting `useReducedMotion()`).
+  - Upgraded outer floating cards to `20px` continuous squircle corners with concentric `14px` inner item rows.
+- **Sonner / iOS Notification Center `Toast` Upgrade**:
+  - Added collapsed depth-stacking (`toastConfig.stackBehavior: 'collapsed' | 'expanded'`, defaulting to `'collapsed'` fanned deck with tap/pull-to-expand and `"Show less"` / `"Clear all"` controls).
+  - Added built-in zero-dependency semantic status icon badges (`success`, `error`, `warning`, `info`, `loading`) with high-contrast neutral titles, soft pill `action` buttons, calm circular `close` buttons, and `20px` continuous squircle corners.
+  - Added natural directional swipe-to-dismiss (up for `top`, down for `bottom`, plus left/right horizontal) with velocity flick detection and live drag fade.
+  - Added `toast.loading()`, `toast.promise()`, `id` deduplication (`toast.show({ id })`), per-toast `material` / `toastConfig.material`, and real variant-aware haptics wired to `toastConfig.hapticFeedback`.
+- **iOS 26 `Dialog` & `AlertDialog` Redesign**:
+  - Upgraded `Dialog.Content` and `AlertDialog.Content` to iOS 26 `28px` continuous squircle corners, focused `AlertDialog` proportions (`maxWidth: 324`), signature `1.08 -> 1` spring settle on `AlertDialog`, smooth `150ms` modal exit animations, `size={3}` body typography, and trailing-safe `Dialog.Title` spacing.
+  - Added `Dialog.Footer` and `AlertDialog.Footer` (`layout: 'equal' | 'row' | 'stacked'`) with equal-width `radius="full"` pill action buttons.
+  - Fixed `AlertDialog.Cancel` silently dropping caller `onPress` callbacks and added `asChild` support to `AlertDialog.Cancel` and `AlertDialog.Action`.
+- **Documentation**: Updated Mintlify guides for `ThemeProvider`, `Installation`, `Hooks`, `Motion`, `FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`, plus `AGENTS.md` and package READMEs.
 
 ## [0.2.3] - 2026-12-30
 

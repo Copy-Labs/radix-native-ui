@@ -15,6 +15,8 @@ Radix Themes Native requires the following peer dependencies:
 | `react-native` | >= 0.76 | Yes |
 | `expo` | >= 51 | Optional |
 | `expo-haptics` | >= 12.0.0 | Optional |
+| `expo-blur` | >= 14.0.0 | Optional (for native GPU blur via `ThemeProvider surfaces`) |
+| `expo-glass-effect` | >= 0.1.0 | Optional (for iOS 26+ Liquid Glass via `ThemeProvider surfaces`) |
 | `react-native-reanimated` | >= 3.16 \|\| >= 4.0 | Optional (only for `radix-native-ui/reanimated`) |
 | `react-native-gesture-handler` | >= 2.20 | Optional (only for `radix-native-ui/reanimated`) |
 
@@ -70,6 +72,16 @@ npx expo install react-native-reanimated react-native-gesture-handler
 ```
 
 Then import those components from `radix-native-ui/reanimated`. See the [Motion & Reanimated Guide](/guides/motion).
+
+### Native GPU Blur & iOS 26 Liquid Glass (`expo-blur` / `expo-glass-effect`)
+
+If you want opt-in native GPU backdrop blur (`UIVisualEffectView` / Android RenderEffect) and iOS 26+ Liquid Glass across `FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`:
+
+```bash
+npx expo install expo-blur expo-glass-effect
+```
+
+Then pass `panelBackground="translucent"` and `surfaces={{ blurComponent: BlurView, glassComponent: GlassView, isGlassAvailable: isLiquidGlassAvailable }}` to your root `<ThemeProvider>`. See [ThemeProvider](/theming/theme-provider#opt-in-native-gpu-blur--ios-26-liquid-glass).
 
 ### Safe Area Context
 

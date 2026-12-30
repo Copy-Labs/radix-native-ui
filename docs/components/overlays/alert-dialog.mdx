@@ -61,7 +61,11 @@ The backdrop that dims the background.
 
 ### AlertDialog.Content
 
-The alert dialog content container.
+Focused iOS 26 alert surface (`maxWidth: 324`, `28px` continuous squircle corners, signature `1.08 -> 1` spring settle entrance and smooth `150ms` exit).
+
+### AlertDialog.Footer
+
+iOS 26 equal-width pill action bar (`layout: 'equal' | 'stacked' | 'row'`).
 
 ### AlertDialog.Title
 
@@ -191,11 +195,31 @@ Element that confirms the action.
   </Prop>
 </PropTable>
 
+### AlertDialog.Footer
+
+<PropTable>
+  <Prop name="children" type="ReactNode">
+    Footer actions (`AlertDialog.Cancel` and `AlertDialog.Action`).
+  </Prop>
+  <Prop name="layout" type="'equal' | 'stacked' | 'row'" default="'equal'">
+    Button layout — `'equal'` renders iOS 26 equal-width pill buttons side by side.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles.
+  </Prop>
+</PropTable>
+
 ### AlertDialog.Cancel
 
 <PropTable>
   <Prop name="children" type="ReactNode">
-    Cancel button content (defaults to 'Cancel').
+    Cancel button content (defaults to `'Cancel'`).
+  </Prop>
+  <Prop name="asChild" type="boolean" default="true">
+    Clones a React element child (such as a custom `<Button>`) without nesting buttons.
+  </Prop>
+  <Prop name="onPress" type="() => void">
+    Optional callback invoked before closing the dialog.
   </Prop>
 </PropTable>
 
@@ -205,8 +229,11 @@ Element that confirms the action.
   <Prop name="children" type="ReactNode">
     Action button content.
   </Prop>
+  <Prop name="asChild" type="boolean" default="true">
+    Clones a React element child without nesting buttons.
+  </Prop>
   <Prop name="onPress" type="() => void">
-    Callback when button is pressed.
+    Callback executed before closing. Destructive colors (`red`, `ruby`, `crimson`) automatically fire a subtle warning haptic.
   </Prop>
 </PropTable>
 

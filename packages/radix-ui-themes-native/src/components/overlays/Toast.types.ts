@@ -1,18 +1,35 @@
 import type { StyleProp, ViewStyle, TextStyle } from 'react-native';
 import type { Color } from '../../theme';
-import { ReactNode } from 'react';
+import type { SurfaceMaterial } from '../../theme/surfaces';
+import type { ReactNode } from 'react';
 
 // ============================================================================
 // Toast Variants
 // ============================================================================
 
-export type ToastVariant = 'default' | 'success' | 'error' | 'warning' | 'info' | 'accent';
+export type ToastVariant =
+  | 'default'
+  | 'success'
+  | 'error'
+  | 'warning'
+  | 'info'
+  | 'accent'
+  | 'loading';
 
 // ============================================================================
-// Toast Position
+// Toast Position & Stack Behavior
 // ============================================================================
 
 export type ToastPosition = 'top' | 'bottom';
+
+/**
+ * How multiple simultaneous toasts render:
+ * - `'collapsed'` (default): iOS Notification Center / Sonner depth-stacked deck
+ *   where the newest toast sits in front and older toasts peek behind at subtle scale.
+ *   Tap (or pull inward) to fan all toasts open; tap "Show less" to collapse back.
+ * - `'expanded'`: Classic vertical list showing every toast at full height.
+ */
+export type ToastStackBehavior = 'collapsed' | 'expanded';
 
 // ============================================================================
 // Toast Action
@@ -34,6 +51,13 @@ export interface ToastAction {
 // ============================================================================
 
 export interface ToastOptions {
+  /**
+   * Optional stable identifier for deduplication.
+   * When a visible toast with the same `id` already exists, it updates in-place
+   * and resets its auto-dismiss timer instead of spawning a duplicate.
+   */
+  id?: string;
+
   /**
    * Toast title (required)
    */
@@ -89,20 +113,45 @@ export interface ToastOptions {
   accessibilityLabel?: string;
 
   /**
-   * Custom icon (React node)
+   * Custom icon (React node). Omit for automatic semantic status badges on
+   * `success` / `error` / `warning` / `info` / `loading`, or pass `null` to hide.
    */
-  icon?: ReactNode;
+  icon?: ReactNode | null;
 
   /**
    * Whether to show close button
-   * @default true
+   * @default true (false for `loading` variant)
    */
   showClose?: boolean;
+
+  /**
+   * Optional per-toast surface material override (`'solid' | 'blur' | 'glass'`).
+   * Overrides `toastConfig.material` and `ThemeProvider` `panelBackground`.
+   */
+  material?: SurfaceMaterial;
 
   /**
    * Custom style for the toast container
    */
   style?: StyleProp<ViewStyle>;
+}
+
+/**
+ * Configuration for `toast.promise(promise, options)`.
+ */
+export interface ToastPromiseOptions<T = unknown> {
+  /** Loading toast title or full options while the promise is pending. */
+  loading: string | Omit<ToastOptions, 'variant'>;
+  /** Success toast title, options, or resolver called with the resolved value. */
+  success:
+    | string
+    | Omit<ToastOptions, 'variant'>
+    | ((data: T) => string | Omit<ToastOptions, 'variant'>);
+  /** Error toast title, options, or resolver called with the rejection reason. */
+  error:
+    | string
+    | Omit<ToastOptions, 'variant'>
+    | ((error: unknown) => string | Omit<ToastOptions, 'variant'>);
 }
 
 // ============================================================================
@@ -171,14 +220,19 @@ export interface ToastData extends Required<Pick<ToastOptions, 'title'>> {
   accessibilityLabel?: string;
 
   /**
-   * Custom icon
+   * Custom icon (`null` suppresses the built-in semantic badge)
    */
-  icon?: ReactNode;
+  icon?: ReactNode | null;
 
   /**
    * Show close button
    */
   showClose: boolean;
+
+  /**
+   * Per-toast surface material override
+   */
+  material?: SurfaceMaterial;
 
   /**
    * Custom style
@@ -194,6 +248,12 @@ export interface ToastData extends Required<Pick<ToastOptions, 'title'>> {
    * Animation state
    */
   isAnimating: boolean;
+
+  /**
+   * Incremented when an existing toast is updated in-place (via `id` dedup or `toast.update`)
+   * so the auto-dismiss countdown cleanly resets.
+   */
+  updateKey?: number;
 
   /**
    * Internal: dismissal was requested (hide/hideAll/max-visible eviction).
@@ -249,7 +309,23 @@ export interface ToastConfig {
    * @default true
    */
   hapticFeedback?: boolean;
+
+  /**
+   * Stack layout behavior for multiple simultaneous toasts (`'collapsed'` | `'expanded'`).
+   * @default 'collapsed'
+   */
+  stackBehavior?: ToastStackBehavior;
+
+  /**
+   * Optional default surface material override for all toasts (`'solid' | 'blur' | 'glass'`).
+   * Omit to inherit from `ThemeProvider` `panelBackground` / `surfaces`.
+   */
+  material?: SurfaceMaterial;
 }
+
+export type ResolvedToastConfig = Required<Omit<ToastConfig, 'material'>> & {
+  material?: SurfaceMaterial;
+};
 
 // ============================================================================
 // Toast Controller (returned by useToast)
@@ -288,6 +364,20 @@ export interface ToastController {
   accent: (options: Omit<ToastOptions, 'variant'>) => string;
 
   /**
+   * Show a loading toast (defaults to `duration: Infinity`, `showClose: false`)
+   */
+  loading: (options: Omit<ToastOptions, 'variant'>) => string;
+
+  /**
+   * Bind a toast to an async promise: shows a loading toast, then morphs in-place
+   * to `success` or `error` when settled.
+   */
+  promise: <T>(
+    promise: Promise<T> | (() => Promise<T>),
+    options: ToastPromiseOptions<T>
+  ) => Promise<T>;
+
+  /**
    * Hide a specific toast by ID
    */
   hide: (id: string) => void;
@@ -311,7 +401,7 @@ export interface ToastContextValue {
   /**
    * Current toast configuration
    */
-  config: Required<ToastConfig>;
+  config: ResolvedToastConfig;
 
   /**
    * Array of active toasts
@@ -364,12 +454,37 @@ export interface ToastRootProps {
   /**
    * Config for styling
    */
-  config: Required<ToastConfig>;
+  config: ResolvedToastConfig;
 
   /**
-   * Visual index in the stack (0 = the toast at the screen edge).
+   * Visual index in the stack (0 = first rendered in container).
    */
   index: number;
+
+  /**
+   * Distance from the front (newest) toast in this position's stack (0 = front).
+   */
+  depth?: number;
+
+  /**
+   * Total active (non-leaving) toasts in this position's stack.
+   */
+  stackCount?: number;
+
+  /**
+   * Whether the stack is currently collapsed into a fanned deck.
+   */
+  collapsed?: boolean;
+
+  /**
+   * Called when a collapsed multi-toast stack is tapped or pulled inward to expand.
+   */
+  onExpandStack?: () => void;
+
+  /**
+   * Reports the measured height of the front toast so the collapsed deck sizes cleanly.
+   */
+  onMeasureHeight?: (height: number) => void;
 
   /**
    * Custom style
@@ -410,7 +525,7 @@ export interface ToastActionProps {
 // Default Config
 // ============================================================================
 
-export const DEFAULT_TOAST_CONFIG: Required<ToastConfig> = {
+export const DEFAULT_TOAST_CONFIG: ResolvedToastConfig = {
   position: 'bottom',
   maxVisible: 3,
   duration: 5000,
@@ -418,4 +533,6 @@ export const DEFAULT_TOAST_CONFIG: Required<ToastConfig> = {
   swipeToDismiss: true,
   gap: 8,
   hapticFeedback: true,
+  stackBehavior: 'collapsed',
+  material: undefined,
 };

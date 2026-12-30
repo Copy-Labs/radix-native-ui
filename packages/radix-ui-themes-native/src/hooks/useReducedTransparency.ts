@@ -46,11 +46,14 @@ export function useReducedTransparency(): boolean {
 
     let mounted = true;
     if (typeof AccessibilityInfo?.isReduceTransparencyEnabled === 'function') {
-      AccessibilityInfo.isReduceTransparencyEnabled()
-        .then((enabled) => {
-          if (mounted) updateIfChanged(Boolean(enabled));
-        })
-        .catch(() => {});
+      const maybePromise = AccessibilityInfo.isReduceTransparencyEnabled();
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise
+          .then((enabled) => {
+            if (mounted) updateIfChanged(Boolean(enabled));
+          })
+          .catch(() => {});
+      }
     }
 
     const subscription =

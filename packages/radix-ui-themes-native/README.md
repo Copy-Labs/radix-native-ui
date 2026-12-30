@@ -22,6 +22,8 @@ This package requires:
 - `react-native` >= 0.76
 - `expo` >= 51 *(optional)*
 - `expo-haptics` >= 12.0.0 *(optional)*
+- `expo-blur` >= 14.0.0 *(optional — enables native GPU backdrop blur via `ThemeProvider surfaces`)*
+- `expo-glass-effect` >= 0.1.0 *(optional — enables iOS 26+ Liquid Glass via `ThemeProvider surfaces`)*
 - `react-native-reanimated` >= 3.10.0 *(optional — only for `radix-native-ui/reanimated`)*
 - `react-native-gesture-handler` >= 2.16.0 *(optional — only for `radix-native-ui/reanimated`)*
 
@@ -46,12 +48,22 @@ export default function App() {
 ### Theme Provider Options
 
 ```tsx
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+
 <ThemeProvider
-  appearance="light"     // 'light' | 'dark' | 'inherit' (preferred; `mode` is deprecated)
-  forcedMode="dark"      // Force specific mode (overrides device settings)
-  themeOptions={{}}      // Customize theme colors, typography, etc.
+  appearance="light"               // 'light' | 'dark' | 'inherit' (preferred; `mode` is deprecated)
+  accentColor="indigo"             // 26 Radix accent palettes
+  grayColor="mauve"                // mauve | gray | olive | sage | sand | slate
+  panelBackground="translucent"    // 'solid' (default) | 'translucent'
+  surfaces={{                      // Optional zero-bloat GPU blur / iOS 26 Liquid Glass adapters
+    blurComponent: BlurView,
+    glassComponent: GlassView,
+    isGlassAvailable: isLiquidGlassAvailable,
+  }}
+  highContrast={false}             // Global high-contrast CTA default
+  haptics={true}                   // Global haptic feedback switch (default: true)
   onModeChange={(mode) => console.log('Theme mode changed:', mode)}
-  haptics={true}         // Global haptic feedback switch (default: true)
 >
   {children}
 </ThemeProvider>

@@ -1,7 +1,8 @@
 import React from 'react';
 import { AccessibilityInfo, Platform, View } from 'react-native';
-import { render, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import {
+  AlertDialog,
   BottomSheet,
   Dialog,
   FloatingTabBar,
@@ -226,6 +227,46 @@ describe('Opt-in Native GPU Blur & iOS 26 Liquid Glass surfaces', () => {
       } finally {
         Object.defineProperty(Platform, 'OS', { value: origOS, configurable: true });
       }
+    });
+
+    it('invokes AlertDialog.Cancel onPress and supports Dialog.Footer & AlertDialog.Footer', () => {
+      const onCancel = jest.fn();
+      const onOpenChange = jest.fn();
+
+      const { getByText } = render(
+        <ThemeProvider>
+          <AlertDialog.Root open onOpenChange={onOpenChange}>
+            <AlertDialog.Portal>
+              <AlertDialog.Overlay />
+              <AlertDialog.Content>
+                <AlertDialog.Title>Delete?</AlertDialog.Title>
+                <AlertDialog.Footer>
+                  <AlertDialog.Cancel onPress={onCancel}>Keep It</AlertDialog.Cancel>
+                  <AlertDialog.Action color="red">Delete</AlertDialog.Action>
+                </AlertDialog.Footer>
+              </AlertDialog.Content>
+            </AlertDialog.Portal>
+          </AlertDialog.Root>
+          <Dialog.Root open>
+            <Dialog.Portal>
+              <Dialog.Overlay />
+              <Dialog.Content>
+                <Dialog.Title>Rename</Dialog.Title>
+                <Dialog.Footer>
+                  <Dialog.Close>Dismiss</Dialog.Close>
+                  <Dialog.Action>Save</Dialog.Action>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        </ThemeProvider>
+      );
+
+      fireEvent.press(getByText('Keep It'));
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      expect(getByText('Dismiss')).toBeTruthy();
+      expect(getByText('Save')).toBeTruthy();
     });
   });
 });

@@ -62,15 +62,33 @@ The backdrop that dims the background with a smooth fade (respecting `useReduced
 
 ### Dialog.Content
 
-The centered, keyboard-avoiding dialog surface with spring pop-in animation, continuous squircle corners, and automatic scroll handling for tall content.
+The centered, keyboard-avoiding iOS 26 dialog surface (`28px` continuous squircle corners, spring pop-in and smooth `150ms` exit animation, and automatic scroll handling for tall content).
 
 ### Dialog.Title
 
-Title for the dialog.
+Title for the dialog (automatically reserves trailing space for the close button unless centered).
 
 ### Dialog.Description
 
-Description text for the dialog.
+Description text for the dialog (defaults to `size={3}` with `20px` line height).
+
+### Dialog.Footer
+
+Action footer supporting `'equal'` (iOS 26 equal-width pill buttons), `'row'` (right-aligned), or `'stacked'` layouts.
+
+### Dialog.Footer
+
+<PropTable>
+  <Prop name="children" type="ReactNode">
+    Footer action buttons (typically `Dialog.Close` and `Dialog.Action`).
+  </Prop>
+  <Prop name="layout" type="'equal' | 'row' | 'stacked'" default="'equal'">
+    Button layout — `'equal'` renders iOS 26 equal-width pill actions side by side.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles.
+  </Prop>
+</PropTable>
 
 ### Dialog.Close
 
@@ -189,6 +207,20 @@ Action button that closes the dialog after executing onPress.
   </Prop>
   <Prop name="asChild" type="boolean" default="false">
     Merge props onto child element.
+  </Prop>
+</PropTable>
+
+### Dialog.Footer
+
+<PropTable>
+  <Prop name="children" type="ReactNode">
+    Footer action buttons (typically `Dialog.Close` and `Dialog.Action`).
+  </Prop>
+  <Prop name="layout" type="'equal' | 'row' | 'stacked'" default="'equal'">
+    Button layout — `'equal'` renders iOS 26 equal-width pill actions side by side.
+  </Prop>
+  <Prop name="style" type="StyleProp<ViewStyle>">
+    Custom styles.
   </Prop>
 </PropTable>
 

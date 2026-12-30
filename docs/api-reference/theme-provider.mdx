@@ -45,7 +45,16 @@ function App() {
     Overall scaling factor (1 = 100%).
   </Prop>
   <Prop name="panelBackground" type="'solid' | 'translucent'" default="'solid'">
-    Background style for panels.
+    Panel background style for elevated surfaces (`FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, `Toast`). Pair `'translucent'` with `surfaces` on native or use out of the box on Web (`backdropFilter`).
+  </Prop>
+  <Prop name="surfaces" type="SurfaceConfig">
+    Optional zero-bloat native surface adapters (`blurComponent` from `expo-blur`, `glassComponent` + `isGlassAvailable` from `expo-glass-effect` on iOS 26+, `defaultMaterial`, `blurIntensity`, `androidBlurMethod`, `glassEffectStyle`, `glassTintColor`). Automatically falls back to solid when OS Reduce Transparency is enabled.
+  </Prop>
+  <Prop name="highContrast" type="boolean" default="false">
+    Global high-contrast default for solid buttons and interactive controls (pair with `accentColor="gray"` for monochrome black ↔ white inversion).
+  </Prop>
+  <Prop name="fonts" type="ThemeFontOptions">
+    Custom typography font roles with optional per-weight Android font-family maps so custom weights never fall back to Roboto on Android.
   </Prop>
 </PropTable>
 
@@ -141,6 +150,25 @@ function App() {
 
 ```tsx
 <ThemeProvider grayColor="gray">
+  <App />
+</ThemeProvider>
+```
+
+### Opt-in Native GPU Blur & iOS 26 Liquid Glass
+
+```tsx
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { ThemeProvider } from 'radix-native-ui';
+
+<ThemeProvider
+  panelBackground="translucent"
+  surfaces={{
+    blurComponent: BlurView,
+    glassComponent: GlassView,
+    isGlassAvailable: isLiquidGlassAvailable,
+  }}
+>
   <App />
 </ThemeProvider>
 ```

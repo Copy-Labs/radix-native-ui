@@ -24,16 +24,16 @@ import {
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
 import type { SurfaceMaterial } from '../../theme/surfaces';
-import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useHaptics, useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { ModalOverlayHost } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import { getMotionDuration } from '../../theme/motion';
+import { triggerHaptic } from '../../utils/haptics';
 import { XIcon } from '../utilities/icons';
 import type { BaseColorScale, Color, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
@@ -46,7 +46,9 @@ import type { TextProps } from '../typography/Text';
 
 interface AlertDialogContextValue {
   open: boolean;
+  mounted: boolean;
   onOpenChange: (open: boolean) => void;
+  onExitComplete: () => void;
   colors: ColorScale | BaseColorScale;
   grayAlpha: ReturnType<typeof getGrayAlpha>;
   radii: RadiusScale;
@@ -63,7 +65,7 @@ const useAlertDialog = () => {
 };
 
 // ============================================================================
-// AlertDialog.Root - Main component that manages state
+// AlertDialog.Root - Main component that manages state & smooth exit lifecycle
 // ============================================================================
 
 interface AlertDialogRootProps {
@@ -79,6 +81,30 @@ export const AlertDialogRoot = ({
 }: AlertDialogRootProps) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
+  const reducedMotion = useReducedMotion();
+
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) {
+    setMounted(true);
+  }
+
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      return;
+    }
+    if (reducedMotion) {
+      setMounted(false);
+      return;
+    }
+    const fallback = setTimeout(() => setMounted(false), 220);
+    return () => clearTimeout(fallback);
+  }, [open, reducedMotion]);
+
+  const handleExitComplete = useCallback(() => {
+    setMounted(false);
+  }, []);
+
   const handleOpenChange = useCallback(
     (newOpen: boolean) => {
       if (controlledOpen === undefined) {
@@ -99,8 +125,16 @@ export const AlertDialogRoot = ({
   useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
-    () => ({ open, onOpenChange: handleOpenChange, colors, grayAlpha, radii }),
-    [open, handleOpenChange, colors, grayAlpha, radii]
+    () => ({
+      open,
+      mounted,
+      onOpenChange: handleOpenChange,
+      onExitComplete: handleExitComplete,
+      colors,
+      grayAlpha,
+      radii,
+    }),
+    [open, mounted, handleOpenChange, handleExitComplete, colors, grayAlpha, radii]
   );
 
   return (
@@ -115,12 +149,21 @@ export const AlertDialogRoot = ({
 interface AlertDialogTriggerProps {
   children: ReactNode;
   asChild?: boolean;
+  hapticFeedback?: boolean;
 }
 
-export const AlertDialogTrigger = ({ children, asChild = true }: AlertDialogTriggerProps) => {
+export const AlertDialogTrigger = ({
+  children,
+  asChild = true,
+  hapticFeedback = true,
+}: AlertDialogTriggerProps) => {
   const { onOpenChange } = useAlertDialog();
+  const globalHaptics = useHaptics();
 
   const handlePress = () => {
+    if (globalHaptics && hapticFeedback) {
+      triggerHaptic('press');
+    }
     onOpenChange(true);
   };
 
@@ -156,12 +199,12 @@ interface AlertDialogPortalProps {
 }
 
 export const AlertDialogPortal = ({ children }: AlertDialogPortalProps) => {
-  const { open } = useAlertDialog();
+  const { open, mounted } = useAlertDialog();
 
   return (
     <Modal
       transparent
-      visible={open}
+      visible={mounted}
       animationType="none"
       statusBarTranslucent
       supportedOrientations={['portrait', 'landscape']}
@@ -186,25 +229,46 @@ export const AlertDialogOverlay = ({ style }: AlertDialogOverlayProps) => {
   const reducedMotion = useReducedMotion();
   const isDark = useThemeMode() === 'dark';
 
-  const opacity = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
+  const opacity = useRef(new Animated.Value(reducedMotion && open ? 1 : 0)).current;
   useEffect(() => {
-    const duration = getMotionDuration(theme.motion.timings.popover.duration, reducedMotion);
-    if (!open || duration === 0) {
-      opacity.setValue(open ? 1 : 0);
+    const enterDuration = getMotionDuration(theme.motion.timings.popover.duration, reducedMotion);
+    const exitDuration = getMotionDuration(150, reducedMotion);
+
+    if (open) {
+      if (enterDuration === 0) {
+        opacity.setValue(1);
+        return;
+      }
+      const anim = Animated.timing(opacity, {
+        toValue: 1,
+        duration: enterDuration,
+        easing: theme.motion.timings.popover.easing,
+        useNativeDriver: true,
+      });
+      anim.start();
+      return () => anim.stop();
+    }
+
+    if (exitDuration === 0) {
+      opacity.setValue(0);
       return;
     }
-    opacity.setValue(0);
     const anim = Animated.timing(opacity, {
-      toValue: 1,
-      duration,
-      easing: theme.motion.timings.popover.easing,
+      toValue: 0,
+      duration: exitDuration,
       useNativeDriver: true,
     });
     anim.start();
     return () => anim.stop();
-  }, [open, reducedMotion, opacity, theme.motion.timings.popover.duration, theme.motion.timings.popover.easing]);
+  }, [
+    open,
+    reducedMotion,
+    opacity,
+    theme.motion.timings.popover.duration,
+    theme.motion.timings.popover.easing,
+  ]);
 
-  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.45)';
+  const overlayColor = isDark ? 'rgba(0, 0, 0, 0.62)' : 'rgba(0, 0, 0, 0.42)';
 
   return (
     <TouchableWithoutFeedback>
@@ -223,37 +287,37 @@ export const AlertDialogOverlay = ({ style }: AlertDialogOverlayProps) => {
 };
 
 // ============================================================================
-// Size configuration matching radix-ui-themes
+// Size configuration matching iOS 26 UIAlertController proportions
 // ============================================================================
 
-const getSizeStyles = (size: 1 | 2 | 3 | 4, space: SpaceScale, radii: RadiusScale) => {
+const getSizeStyles = (size: 1 | 2 | 3 | 4, _space: SpaceScale, radii: RadiusScale) => {
   const sizeConfig = {
     1: {
-      paddingHorizontal: space[4],
-      paddingVertical: space[4],
-      radius: Math.max(14, radii.medium),
+      paddingHorizontal: 18,
+      paddingVertical: 18,
+      radius: Math.max(24, radii.large),
     },
     2: {
-      paddingHorizontal: space[5],
-      paddingVertical: space[5],
-      radius: Math.max(18, radii.large),
+      paddingHorizontal: 22,
+      paddingVertical: 22,
+      radius: Math.max(28, radii.large),
     },
     3: {
-      paddingHorizontal: space[5],
-      paddingVertical: space[5],
-      radius: Math.max(20, radii.large),
+      paddingHorizontal: 24,
+      paddingVertical: 24,
+      radius: Math.max(30, radii.large),
     },
     4: {
-      paddingHorizontal: space[6],
-      paddingVertical: space[6],
-      radius: Math.max(22, radii.large),
+      paddingHorizontal: 26,
+      paddingVertical: 26,
+      radius: Math.max(32, radii.large),
     },
   };
   return sizeConfig[size];
 };
 
 // ============================================================================
-// AlertDialog.Content - Centered, keyboard-avoiding alert dialog surface
+// AlertDialog.Content - iOS 26 continuous squircle alert card
 // ============================================================================
 
 interface AlertDialogContentProps {
@@ -272,12 +336,67 @@ export const AlertDialogContent = ({
   size = 2,
   material,
 }: AlertDialogContentProps) => {
-  const { open, onOpenChange, grayAlpha, radii } = useAlertDialog();
+  const { open, onOpenChange, onExitComplete, radii } = useAlertDialog();
   const theme = useTheme();
   const mode = useThemeMode();
+  const reducedMotion = useReducedMotion();
   const isDark = mode === 'dark';
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const popInStyle = useOverlayPopInAnimation(open, { initialScale: 0.94 });
+
+  // Signature iOS UIAlertController over-scale spring settle (1.08 -> 1) + 150ms exit
+  const opacity = useRef(new Animated.Value(reducedMotion && open ? 1 : 0)).current;
+  const scale = useRef(new Animated.Value(reducedMotion ? 1 : 1.08)).current;
+
+  useEffect(() => {
+    if (open) {
+      if (reducedMotion) {
+        opacity.setValue(1);
+        scale.setValue(1);
+        return;
+      }
+      opacity.setValue(0);
+      scale.setValue(1.08);
+      const anim = Animated.parallel([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        Animated.spring(scale, {
+          toValue: 1,
+          stiffness: 380,
+          damping: 26,
+          mass: 0.8,
+          useNativeDriver: true,
+        }),
+      ]);
+      anim.start();
+      return () => anim.stop();
+    }
+
+    if (reducedMotion) {
+      opacity.setValue(0);
+      onExitComplete();
+      return;
+    }
+
+    const anim = Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+      Animated.timing(scale, {
+        toValue: 0.94,
+        duration: 150,
+        useNativeDriver: true,
+      }),
+    ]);
+    anim.start(({ finished }) => {
+      if (finished) onExitComplete();
+    });
+    return () => anim.stop();
+  }, [open, reducedMotion, opacity, scale, onExitComplete]);
 
   const sizeStyles = getSizeStyles(size, theme.space, radii);
   const shadow = getShadow(6, isDark);
@@ -288,8 +407,11 @@ export const AlertDialogContent = ({
     onOpenChange(false);
   };
 
-  const maxWidth = Math.min(screenWidth - 40, 400);
+  // Focused iOS 26 alert proportions (~324px default)
+  const maxWidth =
+    size <= 2 ? Math.min(screenWidth - 48, 324) : Math.min(screenWidth - 40, 380);
   const maxHeight = Math.max(220, Math.round(screenHeight * 0.8));
+  const closeBg = isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.06)';
 
   return (
     <KeyboardAvoidingView
@@ -301,6 +423,8 @@ export const AlertDialogContent = ({
         style={[
           styles.content,
           {
+            opacity,
+            transform: [{ scale }],
             backgroundColor: isTranslucent
               ? 'transparent'
               : isDark
@@ -321,7 +445,6 @@ export const AlertDialogContent = ({
             maxHeight,
             ...(shadow || {}),
           },
-          popInStyle,
           style,
         ]}
       >
@@ -351,22 +474,22 @@ export const AlertDialogContent = ({
         {!hideCloseButton && (
           <AnimatedPressable
             onPress={handleClose}
-            pressedScale={0.92}
+            pressedScale={0.9}
             pressedOpacity={0.8}
             animationDuration={90}
             hapticFeedback={false}
             style={[
               styles.closeButton,
               {
-                backgroundColor: grayAlpha[3],
+                backgroundColor: closeBg,
               },
             ]}
             accessibilityRole="button"
             accessibilityLabel="Close dialog"
           >
             <XIcon
-              width={13}
-              height={13}
+              width={12}
+              height={12}
               color={isDark ? theme.colors.gray.dark[11] : theme.colors.gray[11]}
             />
           </AnimatedPressable>
@@ -434,7 +557,7 @@ interface AlertDialogDescriptionProps extends Omit<TextProps, 'children'> {
 export const AlertDialogDescription = ({
   children,
   style = {},
-  size = 2,
+  size = 3,
   weight,
   align,
   color,
@@ -464,11 +587,11 @@ export const AlertDialogDescription = ({
       numberOfLines={numberOfLines}
       fontFamily={fontFamily}
       fontStyle={fontStyle}
-      lineHeight={lineHeight || theme.typography.fontSizes[2].lineHeight}
+      lineHeight={lineHeight || 20}
       letterSpacing={letterSpacing}
       textDecorationLine={textDecorationLine}
       opacity={opacity}
-      style={[{ marginVertical: theme.space[2] }, style]}
+      style={[styles.description, style]}
       {...rest}
     >
       {children}
@@ -477,60 +600,130 @@ export const AlertDialogDescription = ({
 };
 
 // ============================================================================
-// AlertDialog.Action - Action buttons for the dialog
+// AlertDialog.Footer - iOS 26 equal-width pill action bar
+// ============================================================================
+
+interface AlertDialogFooterProps {
+  children: ReactNode;
+  /**
+   * Button arrangement:
+   * - `'equal'` (default): iOS 26 equal-width pill buttons side by side
+   * - `'stacked'`: Full-width vertical pill stack (ideal for 3+ actions or long labels)
+   * - `'row'`: Right-aligned compact row
+   */
+  layout?: 'equal' | 'stacked' | 'row';
+  style?: StyleProp<ViewStyle>;
+}
+
+export const AlertDialogFooter = ({
+  children,
+  layout = 'equal',
+  style,
+}: AlertDialogFooterProps) => {
+  if (layout === 'stacked') {
+    return <View style={[styles.footerStacked, style]}>{children}</View>;
+  }
+
+  if (layout === 'row') {
+    return <View style={[styles.footerRow, style]}>{children}</View>;
+  }
+
+  return (
+    <View style={[styles.footerEqual, style]}>
+      {React.Children.map(children, (child) => {
+        if (!React.isValidElement(child)) return child;
+        return <View style={styles.footerEqualItem}>{child}</View>;
+      })}
+    </View>
+  );
+};
+
+// ============================================================================
+// AlertDialog.Action - Action button (supports asChild without nested Buttons)
 // ============================================================================
 
 interface AlertDialogActionProps extends Omit<ButtonProps, 'children'> {
   children: ReactNode;
+  asChild?: boolean;
   onPress?: () => void;
 }
 
 export const AlertDialogAction = ({
   children,
+  asChild = true,
   onPress,
+  radius = 'full',
+  color,
   ...buttonProps
 }: AlertDialogActionProps) => {
   const { onOpenChange } = useAlertDialog();
+  const globalHaptics = useHaptics();
 
   const handlePress = () => {
+    if (globalHaptics && (color === 'red' || color === 'ruby' || color === 'crimson')) {
+      triggerHaptic('notificationWarning');
+    }
     onPress?.();
     onOpenChange(false);
   };
 
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<any>, {
+      onPress: (e: any) => {
+        (children as any).props?.onPress?.(e);
+        handlePress();
+      },
+    });
+  }
+
   return (
-    <Button {...buttonProps} onPress={handlePress}>
+    <Button color={color} radius={radius} {...buttonProps} onPress={handlePress}>
       {children}
     </Button>
   );
 };
 
 // ============================================================================
-// AlertDialog.Cancel - Cancel action (exits without action)
+// AlertDialog.Cancel - Cancel action (preserves caller onPress & supports asChild)
 // ============================================================================
 
 interface AlertDialogCancelProps extends Omit<ButtonProps, 'children'> {
   children?: ReactNode;
+  asChild?: boolean;
 }
 
 export const AlertDialogCancel = ({
   children = 'Cancel',
+  asChild = true,
+  onPress,
+  radius = 'full',
   ...buttonProps
 }: AlertDialogCancelProps) => {
   const { onOpenChange } = useAlertDialog();
 
-  const handlePress = () => {
+  const handlePress = (e: any) => {
+    onPress?.(e);
     onOpenChange(false);
   };
 
+  if (asChild && children && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<any>, {
+      onPress: (e: any) => {
+        (children as any).props?.onPress?.(e);
+        handlePress(e);
+      },
+    });
+  }
+
   return (
-    <Button variant={'soft'} {...buttonProps} onPress={handlePress}>
+    <Button variant="soft" color="gray" radius={radius} {...buttonProps} onPress={handlePress}>
       {children}
     </Button>
   );
 };
 
 // ============================================================================
-// AlertDialog - Convenience component for common alert patterns
+// AlertDialog - Convenience component with iOS 26 squircle + pill footer
 // ============================================================================
 
 interface AlertDialogProps {
@@ -538,6 +731,8 @@ interface AlertDialogProps {
   onOpenChange?: (open: boolean) => void;
   title: string;
   description?: string;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). */
+  material?: SurfaceMaterial;
   cancel?: {
     label?: string;
     onPress?: () => void;
@@ -556,6 +751,7 @@ export const AlertDialog = ({
   onOpenChange,
   title,
   description,
+  material,
   cancel,
   action,
   children,
@@ -566,36 +762,40 @@ export const AlertDialog = ({
     <AlertDialogRoot open={open} onOpenChange={onOpenChange}>
       <AlertDialogPortal>
         <AlertDialogOverlay />
-        <AlertDialogContent>
+        <AlertDialogContent material={material}>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           {description && <AlertDialogDescription>{description}</AlertDialogDescription>}
           {children}
-          <View style={styles.actionRow}>
-            {cancel && (
-              <AlertDialogCancel
-                variant="soft"
-                color="gray"
-                onPress={cancel.onPress}
-              >
-                {cancel.label || 'Cancel'}
-              </AlertDialogCancel>
-            )}
-            {action && (
-              <AlertDialogAction
-                variant={action.variant || 'solid'}
-                color={
-                  action.color === 'destructive'
-                    ? 'red'
-                    : !action.color || action.color === 'primary'
-                      ? theme.accentColor
-                      : action.color
-                }
-                onPress={action.onPress}
-              >
-                {action.label}
-              </AlertDialogAction>
-            )}
-          </View>
+          {(cancel || action) && (
+            <AlertDialogFooter layout="equal">
+              {cancel && (
+                <AlertDialogCancel
+                  variant="soft"
+                  color="gray"
+                  radius="full"
+                  onPress={cancel.onPress}
+                >
+                  {cancel.label || 'Cancel'}
+                </AlertDialogCancel>
+              )}
+              {action && (
+                <AlertDialogAction
+                  variant={action.variant || 'solid'}
+                  radius="full"
+                  color={
+                    action.color === 'destructive'
+                      ? 'red'
+                      : !action.color || action.color === 'primary'
+                        ? theme.accentColor
+                        : action.color
+                  }
+                  onPress={action.onPress}
+                >
+                  {action.label}
+                </AlertDialogAction>
+              )}
+            </AlertDialogFooter>
+          )}
         </AlertDialogContent>
       </AlertDialogPortal>
     </AlertDialogRoot>
@@ -614,7 +814,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingVertical: 32,
   },
   content: {
@@ -625,19 +825,38 @@ const styles = StyleSheet.create({
   },
   closeButton: {
     position: 'absolute',
-    top: 12,
-    right: 12,
+    top: 16,
+    right: 16,
     width: 30,
     height: 30,
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionRow: {
+  description: {
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  footerEqual: {
     flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 20,
+  },
+  footerEqualItem: {
+    flex: 1,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: 8,
-    marginTop: 16,
+    gap: 10,
+    marginTop: 20,
+  },
+  footerStacked: {
+    flexDirection: 'column',
+    gap: 10,
+    marginTop: 20,
   },
 });
 
@@ -653,6 +872,7 @@ export const AlertDialogComponent = {
   Content: AlertDialogContent,
   Title: AlertDialogTitle,
   Description: AlertDialogDescription,
+  Footer: AlertDialogFooter,
   Action: AlertDialogAction,
   Cancel: AlertDialogCancel,
   AlertDialog: AlertDialog,
@@ -666,6 +886,7 @@ export type {
   AlertDialogContentProps,
   AlertDialogTitleProps,
   AlertDialogDescriptionProps,
+  AlertDialogFooterProps,
   AlertDialogActionProps,
   AlertDialogCancelProps,
   AlertDialogProps,
