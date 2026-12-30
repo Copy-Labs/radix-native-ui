@@ -1,4 +1,29 @@
+import { Platform } from 'react-native';
 import type { TypographyTokens } from './types';
+
+const SYSTEM_SANS =
+  Platform.select({
+    ios: 'System',
+    android: 'Roboto',
+    web: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    default: 'System',
+  }) ?? 'System';
+
+const SYSTEM_MONO =
+  Platform.select({
+    ios: 'Menlo',
+    android: 'monospace',
+    web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace',
+    default: 'monospace',
+  }) ?? 'monospace';
+
+const SYSTEM_SERIF =
+  Platform.select({
+    ios: 'Georgia',
+    android: 'serif',
+    web: 'Georgia, Cambria, "Times New Roman", Times, serif',
+    default: 'serif',
+  }) ?? 'serif';
 
 /**
  * Typography tokens for React Native
@@ -50,32 +75,32 @@ export const typography: TypographyTokens = {
   },
   fonts: {
     body: {
-      fontFamily: 'System',
+      fontFamily: SYSTEM_SANS,
       fontWeight: '400',
       fontStyle: 'normal',
     },
     heading: {
-      fontFamily: 'System',
+      fontFamily: SYSTEM_SANS,
       fontWeight: '700',
       fontStyle: 'normal',
     },
     code: {
-      fontFamily: 'Menlo',
+      fontFamily: SYSTEM_MONO,
       fontWeight: '400',
       fontStyle: 'normal',
     },
     strong: {
-      fontFamily: 'System',
+      fontFamily: SYSTEM_SANS,
       fontWeight: '700',
       fontStyle: 'normal',
     },
     em: {
-      fontFamily: 'Times New Roman',
+      fontFamily: SYSTEM_SERIF,
       fontWeight: '400',
       fontStyle: 'italic',
     },
     quote: {
-      fontFamily: 'Times New Roman',
+      fontFamily: SYSTEM_SERIF,
       fontWeight: '400',
       fontStyle: 'italic',
     },
@@ -119,12 +144,12 @@ export const getTypography = (scaling: number = 1): TypographyTokens => {
  * Font families available in the theme
  */
 export const fontFamilies = {
-  default: 'System',
-  body: 'System',
-  heading: 'System',
-  code: 'Menlo',
-  mono: 'Menlo',
-  serif: 'Times New Roman',
+  default: SYSTEM_SANS,
+  body: SYSTEM_SANS,
+  heading: SYSTEM_SANS,
+  code: SYSTEM_MONO,
+  mono: SYSTEM_MONO,
+  serif: SYSTEM_SERIF,
 };
 
 /**

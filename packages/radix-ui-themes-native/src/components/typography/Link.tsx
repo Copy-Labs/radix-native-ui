@@ -2,6 +2,7 @@ import type { Color, ColorValue } from '../../theme/types';
 import React from 'react';
 import {
   Linking,
+  Platform,
   type GestureResponderEvent,
   type StyleProp,
   type TextStyle,
@@ -90,7 +91,9 @@ const Link = React.forwardRef<React.ComponentRef<typeof RNPressable>, LinkProps>
     const handlePress = (event: GestureResponderEvent) => {
       if (!disabled) {
         onPress?.(event);
-        if (href) {
+        // On web, react-native-web's native anchor handles href navigation when
+        // no custom preventDefault happened; on native, open via Linking.
+        if (href && Platform.OS !== 'web') {
           void Linking.openURL(href).catch(() => {});
         }
       }
@@ -98,6 +101,11 @@ const Link = React.forwardRef<React.ComponentRef<typeof RNPressable>, LinkProps>
 
     const isPrimitiveChild =
       typeof children === 'string' || typeof children === 'number';
+
+    const webHrefProps =
+      Platform.OS === 'web' && href && !disabled
+        ? ({ href, hrefAttrs: { rel: 'noopener noreferrer' } } as Record<string, unknown>)
+        : undefined;
 
     return (
       <Pressable
@@ -110,6 +118,7 @@ const Link = React.forwardRef<React.ComponentRef<typeof RNPressable>, LinkProps>
           accessibilityLabel || (typeof children === 'string' ? children : undefined)
         }
         accessibilityState={{ disabled }}
+        {...webHrefProps}
         {...rest}
       >
         {isPrimitiveChild ? (

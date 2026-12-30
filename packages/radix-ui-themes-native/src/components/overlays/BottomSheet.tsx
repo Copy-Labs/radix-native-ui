@@ -30,6 +30,7 @@ import {
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
@@ -425,6 +426,8 @@ export const BottomSheetRoot = ({
     translateY.setValue(maxSnapHeight);
     offsetRef.current = maxSnapHeight;
   }, [open]);
+
+  useWebOverlayKeybindings(open, animateClose);
 
   const contextValue = useMemo(
     () => ({

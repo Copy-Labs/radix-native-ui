@@ -30,6 +30,9 @@ export * from './typography';
 // Shadows
 export * from './shadows';
 
+// Motion
+export * from './motion';
+
 // ThemeProvider
 export { ThemeProvider, useTheme, useThemeMode, useThemeActions, useThemeContext, useToast, useHaptics } from './ThemeProvider';
 
@@ -101,6 +104,7 @@ import {
 } from './colors';
 import { typography } from '../theme/typography';
 import { shadows } from '../theme/shadows';
+import { motion } from './motion';
 
 // Re-export color helpers for convenience
 // These functions provide easy access to accent color scales
@@ -379,6 +383,7 @@ export const createTheme = (options: Partial<Theme> = {}): Theme => {
     radii: scaledRadii,
     typography: scaledTypography,
     shadows,
+    motion,
   };
 };
 

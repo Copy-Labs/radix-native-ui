@@ -10,6 +10,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 
 interface SkeletonProps {
   /**
@@ -72,6 +73,7 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     // Pulse between adjacent steps of the theme's gray ramp so the skeleton
     // follows grayColor selection and dark mode instead of hardcoded grays.
@@ -79,10 +81,10 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
     // Animated value for pulse effect
     const pulseAnim = useRef(new Animated.Value(0)).current;
 
-    // Only run the infinite pulse animation while actually loading
+    // Only run the infinite pulse animation while actually loading and reduced motion is off
     useEffect(() => {
-      if (!loading) {
-        pulseAnim.setValue(0);
+      if (!loading || reducedMotion) {
+        pulseAnim.setValue(0.5);
         return;
       }
 
@@ -104,7 +106,7 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
       return () => {
         animation.stop();
       };
-    }, [loading, pulseAnim]);
+    }, [loading, reducedMotion, pulseAnim]);
 
     // Pulse via opacity on a static theme-gray background. Animating the
     // *color* would force the JS driver (native driver only supports

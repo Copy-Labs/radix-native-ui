@@ -14,10 +14,11 @@ import {
   Dimensions,
   Pressable,
   PanResponder,
+  Platform,
+  StatusBar,
   type StyleProp,
   type ViewStyle,
   type TextStyle,
-  SafeAreaView,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getVariantColors, getColorAlpha } from '../../theme/color-helpers';
@@ -476,7 +477,20 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
     >
       {/* Top positioned toasts */}
       {topToasts.length > 0 && (
-        <SafeAreaView style={styles.topContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.topContainer,
+            {
+              paddingTop:
+                Platform.OS === 'android'
+                  ? (StatusBar.currentHeight ?? 24) + 12
+                  : Platform.OS === 'ios'
+                    ? 52
+                    : 16,
+            },
+          ]}
+          pointerEvents="box-none"
+        >
           {topToasts.map((toast, index) => (
             <ToastRoot
               key={toast.id}
@@ -486,12 +500,18 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
               index={index}
             />
           ))}
-        </SafeAreaView>
+        </View>
       )}
 
       {/* Bottom positioned toasts */}
       {bottomToasts.length > 0 && (
-        <SafeAreaView style={styles.bottomContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.bottomContainer,
+            { paddingBottom: Platform.OS === 'ios' ? 34 : 16 },
+          ]}
+          pointerEvents="box-none"
+        >
           {bottomToasts.map((toast, index) => (
             <ToastRoot
               key={toast.id}
@@ -501,7 +521,7 @@ const ToastViewport = forwardRef<View, ToastViewportProps>(({ style }, ref) => {
               index={index}
             />
           ))}
-        </SafeAreaView>
+        </View>
       )}
     </View>
   );

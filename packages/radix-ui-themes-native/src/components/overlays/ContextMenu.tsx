@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from 'react';
-import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
+import { View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, RadiusScale } from '../../theme';
 import {
@@ -88,6 +89,8 @@ export const ContextMenuRoot = ({
   // Default size is 2, will be overridden by ContextMenuContent
   const [size, setSize] = useState<ContextMenuSize>(2);
 
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
+
   const contextValue = useMemo(
     () => ({ open, onOpenChange: handleOpenChange, position, setPosition, colors, radii, size }),
     [open, handleOpenChange, position, colors, radii, size]
@@ -134,6 +137,18 @@ export const ContextMenuTrigger = ({
     }
   };
 
+  const handleWebContextMenu = (event: any) => {
+    if (Platform.OS !== 'web') return;
+    event?.preventDefault?.();
+    const x = event?.nativeEvent?.pageX ?? event?.clientX ?? 0;
+    const y = event?.nativeEvent?.pageY ?? event?.clientY ?? 0;
+    setPosition({ x, y });
+    onOpenChange(true);
+  };
+
+  const webContextMenuProps =
+    Platform.OS === 'web' ? ({ onContextMenu: handleWebContextMenu } as Record<string, unknown>) : undefined;
+
   if (asChild && React.isValidElement(children)) {
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
@@ -142,6 +157,7 @@ export const ContextMenuTrigger = ({
         child.props?.onLongPress?.(e);
         handleLongPress(e);
       },
+      ...webContextMenuProps,
     });
   }
 
@@ -152,6 +168,7 @@ export const ContextMenuTrigger = ({
       pressedOpacity={0.95}
       animationDuration={100}
       hapticFeedback={false}
+      {...webContextMenuProps}
     >
       {children}
     </AnimatedPressable>

@@ -14,15 +14,17 @@ interface VisuallyHiddenProps {
 }
 
 const styles = StyleSheet.create({
+  // Visually clip off-screen without `opacity: 0`, which can cause iOS VoiceOver
+  // and Android TalkBack to skip the node.
   hidden: {
     position: 'absolute',
+    left: -10000,
     width: 1,
     height: 1,
     margin: -1,
     padding: 0,
     borderWidth: 0,
     overflow: 'hidden',
-    opacity: 0,
   },
 });
 

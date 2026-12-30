@@ -20,6 +20,7 @@ import {
 } from 'react-native';
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import {
   BaseColorScale,
@@ -278,6 +279,8 @@ export const SelectRoot = ({
   // Determine the accent color used to tint the selected item. Like every other
   // component in the library, it falls back to the theme accent.
   const accentColor = color ?? theme.accentColor;
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = React.useMemo(
     () => ({

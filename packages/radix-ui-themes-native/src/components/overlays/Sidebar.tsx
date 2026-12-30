@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale, SpaceScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
@@ -573,6 +574,8 @@ export const SidebarRoot = ({
     ) : (
       children
     );
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
     () => ({

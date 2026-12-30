@@ -13,6 +13,8 @@ import {
 import { TextInput as RadixTextInputPrimitive, PrimitiveText } from '../primitives';
 import { Slot } from '../utilities/Slot';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
 import { getColorAlpha, getColorScale, getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import { Color, RadiusSize } from '../../theme';
 import { Flex } from '../layout/Flex';
@@ -201,6 +203,7 @@ const TextAreaRoot = React.forwardRef<
 >(({ children, ...props }, ref) => {
   const theme = useTheme();
   const mode = useThemeMode();
+  const reducedMotion = useReducedMotion();
   const isDark = mode === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const grayAlpha = getGrayAlpha(theme, mode);
@@ -283,13 +286,23 @@ const TextAreaRoot = React.forwardRef<
   const hasValue = textValue.length > 0;
   const labelAnim = useRef(new Animated.Value(hasValue ? 1 : 0)).current;
   useEffect(() => {
-    Animated.timing(labelAnim, {
-      toValue: isFocused || hasValue ? 1 : 0,
-      duration: 180,
-      easing: Easing.bezier(0.23, 1, 0.32, 1),
+    const duration = getMotionDuration(theme.motion.timings.field.duration, reducedMotion);
+    const target = isFocused || hasValue ? 1 : 0;
+    if (duration === 0) {
+      labelAnim.setValue(target);
+      return;
+    }
+    const anim = Animated.timing(labelAnim, {
+      toValue: target,
+      duration,
+      easing: theme.motion.timings.field.easing,
       useNativeDriver: true,
-    }).start();
-  }, [isFocused, hasValue, labelAnim]);
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [isFocused, hasValue, labelAnim, reducedMotion, theme.motion.timings.field.duration, theme.motion.timings.field.easing]);
 
   const handleChangeText = (text: string) => {
     setTextValue(text);

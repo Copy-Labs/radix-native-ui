@@ -1,3 +1,5 @@
+import type { MotionTokens } from './motion';
+
 export interface BaseColorScale {
   1: string;
   2: string;
@@ -253,6 +255,8 @@ export interface ShadowToken {
   shadowOpacity: number;
   shadowRadius: number;
   elevation?: number;
+  /** CSS box-shadow string supported natively on RN 0.76+ New Architecture (iOS, Android, Web) */
+  boxShadow?: string;
 }
 
 export interface ShadowTokens {
@@ -273,6 +277,7 @@ export interface ThemeTokens {
     light: ShadowTokens;
     dark: ShadowTokens;
   };
+  motion: MotionTokens;
 }
 
 export interface Theme extends ThemeTokens {

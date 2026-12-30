@@ -11,6 +11,7 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
@@ -81,6 +82,8 @@ export const PopoverRoot = ({
   const accentColor = getAccentColor(theme, mode)[9];
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
     () => ({

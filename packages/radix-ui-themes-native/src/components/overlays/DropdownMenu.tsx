@@ -4,6 +4,7 @@ import { View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, Touchab
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { BaseColorScale, type Color, ColorScale, getVariantColors, RadiusScale } from '../../theme';
 import {
@@ -111,6 +112,8 @@ export const DropdownMenuRoot = ({
 
   // Default size is 2, will be overridden by DropdownMenuContent
   const [size, setSize] = useState<DropdownMenuSize>(2);
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
     () => ({

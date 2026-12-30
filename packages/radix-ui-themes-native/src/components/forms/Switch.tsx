@@ -3,6 +3,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, type ViewStyle, Animated, Easing, Vibration } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
 import { Text } from '../typography/Text';
 import {
   getAccentColor,
@@ -102,6 +104,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     const theme = useTheme();
     const mode = useThemeMode();
     const globalHaptics = useHaptics();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
@@ -137,10 +140,15 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
     useEffect(() => {
       // Cancel any in-flight animation before starting a new one
       animationRef.current?.stop();
-      const anim = Animated.timing(animatedValue.current, {
-        toValue: isChecked ? 1 : 0,
-        duration: 200,
-        easing: Easing.bezier(0.4, 0.0, 0.2, 1),
+      const target = isChecked ? 1 : 0;
+      if (reducedMotion) {
+        animatedValue.current.setValue(target);
+        return;
+      }
+      const anim = Animated.spring(animatedValue.current, {
+        toValue: target,
+        tension: theme.motion.springs.snappy.tension,
+        friction: theme.motion.springs.snappy.friction,
         useNativeDriver: true,
       });
       animationRef.current = anim;
@@ -148,7 +156,7 @@ const Switch = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, Swit
       return () => {
         anim.stop();
       };
-    }, [isChecked]);
+    }, [isChecked, reducedMotion, theme.motion.springs.snappy.tension, theme.motion.springs.snappy.friction]);
 
     const sizeValues = useMemo(
       () => {

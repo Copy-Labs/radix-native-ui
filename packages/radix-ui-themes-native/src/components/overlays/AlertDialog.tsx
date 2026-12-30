@@ -12,6 +12,7 @@ import {
   TextStyle,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
@@ -70,6 +71,8 @@ export const AlertDialogRoot = ({
   const isDark = mode === 'dark';
   const colors = isDark ? theme.colors.gray.dark : theme.colors.gray;
   const radii = theme.radii;
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo(
     () => ({ open, onOpenChange: handleOpenChange, colors, radii }),

@@ -19,6 +19,7 @@ import {
   TouchableWithoutFeedback,
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { Text } from '../typography';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import type { BaseColorScale, ColorScale, RadiusScale, RadiusSize } from '../../theme';
@@ -99,6 +100,8 @@ const TooltipRoot = ({
   const grayAlpha = getGrayAlpha(theme, mode);
   const radii = theme.radii;
   const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
+
+  useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
   const contextValue = useMemo<TooltipContextValue>(
     () => ({
@@ -214,6 +217,16 @@ const TooltipTrigger = ({
       ref: anchorRef,
       onPointerEnter: handlePointerEnter,
       onPointerLeave: handlePointerLeave,
+      onHoverIn: handlePointerEnter,
+      onHoverOut: handlePointerLeave,
+      onFocus: (e: any) => {
+        child.props?.onFocus?.(e);
+        handlePointerEnter();
+      },
+      onBlur: (e: any) => {
+        child.props?.onBlur?.(e);
+        handlePointerLeave();
+      },
       onPress: (e: any) => {
         child.props?.onPress?.(e);
         handlePress();
@@ -228,6 +241,10 @@ const TooltipTrigger = ({
       ref={anchorRef}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
+      onHoverIn={handlePointerEnter}
+      onHoverOut={handlePointerLeave}
+      onFocus={handlePointerEnter}
+      onBlur={handlePointerLeave}
       onPress={handlePress}
       onLongPress={handleLongPress}
       delayLongPress={longPressDuration}

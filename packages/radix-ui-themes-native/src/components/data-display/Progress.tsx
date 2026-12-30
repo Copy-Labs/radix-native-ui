@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { View } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { getMotionDuration } from '../../theme/motion';
 import {
   getGrayAlpha,
   getColorScale,
@@ -96,6 +98,7 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
+    const reducedMotion = useReducedMotion();
     const isDark = mode === 'dark';
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
@@ -127,11 +130,17 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
     // Animated value initialized to current progress so initial render has no flash
     const animatedProgress = useRef(new Animated.Value(progress)).current;
 
-    // Animate on the native UI thread when progress changes
+    // Animate on the native UI thread when progress changes (respecting reduced motion)
     useEffect(() => {
+      const effectiveDuration = getMotionDuration(duration, reducedMotion);
+      if (effectiveDuration === 0) {
+        animatedProgress.setValue(progress);
+        return;
+      }
       const anim = Animated.timing(animatedProgress, {
         toValue: progress,
-        duration,
+        duration: effectiveDuration,
+        easing: theme.motion.easings.easeOut,
         useNativeDriver: true,
         isInteraction: false,
       });
@@ -139,7 +148,7 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
       return () => {
         anim.stop();
       };
-    }, [progress, animatedProgress, duration]);
+    }, [progress, animatedProgress, duration, reducedMotion, theme.motion.easings.easeOut]);
 
     // Get size values
     const sizeValues = useMemo(() => {
