@@ -1,22 +1,31 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useRef, type ReactNode } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from 'react';
 import {
   Animated,
   View,
   StyleSheet,
-  Pressable,
   type StyleProp,
-  ViewStyle,
-  Dimensions,
-  Modal,
+  type ViewStyle,
   TouchableWithoutFeedback,
-  TextStyle,
+  type TextStyle,
+  useWindowDimensions,
 } from 'react-native';
+import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
+import { getShadow } from '../../theme/shadows';
 import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
 import {
   useAnchorPosition,
@@ -25,6 +34,7 @@ import {
   type PopoverSide,
   type PopoverAlign,
 } from '../../hooks/useAnchorPosition';
+import { XIcon } from '../utilities/icons';
 
 // ============================================================================
 // Popover Context
@@ -71,12 +81,15 @@ export const PopoverRoot = ({
 }: PopoverRootProps) => {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const handleOpenChange = useCallback((newOpen: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(newOpen);
-    }
-    onOpenChange?.(newOpen);
-  }, [controlledOpen, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      if (controlledOpen === undefined) {
+        setInternalOpen(newOpen);
+      }
+      onOpenChange?.(newOpen);
+    },
+    [controlledOpen, onOpenChange]
+  );
 
   const theme = useTheme();
   const mode = useThemeMode();
@@ -103,11 +116,7 @@ export const PopoverRoot = ({
     [open, handleOpenChange, colors, grayAlpha, accentColor, radii, anchorRef, anchorPosition, measureAnchor]
   );
 
-  return (
-    <PopoverContext.Provider value={contextValue}>
-      {children}
-    </PopoverContext.Provider>
-  );
+  return <PopoverContext.Provider value={contextValue}>{children}</PopoverContext.Provider>;
 };
 
 // ============================================================================
@@ -123,18 +132,15 @@ export const PopoverTrigger = ({ children, asChild = true }: PopoverTriggerProps
   const { onOpenChange, open, anchorRef, measureAnchor } = usePopover();
 
   const handlePress = () => {
-    // Measure the anchor position before opening
     measureAnchor();
     onOpenChange(!open);
   };
 
   if (asChild && React.isValidElement(children)) {
-    // Clone the child element and inject our ref and onPress handler
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
       ref: anchorRef,
       onPress: (e: any) => {
-        // Call the original onPress if it exists
         child.props?.onPress?.(e);
         handlePress();
       },
@@ -142,14 +148,21 @@ export const PopoverTrigger = ({ children, asChild = true }: PopoverTriggerProps
   }
 
   return (
-    <Pressable ref={anchorRef} onPress={handlePress}>
+    <AnimatedPressable
+      ref={anchorRef}
+      onPress={handlePress}
+      pressedScale={0.98}
+      pressedOpacity={0.92}
+      animationDuration={100}
+      hapticFeedback={false}
+    >
       {children}
-    </Pressable>
+    </AnimatedPressable>
   );
 };
 
 // ============================================================================
-// Popover.Portal - Renders popover content in a modal
+// Popover.Portal - Renders popover content in OverlayPortal
 // ============================================================================
 
 interface PopoverPortalProps {
@@ -162,7 +175,7 @@ export const PopoverPortal = ({ children }: PopoverPortalProps) => {
   return (
     <OverlayPortal
       open={popoverContext.open}
-      animationType="fade"
+      animationType="none"
       onRequestClose={() => popoverContext.onOpenChange(false)}
     >
       <PopoverContext.Provider value={popoverContext}>{children}</PopoverContext.Provider>
@@ -171,19 +184,28 @@ export const PopoverPortal = ({ children }: PopoverPortalProps) => {
 };
 
 // ============================================================================
-// Popover.Overlay - Backdrop for popover
+// Popover.Overlay - Backdrop for popover (transparent by default)
 // ============================================================================
 
 interface PopoverOverlayProps {
   style?: StyleProp<ViewStyle>;
+  /** Adds a subtle dim scrim behind the popover. Defaults to `false`. */
+  dimmed?: boolean;
 }
 
-export const PopoverOverlay = ({ style }: PopoverOverlayProps) => {
+export const PopoverOverlay = ({ style, dimmed = false }: PopoverOverlayProps) => {
   const { onOpenChange } = usePopover();
+  const isDark = useThemeMode() === 'dark';
+
+  const backgroundColor = dimmed
+    ? isDark
+      ? 'rgba(0, 0, 0, 0.5)'
+      : 'rgba(0, 0, 0, 0.22)'
+    : 'transparent';
 
   return (
     <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
-      <View style={[styles.overlay, style]} />
+      <View style={[styles.overlay, { backgroundColor }, style]} />
     </TouchableWithoutFeedback>
   );
 };
@@ -220,48 +242,46 @@ interface PopoverContentProps {
 export const PopoverContent = ({
   children,
   side = 'bottom',
-  sideOffset = 4,
+  sideOffset = 6,
   align = 'center',
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
   style,
 }: PopoverContentProps) => {
-  const { open, colors, grayAlpha, radii, onOpenChange, anchorPosition } = usePopover();
+  const { open, colors, radii, anchorPosition } = usePopover();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [position, setPosition] = useState<{ top?: number; left?: number }>({});
-  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  // Get size-based styles
-  const getSizeStyles = useCallback(() => {
+  const sizeStyles = useMemo(() => {
     switch (size) {
       case 1:
         return {
-          padding: theme.space[2],
-          minWidth: 140,
-          maxWidth: 220,
+          padding: theme.space[3],
+          minWidth: 160,
+          maxWidth: Math.min(240, screenWidth - 24),
         };
       case 3:
         return {
           padding: theme.space[5],
           minWidth: 240,
-          maxWidth: 360,
+          maxWidth: Math.min(360, screenWidth - 24),
         };
       case 2:
       default:
         return {
           padding: theme.space[4],
-          minWidth: 180,
-          maxWidth: 280,
+          minWidth: 200,
+          maxWidth: Math.min(300, screenWidth - 24),
         };
     }
-  }, [size, theme.space]);
+  }, [size, theme.space, screenWidth]);
 
-  const sizeStyles = getSizeStyles();
-
-  // Calculate position when content size or anchor position changes
   const updatePosition = useCallback(() => {
     if (contentSize.width === 0 || contentSize.height === 0) {
       return;
@@ -284,25 +304,32 @@ export const PopoverContent = ({
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
-  // Update position when dependencies change
-  React.useEffect(() => {
+  useEffect(() => {
     updatePosition();
   }, [updatePosition]);
 
-  // Handle content layout to get size
-  const handleLayout = useCallback((event: { nativeEvent: { layout: { width: number; height: number } } }) => {
-    const { width, height } = event.nativeEvent.layout;
-    setContentSize({ width, height });
-  }, []);
+  const handleLayout = useCallback(
+    (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = event.nativeEvent.layout;
+      setContentSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
+    },
+    []
+  );
 
-  // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.94,
+    initialScale: 0.95,
     initialTranslateY: side === 'top' ? 4 : -4,
   });
+
+  const shadow = getShadow(5, isDark);
+  const surfaceBg = isDark ? colors[2] : '#ffffff';
+  const borderColor = isDark ? colors[5] : colors[4];
+  const cardRadius = Math.max(14, radii.large);
 
   return (
     <TouchableWithoutFeedback>
@@ -312,25 +339,26 @@ export const PopoverContent = ({
         style={[
           styles.content,
           {
-            backgroundColor: colors['2'] || colors['1'] || grayAlpha['12'],
-            borderRadius: radii.medium,
-            ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
+            backgroundColor: surfaceBg,
+            borderRadius: cardRadius,
+            borderCurve: 'continuous',
             borderWidth: 1,
-            borderColor: colors['5'] || grayAlpha['6'],
-            // Apply size-based styles
+            borderColor,
             padding: sizeStyles.padding,
             minWidth: sizeStyles.minWidth,
             maxWidth: sizeStyles.maxWidth,
-            // Only apply position styles when we have valid measurements
-            ...(isPositioned ? {
-              position: 'absolute',
-              top: position.top ?? 0,
-              left: position.left ?? 0,
-            } : {
-              position: 'absolute',
-              left: -9999, // Off-screen until positioned
-              opacity: 0,
-            }),
+            ...(shadow || {}),
+            ...(isPositioned
+              ? {
+                  position: 'absolute',
+                  top: position.top ?? 0,
+                  left: position.left ?? 0,
+                }
+              : {
+                  position: 'absolute',
+                  left: -9999,
+                  opacity: 0,
+                }),
           },
           isPositioned ? popInStyle : undefined,
           style,
@@ -352,7 +380,8 @@ interface PopoverArrowProps {
 }
 
 export const PopoverArrow = ({ size = 8, style }: PopoverArrowProps) => {
-  const { grayAlpha } = usePopover();
+  const { colors } = usePopover();
+  const isDark = useThemeMode() === 'dark';
 
   return (
     <View
@@ -365,7 +394,7 @@ export const PopoverArrow = ({ size = 8, style }: PopoverArrowProps) => {
           borderBottomWidth: size,
           borderLeftColor: 'transparent',
           borderRightColor: 'transparent',
-          borderBottomColor: grayAlpha['7'],
+          borderBottomColor: isDark ? colors[5] : colors[4],
         },
         style,
       ]}
@@ -382,17 +411,17 @@ interface PopoverTitleProps {
   style?: TextStyle;
 }
 
-export const PopoverTitle = ({ children, style = {} }: PopoverTitleProps) => {
+export const PopoverTitle = ({ children, style }: PopoverTitleProps) => {
   const { colors } = usePopover();
   const theme = useTheme();
 
   return (
     <Text
+      weight="semibold"
       style={[
         {
           color: colors[12],
-          fontSize: theme.typography.fontSizes[2].fontSize,
-          fontWeight: '600',
+          fontSize: theme.typography.fontSizes[3].fontSize,
           marginBottom: theme.space[1],
         },
         style,
@@ -412,7 +441,7 @@ interface PopoverDescriptionProps {
   style?: TextStyle;
 }
 
-export const PopoverDescription = ({ children, style = {} }: PopoverDescriptionProps) => {
+export const PopoverDescription = ({ children, style }: PopoverDescriptionProps) => {
   const { colors } = usePopover();
   const theme = useTheme();
 
@@ -421,8 +450,8 @@ export const PopoverDescription = ({ children, style = {} }: PopoverDescriptionP
       style={[
         {
           color: colors[11],
-          fontSize: theme.typography.fontSizes[1].fontSize,
-          lineHeight: theme.typography.fontSizes[1].lineHeight,
+          fontSize: theme.typography.fontSizes[2].fontSize,
+          lineHeight: theme.typography.fontSizes[2].lineHeight,
         },
         style,
       ]}
@@ -445,19 +474,21 @@ export const PopoverClose = ({
   children,
   ariaLabel = 'Close popover',
 }: PopoverCloseProps) => {
-  const { onOpenChange, colors } = usePopover();
+  const { onOpenChange, colors, grayAlpha } = usePopover();
 
   return (
-    <Pressable
+    <AnimatedPressable
       onPress={() => onOpenChange(false)}
-      style={styles.closeButton}
+      pressedScale={0.92}
+      pressedOpacity={0.8}
+      animationDuration={90}
+      hapticFeedback={false}
+      style={[styles.closeButton, { backgroundColor: grayAlpha[3] }]}
       accessibilityLabel={ariaLabel}
       accessibilityRole="button"
     >
-      {children || (
-        <Text style={{ color: colors[11], fontSize: 16 }}>✕</Text>
-      )}
-    </Pressable>
+      {children || <XIcon color={colors[11]} width={12} height={12} />}
+    </AnimatedPressable>
   );
 };
 
@@ -468,22 +499,15 @@ export const PopoverClose = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.01)', // Nearly transparent for touch-through
   },
-  content: {
-    // Padding, minWidth, maxWidth are now controlled by size prop
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
-  },
+  content: {},
   closeButton: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 24,
-    height: 24,
+    top: 10,
+    right: 10,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },

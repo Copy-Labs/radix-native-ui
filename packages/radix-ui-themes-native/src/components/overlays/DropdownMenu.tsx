@@ -1,6 +1,23 @@
-import React, { createContext, useContext, useState, useCallback, useEffect, useMemo, useRef, useId, type ReactNode } from 'react';
-import { Animated, View, StyleSheet, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback,
-  TextStyle, Vibration
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useId,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  View,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+  TouchableWithoutFeedback,
+  type TextStyle,
+  useWindowDimensions,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
@@ -8,7 +25,16 @@ import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
-import { BaseColorScale, type Color, ColorScale, getVariantColors, RadiusScale } from '../../theme';
+import {
+  type BaseColorScale,
+  type Color,
+  type ColorScale,
+  getAccentColor,
+  getColorScale,
+  getGrayAlpha,
+  type RadiusScale,
+} from '../../theme';
+import { getShadow } from '../../theme/shadows';
 import {
   useAnchorPosition,
   calculatePopoverPosition,
@@ -16,22 +42,39 @@ import {
   type PopoverSide,
   type PopoverAlign,
 } from '../../hooks/useAnchorPosition';
-
 import { IconButton } from '../forms/IconButton';
 import { triggerHaptic } from '../../utils';
-import { ChevronDownIcon } from '../utilities/icons';
+import { ChevronDownIcon, ThickChevronRightIcon } from '../utilities/icons';
+
+// ============================================================================
+// Helpers
+// ============================================================================
+
+const CrispCheckmark = ({ color, size = 12 }: { color: string; size?: number }) => {
+  const stroke = Math.max(1.75, Math.round(size * 0.16 * 2) / 2);
+  const w = Math.round(size * 0.42);
+  const h = Math.round(size * 0.72);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: w,
+          height: h,
+          borderRightWidth: stroke,
+          borderBottomWidth: stroke,
+          borderColor: color,
+          borderRadius: 1,
+          transform: [{ translateY: -1 }, { rotate: '45deg' }],
+        }}
+      />
+    </View>
+  );
+};
 
 // ============================================================================
 // DropdownMenu Context
 // ============================================================================
 
-/**
- * Size variant for DropdownMenu content
- * - 1: Small - compact padding, smaller fonts
- * - 2: Medium - default padding and font sizes
- * - 3: Large - generous padding, large fonts
- * - 4: Larger - generous padding, larger fonts
- */
 export type DropdownMenuSize = 1 | 2 | 3 | 4;
 
 interface DropdownMenuContextValue {
@@ -57,9 +100,6 @@ const useDropdownMenu = () => {
   return context;
 };
 
-// Per-`Sub` identity context. Each DropdownMenu.Sub mints a unique id (React
-// useId) so several submenus in one menu stay independent — SubTrigger opens
-// its own id and SubContent only renders while that id is the open submenu.
 interface DropdownMenuSubContextValue {
   submenuId: string;
 }
@@ -93,27 +133,27 @@ export const DropdownMenuRoot = ({
 }: DropdownMenuRootProps) => {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
-  const handleOpenChange = useCallback((newOpen: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(newOpen);
-    }
-    onOpenChange?.(newOpen);
-  }, [controlledOpen, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      if (controlledOpen === undefined) {
+        setInternalOpen(newOpen);
+      }
+      onOpenChange?.(newOpen);
+    },
+    [controlledOpen, onOpenChange]
+  );
 
   const theme = useTheme();
   const colors = useThemeMode() === 'dark' ? theme.colors.gray.dark : theme.colors.gray;
   const radii = theme.radii;
   const [openSubmenu, setOpenSubmenu] = useState<string | null>(null);
 
-  // Closing the menu must also collapse any open submenu flyout, so the next
-  // open starts clean.
   useEffect(() => {
     if (!open) setOpenSubmenu(null);
   }, [open]);
-  const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
 
-  // Default size is 2, will be overridden by DropdownMenuContent
-  const [size, setSize] = useState<DropdownMenuSize>(2);
+  const { anchorRef, anchorPosition, measureAnchor } = useAnchorPosition();
+  const [size] = useState<DropdownMenuSize>(2);
 
   useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
@@ -134,9 +174,7 @@ export const DropdownMenuRoot = ({
   );
 
   return (
-    <DropdownMenuContext.Provider value={contextValue}>
-      {children}
-    </DropdownMenuContext.Provider>
+    <DropdownMenuContext.Provider value={contextValue}>{children}</DropdownMenuContext.Provider>
   );
 };
 
@@ -151,27 +189,27 @@ interface DropdownMenuTriggerProps {
   hapticFeedback?: boolean;
 }
 
-export const DropdownMenuTrigger = ({ children, asChild = false, hapticFeedback = true }: DropdownMenuTriggerProps) => {
+export const DropdownMenuTrigger = ({
+  children,
+  asChild = false,
+  hapticFeedback = true,
+}: DropdownMenuTriggerProps) => {
   const { onOpenChange, open, anchorRef, measureAnchor } = useDropdownMenu();
   const globalHaptics = useHaptics();
 
   const handlePress = () => {
-    // Measure the anchor position before opening
     measureAnchor();
     onOpenChange(!open);
-    // Trigger haptic feedback
     if (globalHaptics && hapticFeedback) {
       triggerHaptic('press');
     }
   };
 
   if (asChild && React.isValidElement(children)) {
-    // Clone the child element and inject our ref and onPress handler
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
       ref: anchorRef,
       onPress: (e: any) => {
-        // Call the original onPress if it exists
         child.props?.onPress?.(e);
         handlePress();
       },
@@ -183,7 +221,7 @@ export const DropdownMenuTrigger = ({ children, asChild = false, hapticFeedback 
       ref={anchorRef}
       onPress={handlePress}
       pressedScale={0.98}
-      pressedOpacity={0.95}
+      pressedOpacity={0.92}
       animationDuration={100}
       hapticFeedback={false}
     >
@@ -197,41 +235,13 @@ export const DropdownMenuTrigger = ({ children, asChild = false, hapticFeedback 
 // ============================================================================
 
 interface DropdownMenuTriggerIconProps {
-  /**
-   * Custom icon to render (defaults to down chevron ▾)
-   */
   icon?: React.ReactNode;
-  /**
-   * Button variant
-   * @default 'ghost'
-   */
   variant?: 'surface' | 'solid' | 'soft' | 'outline' | 'ghost';
-  /**
-   * Color scheme for the button
-   * @default undefined (uses theme's accentColor)
-   */
   color?: Color;
-  /**
-   * Button size
-   * @default 2
-   */
   size?: 1 | 2 | 3;
-  /**
-   * Whether the button is disabled
-   */
   disabled?: boolean;
-  /**
-   * Accessibility label (required for accessibility)
-   * @default 'Open menu'
-   */
   accessibilityLabel?: string;
-  /**
-   * High contrast mode for accessibility
-   */
   highContrast?: boolean;
-  /**
-   * Additional style for the button
-   */
   style?: ViewStyle;
 }
 
@@ -252,8 +262,6 @@ export const DropdownMenuTriggerIcon = ({
     onOpenChange(!open);
   };
 
-  const defaultIcon = <ChevronDownIcon />;
-
   return (
     <IconButton
       ref={anchorRef as React.RefObject<React.ElementRef<typeof IconButton>>}
@@ -266,13 +274,13 @@ export const DropdownMenuTriggerIcon = ({
       highContrast={highContrast}
       style={style}
     >
-      {icon || defaultIcon}
+      {icon || <ChevronDownIcon />}
     </IconButton>
   );
 };
 
 // ============================================================================
-// DropdownMenu.Portal - Renders menu in modal
+// DropdownMenu.Portal - Renders menu in OverlayPortal
 // ============================================================================
 
 interface DropdownMenuPortalProps {
@@ -285,7 +293,7 @@ export const DropdownMenuPortal = ({ children }: DropdownMenuPortalProps) => {
   return (
     <OverlayPortal
       open={menuContext.open}
-      animationType="fade"
+      animationType="none"
       onRequestClose={() => menuContext.onOpenChange(false)}
       hardwareAccelerated={false}
     >
@@ -295,19 +303,27 @@ export const DropdownMenuPortal = ({ children }: DropdownMenuPortalProps) => {
 };
 
 // ============================================================================
-// DropdownMenu.Overlay - Backdrop
+// DropdownMenu.Overlay - Transparent tap-outside backdrop
 // ============================================================================
 
 interface DropdownMenuOverlayProps {
   style?: StyleProp<ViewStyle>;
+  /** Adds a subtle dim scrim behind the menu. Defaults to `false`. */
+  dimmed?: boolean;
 }
 
-export const DropdownMenuOverlay = ({ style }: DropdownMenuOverlayProps) => {
+export const DropdownMenuOverlay = ({ style, dimmed = false }: DropdownMenuOverlayProps) => {
   const { onOpenChange } = useDropdownMenu();
+  const isDark = useThemeMode() === 'dark';
+  const backgroundColor = dimmed
+    ? isDark
+      ? 'rgba(0, 0, 0, 0.5)'
+      : 'rgba(0, 0, 0, 0.22)'
+    : 'transparent';
 
   return (
     <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
-      <View style={[styles.overlay, style]} />
+      <View style={[styles.overlay, { backgroundColor }, style]} />
     </TouchableWithoutFeedback>
   );
 };
@@ -325,10 +341,6 @@ interface DropdownMenuContentProps {
   align?: PopoverAlign;
   alignOffset?: number;
   avoidCollisions?: boolean;
-  /**
-   * Size of the dropdown menu content
-   * @default 2
-   */
   size?: DropdownMenuSize;
   style?: StyleProp<ViewStyle>;
 }
@@ -336,58 +348,47 @@ interface DropdownMenuContentProps {
 export const DropdownMenuContent = ({
   children,
   side = 'bottom',
-  sideOffset = 4,
+  sideOffset = 6,
   align = 'start',
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
   style,
 }: DropdownMenuContentProps) => {
-  const { open, colors, radii, anchorPosition } = useDropdownMenu();
+  const contextValue = useDropdownMenu();
+  const { open, colors, radii, anchorPosition } = contextValue;
   const theme = useTheme();
+  const isDark = useThemeMode() === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [position, setPosition] = useState<{ top?: number; left?: number }>({});
-  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  // Get size-based styles
-  const getSizeStyles = useCallback(() => {
+  const sizeStyles = useMemo(() => {
     switch (size) {
       case 1:
         return {
-          paddingVertical: theme.space[1],
-          paddingHorizontal: theme.space[1],
-          minWidth: 140,
-          maxWidth: 220,
+          padding: 4,
+          minWidth: 160,
+          maxWidth: Math.min(240, screenWidth - 24),
         };
       case 3:
-        return {
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[2],
-          minWidth: 240,
-          maxWidth: 360,
-        };
       case 4:
         return {
-          paddingVertical: theme.space[3],
-          paddingHorizontal: theme.space[2],
-          minWidth: 240,
-          maxWidth: 360,
+          padding: 6,
+          minWidth: 230,
+          maxWidth: Math.min(360, screenWidth - 24),
         };
       case 2:
       default:
         return {
-          paddingVertical: theme.space[2],
-          paddingHorizontal: theme.space[2],
-          minWidth: 180,
-          maxWidth: 280,
+          padding: 6,
+          minWidth: 200,
+          maxWidth: Math.min(300, screenWidth - 24),
         };
     }
-  }, [size, theme.space]);
+  }, [size, screenWidth]);
 
-  const sizeStyles = getSizeStyles();
-
-  // Calculate position when content size or anchor position changes
   const updatePosition = useCallback(() => {
     if (contentSize.width === 0 || contentSize.height === 0) {
       return;
@@ -410,29 +411,34 @@ export const DropdownMenuContent = ({
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
-  // Update position when dependencies change
-  React.useEffect(() => {
+  useEffect(() => {
     updatePosition();
   }, [updatePosition]);
 
-  // Handle content layout to get size
-  const handleLayout = useCallback((event: { nativeEvent: { layout: { width: number; height: number } } }) => {
-    const { width, height } = event.nativeEvent.layout;
-    setContentSize({ width, height });
-  }, []);
+  const handleLayout = useCallback(
+    (event: { nativeEvent: { layout: { width: number; height: number } } }) => {
+      const { width, height } = event.nativeEvent.layout;
+      setContentSize((prev) =>
+        prev.width === width && prev.height === height ? prev : { width, height }
+      );
+    },
+    []
+  );
 
-  // Don't render until we have valid anchor position
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.94,
+    initialScale: 0.95,
     initialTranslateY: side === 'top' ? 4 : -4,
   });
 
-  // Create a new context with the size value for children
-  const contextValue = useDropdownMenu();
-  const contextWithSize = { ...contextValue, size };
+  const shadow = getShadow(5, isDark);
+  const surfaceBg = isDark ? colors[2] : '#ffffff';
+  const borderColor = isDark ? colors[5] : colors[4];
+  const cardRadius = Math.max(14, radii.large);
+
+  const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
 
   return (
     <TouchableWithoutFeedback>
@@ -443,26 +449,27 @@ export const DropdownMenuContent = ({
           style={[
             styles.content,
             {
-              backgroundColor: colors[2] || colors[1],
-              borderRadius: radii.medium,
-              ...(radii.medium > 0 ? { borderCurve: 'continuous' as const } : null),
+              backgroundColor: surfaceBg,
+              borderRadius: cardRadius,
+              borderCurve: 'continuous',
               borderWidth: 1,
-              borderColor: colors[5] || colors[6],
-              // Apply size-based styles
-              paddingVertical: sizeStyles.paddingVertical,
-              paddingHorizontal: sizeStyles.paddingHorizontal,
+              borderColor,
+              padding: sizeStyles.padding,
               minWidth: sizeStyles.minWidth,
               maxWidth: sizeStyles.maxWidth,
-              // Only apply position styles when we have valid measurements
-              ...(isPositioned ? {
-                position: 'absolute',
-                top: position.top ?? 0,
-                left: position.left ?? 0,
-              } : {
-                position: 'absolute',
-                left: -9999, // Off-screen until positioned
-                opacity: 0,
-              }),
+              gap: 2,
+              ...(shadow || {}),
+              ...(isPositioned
+                ? {
+                    position: 'absolute',
+                    top: position.top ?? 0,
+                    left: position.left ?? 0,
+                  }
+                : {
+                    position: 'absolute',
+                    left: -9999,
+                    opacity: 0,
+                  }),
             },
             isPositioned ? popInStyle : undefined,
             style,
@@ -484,7 +491,7 @@ interface DropdownMenuGroupProps {
 }
 
 export const DropdownMenuGroup = ({ children }: DropdownMenuGroupProps) => {
-  return <View>{children}</View>;
+  return <View style={styles.group}>{children}</View>;
 };
 
 // ============================================================================
@@ -496,6 +503,10 @@ interface DropdownMenuItemProps {
   color?: Color;
   onSelect?: () => void;
   disabled?: boolean;
+  /** Destructive action styling (mode-aware ruby/red label & icon). */
+  destructive?: boolean;
+  /** Optional leading icon (auto-tinted to match item color/destructive state). */
+  icon?: ReactNode;
   shortcut?: string;
   style?: StyleProp<ViewStyle>;
   /** Enable haptic feedback on select */
@@ -507,68 +518,69 @@ export const DropdownMenuItem = ({
   color,
   onSelect,
   disabled = false,
+  destructive = false,
+  icon,
   shortcut,
   style,
   hapticFeedback = true,
 }: DropdownMenuItemProps) => {
-  const { colors, onOpenChange, size } = useDropdownMenu();
+  const { colors, radii, onOpenChange, size } = useDropdownMenu();
   const globalHaptics = useHaptics();
   const theme = useTheme();
   const mode = useThemeMode();
-  const activeColor = color || theme.accentColor;
-  const itemVariant = 'solid';
-  const itemHighContrast = false;
-  const variantColors = getVariantColors(
-    theme,
-    activeColor,
-    mode,
-    itemVariant,
-    itemHighContrast
-  );
+  const isDark = mode === 'dark';
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
+  const itemMetrics = useMemo(() => {
     switch (size) {
       case 1:
-        return theme.typography.fontSizes[2].fontSize;
+        return { fontSize: theme.typography.fontSizes[2].fontSize, minHeight: 34, paddingHorizontal: 10, paddingVertical: 6 };
       case 3:
-        return theme.typography.fontSizes[4].fontSize;
+        return { fontSize: theme.typography.fontSizes[4].fontSize, minHeight: 44, paddingHorizontal: 14, paddingVertical: 10 };
       case 4:
-        return theme.typography.fontSizes[5].fontSize;
+        return { fontSize: theme.typography.fontSizes[5].fontSize, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12 };
       case 2:
       default:
-        return theme.typography.fontSizes[3].fontSize;
+        return { fontSize: theme.typography.fontSizes[3].fontSize, minHeight: 40, paddingHorizontal: 12, paddingVertical: 9 };
     }
-  }, [size, theme.typography.fontSizes, activeColor]);
-
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 4:
-        return { paddingHorizontal: theme.space[5], paddingVertical: theme.space[4] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space, activeColor]);
+  }, [size, theme.typography.fontSizes]);
 
   const handlePress = () => {
     if (!disabled) {
       onSelect?.();
       onOpenChange(false);
-      // Trigger haptic feedback on selection
       if (globalHaptics && hapticFeedback) {
-        triggerHaptic('press');
+        triggerHaptic('selection');
       }
     }
   };
 
-  const itemPadding = getItemPadding();
-  const fontSize = getFontSize();
+  const destructiveColor = isDark ? theme.colors.red.dark[11] : theme.colors.red[11];
+  const explicitScale = color ? getColorScale(theme, color, mode) : null;
+  const textColor = disabled
+    ? colors[8]
+    : destructive
+      ? destructiveColor
+      : explicitScale
+        ? explicitScale[11]
+        : colors[12];
+  const iconTint = disabled
+    ? colors[8]
+    : destructive
+      ? destructiveColor
+      : explicitScale
+        ? explicitScale[11]
+        : colors[10];
+
+  const renderedIcon =
+    icon && React.isValidElement(icon)
+      ? React.cloneElement(icon as React.ReactElement<any>, {
+          color: (icon as React.ReactElement<any>).props?.color ?? iconTint,
+          size: (icon as React.ReactElement<any>).props?.size ?? 17,
+        })
+      : icon;
+
+  const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
+  const itemRadius = Math.max(8, radii.medium);
 
   return (
     <AnimatedPressable
@@ -577,40 +589,43 @@ export const DropdownMenuItem = ({
       style={[
         styles.item,
         disabled && styles.itemDisabled,
-        { backgroundColor: disabled ? 'transparent' : 'transparent' },
-        itemPadding,
+        {
+          minHeight: itemMetrics.minHeight,
+          paddingHorizontal: itemMetrics.paddingHorizontal,
+          paddingVertical: itemMetrics.paddingVertical,
+          borderRadius: itemRadius,
+          borderCurve: 'continuous',
+        },
         style,
       ]}
       accessibilityRole="menuitem"
       accessibilityState={{ disabled }}
-      pressedScale={0.98}
-      pressedOpacity={0.95}
-      animationDuration={100}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
     >
-      <Text
-        color={color}
-        style={[
-          {
-            // color: disabled ? colors[8] : '',
-            fontSize,
-            flex: 1,
-          },
-        ]}
-      >
-        {children}
-      </Text>
-      {shortcut && (
-        <Text style={{ color: theme.colors.gray['11'], fontSize: fontSize * 0.95 }}>
+      {renderedIcon ? <View style={styles.itemIcon}>{renderedIcon}</View> : null}
+      <View style={styles.itemContent}>
+        {isPrimitiveChild ? (
+          <Text numberOfLines={1} style={{ color: textColor, fontSize: itemMetrics.fontSize }}>
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
+      </View>
+      {shortcut ? (
+        <Text style={{ color: colors[10], fontSize: itemMetrics.fontSize * 0.88, marginLeft: 8 }}>
           {shortcut}
         </Text>
-      )}
+      ) : null}
     </AnimatedPressable>
   );
 };
 
 // ============================================================================
-// DropdownMenu.Separator - Visual divider
+// DropdownMenu.Separator - Hairline visual divider
 // ============================================================================
 
 interface DropdownMenuSeparatorProps {
@@ -619,12 +634,13 @@ interface DropdownMenuSeparatorProps {
 
 export const DropdownMenuSeparator = ({ style }: DropdownMenuSeparatorProps) => {
   const { colors } = useDropdownMenu();
+  const isDark = useThemeMode() === 'dark';
 
   return (
     <View
       style={[
         styles.separator,
-        { backgroundColor: colors[6] },
+        { backgroundColor: isDark ? colors[5] : colors[4] },
         style,
       ]}
     />
@@ -640,49 +656,22 @@ interface DropdownMenuLabelProps {
   style?: TextStyle;
 }
 
-export const DropdownMenuLabel = ({ children, style = {} }: DropdownMenuLabelProps) => {
+export const DropdownMenuLabel = ({ children, style }: DropdownMenuLabelProps) => {
   const { colors, size } = useDropdownMenu();
-  const theme = useTheme();
-
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get padding based on size prop
-  const getPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[2] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[1] };
-    }
-  }, [size, theme.space]);
-
-  const padding = getPadding();
+  const paddingHorizontal = size === 1 ? 10 : size === 3 || size === 4 ? 14 : 12;
 
   return (
     <Text
+      weight="semibold"
       style={[
         {
           color: colors[10],
-          fontSize: getFontSize(),
-          fontWeight: '600',
-          paddingHorizontal: padding.paddingHorizontal,
-          paddingVertical: padding.paddingVertical,
+          fontSize: 11,
+          paddingHorizontal,
+          paddingTop: 6,
+          paddingBottom: 4,
           textTransform: 'uppercase',
-          letterSpacing: 0.5,
+          letterSpacing: 0.6,
         },
         style,
       ]}
@@ -713,35 +702,16 @@ export const DropdownMenuCheckboxItem = ({
 }: DropdownMenuCheckboxItemProps) => {
   const { colors, size } = useDropdownMenu();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const accentScale = getAccentColor(theme, mode);
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get checkbox size based on size prop
-  const getCheckboxSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return 14;
-      case 3:
-        return 22;
-      case 2:
-      default:
-        return 18;
-    }
-  }, [size]);
-
-  const fontSize = getFontSize();
-  const checkboxSize = getCheckboxSize();
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : theme.typography.fontSizes[3].fontSize;
+  const checkboxSize = size === 1 ? 16 : size === 3 ? 20 : 18;
 
   return (
     <DropdownMenuItem
@@ -749,23 +719,26 @@ export const DropdownMenuCheckboxItem = ({
       disabled={disabled}
       shortcut={shortcut}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View style={styles.indicatorRow}>
         <View
           style={[
             styles.checkbox,
             {
               width: checkboxSize,
               height: checkboxSize,
-              borderColor: colors[9],
-              backgroundColor: checked ? colors[9] : 'transparent',
+              borderRadius: 5,
+              borderCurve: 'continuous',
+              borderColor: checked ? accentScale[9] : colors[7],
+              backgroundColor: checked ? accentScale[9] : 'transparent',
             },
           ]}
         >
-          {checked && (
-            <Text style={{ color: colors[1], fontSize: checkboxSize * 0.6, fontWeight: 'bold' }}>✓</Text>
-          )}
+          {checked ? <CrispCheckmark color="#ffffff" size={checkboxSize - 5} /> : null}
         </View>
-        <Text style={{ color: disabled ? colors[8] : colors[12], marginLeft: theme.space[2], fontSize }}>
+        <Text
+          numberOfLines={1}
+          style={{ color: disabled ? colors[8] : colors[12], fontSize, flex: 1 }}
+        >
           {children}
         </Text>
       </View>
@@ -783,7 +756,6 @@ interface DropdownMenuRadioItemProps {
   checked: boolean;
   onCheckedChange: (value: string) => void;
   disabled?: boolean;
-  /** Enable haptic feedback on select */
   hapticFeedback?: boolean;
 }
 
@@ -795,63 +767,31 @@ export const DropdownMenuRadioItem = ({
   disabled = false,
   hapticFeedback = true,
 }: DropdownMenuRadioItemProps) => {
-  const { colors, size } = useDropdownMenu();
+  const { colors, radii, size } = useDropdownMenu();
   const globalHaptics = useHaptics();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const accentScale = getAccentColor(theme, mode);
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get radio size based on size prop
-  const getRadioSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return 14;
-      case 3:
-        return 22;
-      case 2:
-      default:
-        return 18;
-    }
-  }, [size]);
-
-  const fontSize = getFontSize();
-  const radioSize = getRadioSize();
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : theme.typography.fontSizes[3].fontSize;
+  const radioSize = size === 1 ? 16 : size === 3 ? 20 : 18;
+  const paddingHorizontal = size === 1 ? 10 : size === 3 ? 14 : 12;
+  const paddingVertical = size === 1 ? 6 : size === 3 ? 10 : 9;
+  const minHeight = size === 1 ? 34 : size === 3 ? 44 : 40;
 
   const handlePress = () => {
     if (!disabled) {
       onCheckedChange(value);
-      // Trigger haptic feedback on selection
       if (globalHaptics && hapticFeedback) {
-        triggerHaptic('press');
+        triggerHaptic('selection');
       }
     }
   };
-
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space]);
-
-  const itemPadding = getItemPadding();
 
   return (
     <AnimatedPressable
@@ -860,16 +800,22 @@ export const DropdownMenuRadioItem = ({
       style={[
         styles.item,
         disabled && styles.itemDisabled,
-        itemPadding,
+        {
+          minHeight,
+          paddingHorizontal,
+          paddingVertical,
+          borderRadius: Math.max(8, radii.medium),
+          borderCurve: 'continuous',
+        },
       ]}
       accessibilityRole="menuitem"
       accessibilityState={{ checked, disabled }}
-      pressedScale={0.98}
-      pressedOpacity={0.95}
-      animationDuration={100}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      <View style={styles.indicatorRow}>
         <View
           style={[
             styles.radio,
@@ -877,23 +823,26 @@ export const DropdownMenuRadioItem = ({
               width: radioSize,
               height: radioSize,
               borderRadius: radioSize / 2,
-              borderColor: colors[9],
-              backgroundColor: checked ? colors[9] : 'transparent',
+              borderColor: checked ? accentScale[9] : colors[7],
+              backgroundColor: checked ? accentScale[9] : 'transparent',
             },
           ]}
         >
-          {checked && (
+          {checked ? (
             <View
               style={{
-                width: radioSize * 0.4,
-                height: radioSize * 0.4,
-                borderRadius: radioSize * 0.2,
-                backgroundColor: colors[1],
+                width: Math.round(radioSize * 0.38),
+                height: Math.round(radioSize * 0.38),
+                borderRadius: radioSize,
+                backgroundColor: '#ffffff',
               }}
             />
-          )}
+          ) : null}
         </View>
-        <Text style={{ color: disabled ? colors[8] : colors[12], marginLeft: theme.space[2], fontSize }}>
+        <Text
+          numberOfLines={1}
+          style={{ color: disabled ? colors[8] : colors[12], fontSize, flex: 1 }}
+        >
           {children}
         </Text>
       </View>
@@ -910,8 +859,6 @@ interface DropdownMenuSubProps {
 }
 
 export const DropdownMenuSub = ({ children }: DropdownMenuSubProps) => {
-  // Stable unique identity for this submenu instance, shared with its
-  // trigger/content via context.
   const submenuId = useId();
   const subContextValue = useMemo(() => ({ submenuId }), [submenuId]);
   return (
@@ -923,70 +870,59 @@ export const DropdownMenuSub = ({ children }: DropdownMenuSubProps) => {
 
 interface DropdownMenuSubTriggerProps {
   children: ReactNode;
-  /** Enable haptic feedback on press */
   hapticFeedback?: boolean;
 }
 
-export const DropdownMenuSubTrigger = ({ children, hapticFeedback = true }: DropdownMenuSubTriggerProps) => {
-  const { colors, openSubmenu, onOpenSubmenu, size } = useDropdownMenu();
+export const DropdownMenuSubTrigger = ({
+  children,
+  hapticFeedback = true,
+}: DropdownMenuSubTriggerProps) => {
+  const { colors, radii, openSubmenu, onOpenSubmenu, size } = useDropdownMenu();
   const { submenuId } = useDropdownMenuSub();
   const globalHaptics = useHaptics();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const grayAlpha = getGrayAlpha(theme, mode);
   const isOpen = openSubmenu === submenuId;
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space]);
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : theme.typography.fontSizes[3].fontSize;
+  const paddingHorizontal = size === 1 ? 10 : size === 3 ? 14 : 12;
+  const paddingVertical = size === 1 ? 6 : size === 3 ? 10 : 9;
+  const minHeight = size === 1 ? 34 : size === 3 ? 44 : 40;
 
   const handlePress = () => {
     onOpenSubmenu(isOpen ? null : submenuId);
-    // Trigger haptic feedback on press
     if (globalHaptics && hapticFeedback) {
-      triggerHaptic('press');
+      triggerHaptic('selection');
     }
   };
-
-  const itemPadding = getItemPadding();
-  const fontSize = getFontSize();
 
   return (
     <AnimatedPressable
       onPress={handlePress}
       style={[
         styles.item,
-        itemPadding,
-        // Highlight while this submenu's flyout is open.
-        isOpen && { backgroundColor: colors[4] },
+        {
+          minHeight,
+          paddingHorizontal,
+          paddingVertical,
+          borderRadius: Math.max(8, radii.medium),
+          borderCurve: 'continuous',
+          backgroundColor: isOpen ? grayAlpha[3] : 'transparent',
+        },
       ]}
-      pressedScale={0.98}
-      pressedOpacity={0.95}
-      animationDuration={100}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
     >
       <Text style={{ color: colors[12], flex: 1, fontSize }}>{children}</Text>
-      <Text style={{ color: isOpen ? colors[12] : colors[8], fontSize }}>›</Text>
+      <ThickChevronRightIcon color={isOpen ? colors[12] : colors[9]} width={12} height={12} />
     </AnimatedPressable>
   );
 };
@@ -998,35 +934,11 @@ interface DropdownMenuSubContentProps {
 export const DropdownMenuSubContent = ({ children }: DropdownMenuSubContentProps) => {
   const { colors, radii, size, openSubmenu } = useDropdownMenu();
   const { submenuId } = useDropdownMenuSub();
-  const theme = useTheme();
+  const isDark = useThemeMode() === 'dark';
 
-  // Get size-based styles
-  const getSizeStyles = useCallback(() => {
-    switch (size) {
-      case 1:
-        return {
-          paddingVertical: theme.space[1],
-          minWidth: 120,
-        };
-      case 3:
-        return {
-          paddingVertical: theme.space[3],
-          minWidth: 200,
-        };
-      case 2:
-      default:
-        return {
-          paddingVertical: theme.space[2],
-          minWidth: 160,
-        };
-    }
-  }, [size, theme.space]);
+  const minWidth = size === 1 ? 140 : size === 3 ? 210 : 180;
+  const shadow = getShadow(5, isDark);
 
-  const sizeStyles = getSizeStyles();
-
-  // Only the open submenu's flyout is mounted — before this it rendered
-  // unconditionally, so every submenu was permanently visible. (Gate lives
-  // below the hooks to keep hook order stable across open/close renders.)
   if (openSubmenu !== submenuId) return null;
 
   return (
@@ -1034,16 +946,19 @@ export const DropdownMenuSubContent = ({ children }: DropdownMenuSubContentProps
       style={[
         styles.content,
         {
-          backgroundColor: colors[1],
-          borderRadius: radii.medium,
+          backgroundColor: isDark ? colors[2] : '#ffffff',
+          borderRadius: Math.max(14, radii.large),
+          borderCurve: 'continuous',
           borderWidth: 1,
-          borderColor: colors[6],
-          paddingVertical: sizeStyles.paddingVertical,
-          minWidth: sizeStyles.minWidth,
+          borderColor: isDark ? colors[5] : colors[4],
+          padding: 6,
+          gap: 2,
+          minWidth,
           position: 'absolute',
           left: '100%',
           top: 0,
-          marginLeft: 4,
+          marginLeft: 6,
+          ...(shadow || {}),
         },
       ]}
     >
@@ -1059,36 +974,46 @@ export const DropdownMenuSubContent = ({ children }: DropdownMenuSubContentProps
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.01)',
   },
-  content: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
+  content: {},
+  group: {
+    gap: 2,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    gap: 10,
+  },
+  itemIcon: {
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  indicatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
   },
   itemDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 4,
     marginHorizontal: 8,
   },
   checkbox: {
-    borderRadius: 3,
-    borderWidth: 2,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radio: {
-    borderWidth: 2,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },

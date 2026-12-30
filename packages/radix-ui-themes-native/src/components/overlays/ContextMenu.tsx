@@ -1,12 +1,41 @@
-import React, { createContext, useContext, useState, useCallback, useMemo, useRef, useEffect, type ReactNode } from 'react';
-import { Animated, View, StyleSheet, Platform, type StyleProp, ViewStyle, Modal, Dimensions, TouchableWithoutFeedback, GestureResponderEvent, type LayoutChangeEvent, TextStyle, Vibration } from 'react-native';
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useMemo,
+  useRef,
+  useEffect,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  View,
+  StyleSheet,
+  Platform,
+  type StyleProp,
+  type ViewStyle,
+  TouchableWithoutFeedback,
+  type GestureResponderEvent,
+  type LayoutChangeEvent,
+  type TextStyle,
+  useWindowDimensions,
+} from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
-import { BaseColorScale, type Color, ColorScale, RadiusScale } from '../../theme';
+import {
+  type BaseColorScale,
+  type Color,
+  type ColorScale,
+  getAccentColor,
+  getColorScale,
+  type RadiusScale,
+} from '../../theme';
+import { getShadow } from '../../theme/shadows';
 import {
   calculateContextMenuPosition,
   type ContextMenuSide,
@@ -16,16 +45,34 @@ import {
 import { triggerHaptic } from '../../utils';
 
 // ============================================================================
+// Helpers
+// ============================================================================
+
+const CrispCheckmark = ({ color, size = 12 }: { color: string; size?: number }) => {
+  const stroke = Math.max(1.75, Math.round(size * 0.16 * 2) / 2);
+  const w = Math.round(size * 0.42);
+  const h = Math.round(size * 0.72);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: w,
+          height: h,
+          borderRightWidth: stroke,
+          borderBottomWidth: stroke,
+          borderColor: color,
+          borderRadius: 1,
+          transform: [{ translateY: -1 }, { rotate: '45deg' }],
+        }}
+      />
+    </View>
+  );
+};
+
+// ============================================================================
 // ContextMenu Types
 // ============================================================================
 
-/**
- * Size variant for ContextMenu content
- * - 1: Small - compact padding, smaller fonts
- * - 2: Medium - default padding and font sizes
- * - 3: Large - generous padding, large fonts
- * - 4: Larger - generous padding, larger fonts
- */
 type ContextMenuSize = 1 | 2 | 3 | 4;
 
 // ============================================================================
@@ -58,11 +105,8 @@ const useContextMenuContext = () => {
 
 interface ContextMenuRootProps {
   children: ReactNode;
-  /** Controlled open state */
   open?: boolean;
-  /** Callback when open state changes */
   onOpenChange?: (open: boolean) => void;
-  /** Initial open state for uncontrolled mode */
   defaultOpen?: boolean;
 }
 
@@ -78,18 +122,19 @@ export const ContextMenuRoot = ({
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
-  // Support controlled and uncontrolled modes
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
 
-  const handleOpenChange = useCallback((newOpen: boolean) => {
-    if (controlledOpen === undefined) {
-      setInternalOpen(newOpen);
-    }
-    onOpenChange?.(newOpen);
-  }, [controlledOpen, onOpenChange]);
+  const handleOpenChange = useCallback(
+    (newOpen: boolean) => {
+      if (controlledOpen === undefined) {
+        setInternalOpen(newOpen);
+      }
+      onOpenChange?.(newOpen);
+    },
+    [controlledOpen, onOpenChange]
+  );
 
-  // Default size is 2, will be overridden by ContextMenuContent
-  const [size, setSize] = useState<ContextMenuSize>(2);
+  const [size] = useState<ContextMenuSize>(2);
 
   useWebOverlayKeybindings(open, () => handleOpenChange(false));
 
@@ -98,11 +143,7 @@ export const ContextMenuRoot = ({
     [open, handleOpenChange, position, colors, radii, size]
   );
 
-  return (
-    <ContextMenuContext.Provider value={contextValue}>
-      {children}
-    </ContextMenuContext.Provider>
-  );
+  return <ContextMenuContext.Provider value={contextValue}>{children}</ContextMenuContext.Provider>;
 };
 
 // ============================================================================
@@ -111,11 +152,8 @@ export const ContextMenuRoot = ({
 
 interface ContextMenuTriggerProps {
   children: ReactNode;
-  /** Callback when long press occurs */
   onLongPress?: (event: GestureResponderEvent) => void;
-  /** Whether to use child element as trigger (clones props to child) */
   asChild?: boolean;
-  /** Enable haptic feedback on long press */
   hapticFeedback?: boolean;
 }
 
@@ -133,9 +171,8 @@ export const ContextMenuTrigger = ({
     setPosition({ x: pageX, y: pageY });
     onOpenChange(true);
     onLongPress?.(event);
-    // Trigger haptic feedback
     if (globalHaptics && hapticFeedback) {
-      triggerHaptic('press');
+      triggerHaptic('impactMedium');
     }
   };
 
@@ -149,13 +186,14 @@ export const ContextMenuTrigger = ({
   };
 
   const webContextMenuProps =
-    Platform.OS === 'web' ? ({ onContextMenu: handleWebContextMenu } as Record<string, unknown>) : undefined;
+    Platform.OS === 'web'
+      ? ({ onContextMenu: handleWebContextMenu } as Record<string, unknown>)
+      : undefined;
 
   if (asChild && React.isValidElement(children)) {
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
       onLongPress: (e: GestureResponderEvent) => {
-        // Call the original onLongPress if it exists
         child.props?.onLongPress?.(e);
         handleLongPress(e);
       },
@@ -167,7 +205,7 @@ export const ContextMenuTrigger = ({
     <AnimatedPressable
       onLongPress={handleLongPress}
       pressedScale={0.98}
-      pressedOpacity={0.95}
+      pressedOpacity={0.94}
       animationDuration={100}
       hapticFeedback={false}
       {...webContextMenuProps}
@@ -178,7 +216,7 @@ export const ContextMenuTrigger = ({
 };
 
 // ============================================================================
-// ContextMenu.Portal - Renders menu in modal
+// ContextMenu.Portal - Renders menu in OverlayPortal
 // ============================================================================
 
 interface ContextMenuPortalProps {
@@ -191,7 +229,7 @@ export const ContextMenuPortal = ({ children }: ContextMenuPortalProps) => {
   return (
     <OverlayPortal
       open={contextMenu.open}
-      animationType="fade"
+      animationType="none"
       onRequestClose={() => contextMenu.onOpenChange(false)}
       hardwareAccelerated={false}
     >
@@ -201,19 +239,27 @@ export const ContextMenuPortal = ({ children }: ContextMenuPortalProps) => {
 };
 
 // ============================================================================
-// ContextMenu.Overlay - Touchable overlay
+// ContextMenu.Overlay - Transparent tap-outside backdrop
 // ============================================================================
 
 interface ContextMenuOverlayProps {
   style?: StyleProp<ViewStyle>;
+  /** Adds a subtle dim scrim behind the context menu. Defaults to `false`. */
+  dimmed?: boolean;
 }
 
-export const ContextMenuOverlay = ({ style }: ContextMenuOverlayProps) => {
+export const ContextMenuOverlay = ({ style, dimmed = false }: ContextMenuOverlayProps) => {
   const { onOpenChange } = useContextMenuContext();
+  const isDark = useThemeMode() === 'dark';
+  const backgroundColor = dimmed
+    ? isDark
+      ? 'rgba(0, 0, 0, 0.5)'
+      : 'rgba(0, 0, 0, 0.22)'
+    : 'transparent';
 
   return (
     <TouchableWithoutFeedback onPress={() => onOpenChange(false)}>
-      <View style={[styles.overlay, style]} />
+      <View style={[styles.overlay, { backgroundColor }, style]} />
     </TouchableWithoutFeedback>
   );
 };
@@ -226,79 +272,58 @@ export type { ContextMenuSide, ContextMenuAlign };
 
 interface ContextMenuContentProps {
   children: ReactNode;
-  /** Preferred side to show menu (flips if collision detected) */
   side?: ContextMenuSide;
-  /** Distance from touch point to menu */
   sideOffset?: number;
-  /** Horizontal alignment relative to touch point */
   align?: ContextMenuAlign;
-  /** Horizontal offset from aligned position */
   alignOffset?: number;
-  /** Whether to flip when colliding with screen edges */
   avoidCollisions?: boolean;
-  /** Size of the context menu content */
   size?: ContextMenuSize;
   style?: StyleProp<ViewStyle>;
 }
 
-/**
- * Helper to get size-based styles for context menu content
- */
-const getSizeStyles = (size: ContextMenuSize, theme: ReturnType<typeof useTheme>) => {
-  switch (size) {
-    case 1:
-      return {
-        paddingVertical: theme.space[1],
-        paddingHorizontal: theme.space[1],
-        minWidth: 140,
-        maxWidth: 220,
-      };
-    case 3:
-      return {
-        paddingVertical: theme.space[3],
-        paddingHorizontal: theme.space[2],
-        minWidth: 240,
-        maxWidth: 360,
-      };
-    case 4:
-      return {
-        paddingVertical: theme.space[3],
-        paddingHorizontal: theme.space[2],
-        minWidth: 240,
-        maxWidth: 360,
-      };
-    case 2:
-    default:
-      return {
-        paddingVertical: theme.space[2],
-        paddingHorizontal: theme.space[2],
-        minWidth: 180,
-        maxWidth: 280,
-      };
-  }
-};
-
 export const ContextMenuContent = ({
   children,
   side = 'bottom',
-  sideOffset = 4,
+  sideOffset = 6,
   align = 'start',
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
   style,
 }: ContextMenuContentProps) => {
-  const { open, colors, radii, position } = useContextMenuContext();
-  const theme = useTheme();
-  const mode = useThemeMode();
+  const contextValue = useContextMenuContext();
+  const { open, colors, radii, position } = contextValue;
+  const isDark = useThemeMode() === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
   const [calculatedPosition, setCalculatedPosition] = useState<ContextMenuPosition | null>(null);
-  const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
-  const sizeStyles = getSizeStyles(size, theme);
+  const sizeStyles = useMemo(() => {
+    switch (size) {
+      case 1:
+        return {
+          padding: 4,
+          minWidth: 160,
+          maxWidth: Math.min(240, screenWidth - 24),
+        };
+      case 3:
+      case 4:
+        return {
+          padding: 6,
+          minWidth: 230,
+          maxWidth: Math.min(360, screenWidth - 24),
+        };
+      case 2:
+      default:
+        return {
+          padding: 6,
+          minWidth: 200,
+          maxWidth: Math.min(300, screenWidth - 24),
+        };
+    }
+  }, [size, screenWidth]);
 
-  // Calculate position when content size or position changes
   const updatePosition = useCallback(() => {
     if (contentSize.width === 0 || contentSize.height === 0) return;
 
@@ -319,20 +344,24 @@ export const ContextMenuContent = ({
     updatePosition();
   }, [updatePosition]);
 
-  // Handle content layout to get size
   const handleLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
-    setContentSize({ width, height });
+    setContentSize((prev) =>
+      prev.width === width && prev.height === height ? prev : { width, height }
+    );
   }, []);
 
-  // Get context value and update with size
-  const contextValue = useContextMenuContext();
-  const contextWithSize = { ...contextValue, size };
+  const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
   const isPositioned = Boolean(calculatedPosition);
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
     initialScale: 0.94,
     initialTranslateY: side === 'top' ? 4 : -4,
   });
+
+  const shadow = getShadow(5, isDark);
+  const surfaceBg = isDark ? colors[2] : '#ffffff';
+  const borderColor = isDark ? colors[5] : colors[4];
+  const cardRadius = Math.max(14, radii.large);
 
   return (
     <TouchableWithoutFeedback>
@@ -343,34 +372,33 @@ export const ContextMenuContent = ({
           style={[
             styles.content,
             {
-              backgroundColor: mode === 'dark' ? colors[2] : colors[1],
-              borderRadius: theme.radii[theme.radius] || radii.medium,
-              ...((theme.radii[theme.radius] || radii.medium) > 0 && theme.radius !== 'full'
-                ? { borderCurve: 'continuous' as const }
-                : null),
+              backgroundColor: surfaceBg,
+              borderRadius: cardRadius,
+              borderCurve: 'continuous',
               borderWidth: 1,
-              borderColor: mode === 'dark' ? colors[5] : colors[4],
-              paddingVertical: sizeStyles.paddingVertical,
-              paddingHorizontal: sizeStyles.paddingHorizontal,
+              borderColor,
+              padding: sizeStyles.padding,
               minWidth: sizeStyles.minWidth,
               maxWidth: sizeStyles.maxWidth,
-              ...(calculatedPosition ? {
-                position: 'absolute',
-                top: calculatedPosition.top,
-                left: calculatedPosition.left,
-              } : {
-                position: 'absolute',
-                left: -9999,
-                opacity: 0,
-              }),
+              gap: 2,
+              ...(shadow || {}),
+              ...(calculatedPosition
+                ? {
+                    position: 'absolute',
+                    top: calculatedPosition.top,
+                    left: calculatedPosition.left,
+                  }
+                : {
+                    position: 'absolute',
+                    left: -9999,
+                    opacity: 0,
+                  }),
             },
             isPositioned ? popInStyle : undefined,
             style,
           ]}
         >
-          <View style={{ paddingVertical: theme.space[1] }}>
-            {children}
-          </View>
+          {children}
         </Animated.View>
       </ContextMenuContext.Provider>
     </TouchableWithoutFeedback>
@@ -386,7 +414,7 @@ interface ContextMenuGroupProps {
 }
 
 export const ContextMenuGroup = ({ children }: ContextMenuGroupProps) => {
-  return <View>{children}</View>;
+  return <View style={styles.group}>{children}</View>;
 };
 
 // ============================================================================
@@ -395,20 +423,13 @@ export const ContextMenuGroup = ({ children }: ContextMenuGroupProps) => {
 
 interface ContextMenuItemProps {
   children: ReactNode;
-  /** Color scheme for the item */
   color?: Color;
-  /** Callback when item is selected */
   onSelect?: () => void;
-  /** Whether the item is disabled */
   disabled?: boolean;
-  /** Whether the item is destructive (shows in red) */
   destructive?: boolean;
-  /** Icon to display before the item text */
   icon?: ReactNode;
-  /** Keyboard shortcut to display */
   shortcut?: string;
   style?: StyleProp<ViewStyle>;
-  /** Enable haptic feedback on select */
   hapticFeedback?: boolean;
 }
 
@@ -423,85 +444,108 @@ export const ContextMenuItem = ({
   style,
   hapticFeedback = true,
 }: ContextMenuItemProps) => {
-  const { colors, onOpenChange, size } = useContextMenuContext();
+  const { colors, radii, onOpenChange, size } = useContextMenuContext();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
   const globalHaptics = useHaptics();
 
   const handlePress = () => {
     if (!disabled) {
       onSelect?.();
       onOpenChange(false);
-      // Trigger haptic feedback on selection
       if (globalHaptics && hapticFeedback) {
-        triggerHaptic('press');
+        triggerHaptic('selection');
       }
     }
   };
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
+  const itemMetrics = useMemo(() => {
     switch (size) {
       case 1:
-        return theme.typography.fontSizes[2].fontSize;
+        return { fontSize: theme.typography.fontSizes[2].fontSize, minHeight: 34, paddingHorizontal: 10, paddingVertical: 6 };
       case 3:
-        return theme.typography.fontSizes[4].fontSize;
+        return { fontSize: theme.typography.fontSizes[4].fontSize, minHeight: 44, paddingHorizontal: 14, paddingVertical: 10 };
       case 4:
-        return theme.typography.fontSizes[5].fontSize;
+        return { fontSize: theme.typography.fontSizes[5].fontSize, minHeight: 48, paddingHorizontal: 16, paddingVertical: 12 };
       case 2:
       default:
-        return theme.typography.fontSizes[3].fontSize;
+        return { fontSize: theme.typography.fontSizes[3].fontSize, minHeight: 40, paddingHorizontal: 12, paddingVertical: 9 };
     }
   }, [size, theme.typography.fontSizes]);
 
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 4:
-        return { paddingHorizontal: theme.space[5], paddingVertical: theme.space[4] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space]);
+  const destructiveColor = isDark ? theme.colors.red.dark[11] : theme.colors.red[11];
+  const explicitScale = color ? getColorScale(theme, color, mode) : null;
+  const textColor = disabled
+    ? colors[8]
+    : destructive
+      ? destructiveColor
+      : explicitScale
+        ? explicitScale[11]
+        : colors[12];
+  const iconTint = disabled
+    ? colors[8]
+    : destructive
+      ? destructiveColor
+      : explicitScale
+        ? explicitScale[11]
+        : colors[10];
 
-  const fontSize = getFontSize();
-  const itemPadding = getItemPadding();
+  const renderedIcon =
+    icon && React.isValidElement(icon)
+      ? React.cloneElement(icon as React.ReactElement<any>, {
+          color: (icon as React.ReactElement<any>).props?.color ?? iconTint,
+          size: (icon as React.ReactElement<any>).props?.size ?? 17,
+        })
+      : icon;
 
-  // Use theme red color for destructive items
-  const destructiveColor = theme.colors.red[11];
-  const textColor = disabled ? colors[8] : destructive ? destructiveColor : colors[12];
+  const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
+  const itemRadius = Math.max(8, radii.medium);
 
   return (
     <AnimatedPressable
       onPress={handlePress}
       disabled={disabled}
-      style={[styles.item, disabled && styles.itemDisabled, itemPadding, style]}
+      style={[
+        styles.item,
+        disabled && styles.itemDisabled,
+        {
+          minHeight: itemMetrics.minHeight,
+          paddingHorizontal: itemMetrics.paddingHorizontal,
+          paddingVertical: itemMetrics.paddingVertical,
+          borderRadius: itemRadius,
+          borderCurve: 'continuous',
+        },
+        style,
+      ]}
       accessibilityRole="menuitem"
       accessibilityState={{ disabled }}
-      pressedScale={0.98}
-      pressedOpacity={0.95}
-      animationDuration={100}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
     >
-      {icon && <View style={{ marginRight: theme.space[2] }}>{icon}</View>}
-      <Text style={{ color: textColor, flex: 1, fontSize }}>
-        {children}
-      </Text>
-      {shortcut && (
-        <Text style={{ color: colors[11], fontSize: fontSize * 0.95 }}>
+      {renderedIcon ? <View style={styles.itemIcon}>{renderedIcon}</View> : null}
+      <View style={styles.itemContent}>
+        {isPrimitiveChild ? (
+          <Text numberOfLines={1} style={{ color: textColor, fontSize: itemMetrics.fontSize }}>
+            {children}
+          </Text>
+        ) : (
+          children
+        )}
+      </View>
+      {shortcut ? (
+        <Text style={{ color: colors[10], fontSize: itemMetrics.fontSize * 0.88, marginLeft: 8 }}>
           {shortcut}
         </Text>
-      )}
+      ) : null}
     </AnimatedPressable>
   );
 };
 
 // ============================================================================
-// ContextMenu.Separator - Visual divider
+// ContextMenu.Separator - Hairline visual divider
 // ============================================================================
 
 interface ContextMenuSeparatorProps {
@@ -510,8 +554,17 @@ interface ContextMenuSeparatorProps {
 
 export const ContextMenuSeparator = ({ style }: ContextMenuSeparatorProps) => {
   const { colors } = useContextMenuContext();
+  const isDark = useThemeMode() === 'dark';
 
-  return <View style={[styles.separator, { backgroundColor: colors[6] }, style]} />;
+  return (
+    <View
+      style={[
+        styles.separator,
+        { backgroundColor: isDark ? colors[5] : colors[4] },
+        style,
+      ]}
+    />
+  );
 };
 
 // ============================================================================
@@ -523,49 +576,22 @@ interface ContextMenuLabelProps {
   style?: TextStyle;
 }
 
-export const ContextMenuLabel = ({ children, style = {} }: ContextMenuLabelProps) => {
+export const ContextMenuLabel = ({ children, style }: ContextMenuLabelProps) => {
   const { colors, size } = useContextMenuContext();
-  const theme = useTheme();
-
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get padding based on size prop
-  const getPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[2] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[1] };
-    }
-  }, [size, theme.space]);
-
-  const padding = getPadding();
+  const paddingHorizontal = size === 1 ? 10 : size === 3 || size === 4 ? 14 : 12;
 
   return (
     <Text
+      weight="semibold"
       style={[
         {
           color: colors[10],
-          fontSize: getFontSize(),
-          fontWeight: '600',
-          paddingHorizontal: padding.paddingHorizontal,
-          paddingVertical: padding.paddingVertical,
+          fontSize: 11,
+          paddingHorizontal,
+          paddingTop: 6,
+          paddingBottom: 4,
           textTransform: 'uppercase',
-          letterSpacing: 0.5,
+          letterSpacing: 0.6,
         },
         style,
       ]}
@@ -596,35 +622,16 @@ export const ContextMenuCheckboxItem = ({
 }: ContextMenuCheckboxItemProps) => {
   const { colors, size } = useContextMenuContext();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const accentScale = getAccentColor(theme, mode);
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get checkbox size based on size prop
-  const getCheckboxSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return 14;
-      case 3:
-        return 22;
-      case 2:
-      default:
-        return 18;
-    }
-  }, [size]);
-
-  const fontSize = getFontSize();
-  const checkboxSize = getCheckboxSize();
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : theme.typography.fontSizes[3].fontSize;
+  const checkboxSize = size === 1 ? 16 : size === 3 ? 20 : 18;
 
   return (
     <ContextMenuItem
@@ -632,23 +639,26 @@ export const ContextMenuCheckboxItem = ({
       disabled={disabled}
       shortcut={shortcut}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      <View style={styles.indicatorRow}>
         <View
           style={[
             styles.checkbox,
             {
               width: checkboxSize,
               height: checkboxSize,
-              borderColor: colors[9],
-              backgroundColor: checked ? colors[9] : 'transparent',
+              borderRadius: 5,
+              borderCurve: 'continuous',
+              borderColor: checked ? accentScale[9] : colors[7],
+              backgroundColor: checked ? accentScale[9] : 'transparent',
             },
           ]}
         >
-          {checked && (
-            <Text style={{ color: colors[1], fontSize: checkboxSize * 0.6, fontWeight: 'bold' }}>✓</Text>
-          )}
+          {checked ? <CrispCheckmark color="#ffffff" size={checkboxSize - 5} /> : null}
         </View>
-        <Text style={{ color: disabled ? colors[8] : colors[12], marginLeft: theme.space[2], fontSize }}>
+        <Text
+          numberOfLines={1}
+          style={{ color: disabled ? colors[8] : colors[12], fontSize, flex: 1 }}
+        >
           {children}
         </Text>
       </View>
@@ -666,7 +676,6 @@ interface ContextMenuRadioItemProps {
   checked: boolean;
   onCheckedChange: (value: string) => void;
   disabled?: boolean;
-  /** Enable haptic feedback on select */
   hapticFeedback?: boolean;
 }
 
@@ -678,77 +687,55 @@ export const ContextMenuRadioItem = ({
   disabled = false,
   hapticFeedback = true,
 }: ContextMenuRadioItemProps) => {
-  const { colors, size } = useContextMenuContext();
+  const { colors, radii, size } = useContextMenuContext();
   const theme = useTheme();
+  const mode = useThemeMode();
+  const accentScale = getAccentColor(theme, mode);
   const globalHaptics = useHaptics();
 
-  // Get font size based on size prop
-  const getFontSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return theme.typography.fontSizes[1].fontSize;
-      case 3:
-        return theme.typography.fontSizes[3].fontSize;
-      case 2:
-      default:
-        return theme.typography.fontSizes[2].fontSize;
-    }
-  }, [size, theme.typography.fontSizes]);
-
-  // Get radio size based on size prop
-  const getRadioSize = useCallback(() => {
-    switch (size) {
-      case 1:
-        return 14;
-      case 3:
-        return 22;
-      case 2:
-      default:
-        return 18;
-    }
-  }, [size]);
-
-  const fontSize = getFontSize();
-  const radioSize = getRadioSize();
+  const fontSize =
+    size === 1
+      ? theme.typography.fontSizes[2].fontSize
+      : size === 3
+        ? theme.typography.fontSizes[4].fontSize
+        : theme.typography.fontSizes[3].fontSize;
+  const radioSize = size === 1 ? 16 : size === 3 ? 20 : 18;
+  const paddingHorizontal = size === 1 ? 10 : size === 3 ? 14 : 12;
+  const paddingVertical = size === 1 ? 6 : size === 3 ? 10 : 9;
+  const minHeight = size === 1 ? 34 : size === 3 ? 44 : 40;
 
   const handlePress = () => {
     if (!disabled) {
       onCheckedChange(value);
-      // Trigger haptic feedback on selection
       if (globalHaptics && hapticFeedback) {
-        triggerHaptic('press');
+        triggerHaptic('selection');
       }
     }
   };
-
-  // Get padding based on size prop
-  const getItemPadding = useCallback(() => {
-    switch (size) {
-      case 1:
-        return { paddingHorizontal: theme.space[2], paddingVertical: theme.space[1] };
-      case 3:
-        return { paddingHorizontal: theme.space[4], paddingVertical: theme.space[3] };
-      case 2:
-      default:
-        return { paddingHorizontal: theme.space[3], paddingVertical: theme.space[2] };
-    }
-  }, [size, theme.space]);
-
-  const itemPadding = getItemPadding();
 
   return (
     <AnimatedPressable
       onPress={handlePress}
       disabled={disabled}
-      style={[styles.item, disabled && styles.itemDisabled, itemPadding]}
+      style={[
+        styles.item,
+        disabled && styles.itemDisabled,
+        {
+          minHeight,
+          paddingHorizontal,
+          paddingVertical,
+          borderRadius: Math.max(8, radii.medium),
+          borderCurve: 'continuous',
+        },
+      ]}
       accessibilityRole="menuitem"
       accessibilityState={{ checked, disabled }}
-      pressedScale={0.98}
-      pressedOpacity={0.95}
-      animationDuration={100}
+      pressedScale={0.985}
+      pressedOpacity={0.85}
+      animationDuration={90}
       hapticFeedback={false}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+      <View style={styles.indicatorRow}>
         <View
           style={[
             styles.radio,
@@ -756,23 +743,26 @@ export const ContextMenuRadioItem = ({
               width: radioSize,
               height: radioSize,
               borderRadius: radioSize / 2,
-              borderColor: colors[9],
-              backgroundColor: checked ? colors[9] : 'transparent',
+              borderColor: checked ? accentScale[9] : colors[7],
+              backgroundColor: checked ? accentScale[9] : 'transparent',
             },
           ]}
         >
-          {checked && (
+          {checked ? (
             <View
               style={{
-                width: radioSize * 0.4,
-                height: radioSize * 0.4,
-                borderRadius: radioSize * 0.2,
-                backgroundColor: colors[1],
+                width: Math.round(radioSize * 0.38),
+                height: Math.round(radioSize * 0.38),
+                borderRadius: radioSize,
+                backgroundColor: '#ffffff',
               }}
             />
-          )}
+          ) : null}
         </View>
-        <Text style={{ color: disabled ? colors[8] : colors[12], marginLeft: theme.space[2], fontSize }}>
+        <Text
+          numberOfLines={1}
+          style={{ color: disabled ? colors[8] : colors[12], fontSize, flex: 1 }}
+        >
           {children}
         </Text>
       </View>
@@ -787,37 +777,48 @@ export const ContextMenuRadioItem = ({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.01)',
   },
   content: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
     zIndex: 10000,
+  },
+  group: {
+    gap: 2,
   },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 44,
+    gap: 10,
+  },
+  itemIcon: {
+    width: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  itemContent: {
+    flex: 1,
+    minWidth: 0,
+  },
+  indicatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
   },
   itemDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginVertical: 4,
     marginHorizontal: 8,
   },
   checkbox: {
-    borderRadius: 3,
-    borderWidth: 2,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
   radio: {
-    borderWidth: 2,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -855,5 +856,3 @@ export type {
   ContextMenuRadioItemProps,
   ContextMenuSize,
 };
-
-export default ContextMenu;
