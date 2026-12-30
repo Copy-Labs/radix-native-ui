@@ -215,21 +215,28 @@ interface ToastController {
   warning: (options: Omit<ToastOptions, 'variant'>) => string;
   info: (options: Omit<ToastOptions, 'variant'>) => string;
   accent: (options: Omit<ToastOptions, 'variant'>) => string;
+  loading: (options: Omit<ToastOptions, 'variant'>) => string;
+  promise: <T>(
+    promise: Promise<T> | (() => Promise<T>),
+    options: ToastPromiseOptions<T>
+  ) => Promise<T>;
   hide: (id: string) => void;
   hideAll: () => void;
   update: (id: string, options: Partial<ToastOptions>) => void;
 }
 
 interface ToastOptions {
+  id?: string; // Deduplicates & updates an active toast in-place
   title: string;
   description?: string;
-  variant?: 'default' | 'success' | 'error' | 'warning' | 'info' | 'accent';
+  variant?: 'default' | 'success' | 'error' | 'warning' | 'info' | 'accent' | 'loading';
+  material?: 'solid' | 'blur' | 'glass';
   duration?: number;
   action?: {
     label: string;
     onPress: () => void;
   };
-  // Also accepts color, position, icon, showClose, style, and callbacks.
+  // Also accepts color, position, icon (ReactNode | null), showClose, style, and callbacks.
 }
 ```
 
@@ -249,6 +256,32 @@ function CustomTransition() {
   const reducedMotion = useReducedMotion();
   const duration = getMotionDuration(theme.motion.durations.normal, reducedMotion);
 }
+```
+
+---
+
+## useReducedTransparency
+
+Returns whether the user has enabled OS/browser Reduced Transparency (`AccessibilityInfo.isReduceTransparencyEnabled()` on native, `prefers-reduced-transparency: reduce` on web). Used automatically by `SurfaceBackdrop` to fall back from `'glass'`/`'blur'` to opaque `'solid'` surfaces.
+
+```tsx
+import { useReducedTransparency } from 'radix-native-ui';
+
+const reducedTransparency = useReducedTransparency();
+```
+
+---
+
+## usePanelBackground & useSurfaceConfig
+
+Read the active `panelBackground` (`'solid' | 'translucent'`) and `surfaces` (`SurfaceConfig | undefined`) from the nearest `ThemeProvider`.
+
+```tsx
+import { usePanelBackground, useSurfaceConfig, useResolvedSurfaceMaterial } from 'radix-native-ui';
+
+const panelBackground = usePanelBackground();
+const surfaces = useSurfaceConfig();
+const material = useResolvedSurfaceMaterial(); // 'solid' | 'blur' | 'glass'
 ```
 
 ---

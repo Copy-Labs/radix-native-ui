@@ -6,6 +6,8 @@ import {
   defaultTheme,
   getMotionDuration,
   getShadow,
+  getAnchorTransformOrigin,
+  useOverlayPresence,
   useToast,
   VisuallyHidden,
   Accordion,
@@ -147,5 +149,60 @@ describe('Phase 3 motion, parity & a11y regressions', () => {
 
     reduceSpy.mockRestore();
     loopSpy.mockRestore();
+  });
+
+  it('computes strict <x> <y> transformOrigin values for all sides and alignments', () => {
+    const validX = new Set(['left', 'center', 'right']);
+    const validY = new Set(['top', 'center', 'bottom']);
+    const sides = ['top', 'bottom', 'left', 'right'] as const;
+    const aligns = ['start', 'center', 'end'] as const;
+
+    for (const side of sides) {
+      for (const align of aligns) {
+        const origin = getAnchorTransformOrigin(side, align);
+        expect(origin).toBeDefined();
+        const [x, y] = origin!.split(' ');
+        expect(validX.has(x)).toBe(true);
+        expect(validY.has(y)).toBe(true);
+      }
+    }
+
+    expect(getAnchorTransformOrigin('bottom', 'start')).toBe('left top');
+    expect(getAnchorTransformOrigin('top', 'end')).toBe('right bottom');
+    expect(getAnchorTransformOrigin('left', 'center')).toBe('right center');
+    expect(getAnchorTransformOrigin('right', 'start')).toBe('left top');
+  });
+
+  it('keeps overlay present during exit animation before unmounting', () => {
+    jest.useFakeTimers();
+
+    const Probe = ({ open }: { open: boolean }) => {
+      const present = useOverlayPresence(open, 135);
+      return present ? <Text>VisibleOverlay</Text> : null;
+    };
+
+    const { rerender, queryByText } = render(
+      <ThemeProvider>
+        <Probe open={true} />
+      </ThemeProvider>
+    );
+
+    expect(queryByText('VisibleOverlay')).toBeTruthy();
+
+    rerender(
+      <ThemeProvider>
+        <Probe open={false} />
+      </ThemeProvider>
+    );
+
+    // Still mounted while exit animation plays
+    expect(queryByText('VisibleOverlay')).toBeTruthy();
+
+    act(() => {
+      jest.advanceTimersByTime(140);
+    });
+
+    expect(queryByText('VisibleOverlay')).toBeNull();
+    jest.useRealTimers();
   });
 });

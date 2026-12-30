@@ -19,9 +19,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha, getAccentColor } from '../../theme/color-helpers';
@@ -171,10 +173,11 @@ interface PopoverPortalProps {
 
 export const PopoverPortal = ({ children }: PopoverPortalProps) => {
   const popoverContext = usePopover();
+  const present = useOverlayPresence(popoverContext.open);
 
   return (
     <OverlayPortal
-      open={popoverContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => popoverContext.onOpenChange(false)}
     >
@@ -236,6 +239,8 @@ interface PopoverContentProps {
    * @default 2
    */
   size?: PopoverSize;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -247,6 +252,7 @@ export const PopoverContent = ({
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
+  material,
   style,
 }: PopoverContentProps) => {
   const { open, colors, radii, anchorPosition } = usePopover();
@@ -255,7 +261,7 @@ export const PopoverContent = ({
   const isDark = mode === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -301,6 +307,7 @@ export const PopoverContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
@@ -322,19 +329,28 @@ export const PopoverContent = ({
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.95,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
-  const surfaceBg = isDark ? colors[2] : '#ffffff';
-  const borderColor = isDark ? colors[5] : colors[4];
-  const cardRadius = Math.max(14, radii.large);
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? colors[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? colors[5]
+      : colors[4];
+  const cardRadius = Math.max(20, radii.large);
 
   return (
     <TouchableWithoutFeedback>
       <Animated.View
         ref={contentRef as any}
+        pointerEvents={open ? 'auto' : 'none'}
         onLayout={handleLayout}
         style={[
           styles.content,
@@ -364,6 +380,7 @@ export const PopoverContent = ({
           style,
         ]}
       >
+        <SurfaceBackdrop material={material} borderRadius={cardRadius} />
         {children}
       </Animated.View>
     </TouchableWithoutFeedback>
@@ -379,22 +396,24 @@ interface PopoverArrowProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export const PopoverArrow = ({ size = 8, style }: PopoverArrowProps) => {
+export const PopoverArrow = ({ size = 10, style }: PopoverArrowProps) => {
   const { colors } = usePopover();
   const isDark = useThemeMode() === 'dark';
 
   return (
     <View
+      pointerEvents="none"
       style={[
         {
-          width: 0,
-          height: 0,
-          borderLeftWidth: size,
-          borderRightWidth: size,
-          borderBottomWidth: size,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: isDark ? colors[5] : colors[4],
+          width: size,
+          height: size,
+          borderRadius: Math.max(2, Math.round(size * 0.25)),
+          borderCurve: 'continuous',
+          backgroundColor: isDark ? colors[2] : '#ffffff',
+          borderLeftWidth: 1,
+          borderTopWidth: 1,
+          borderColor: isDark ? colors[5] : colors[4],
+          transform: [{ rotate: '45deg' }],
         },
         style,
       ]}

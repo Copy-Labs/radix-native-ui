@@ -30,6 +30,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 import AnimatedPressable from '../components/primitives/AnimatedPressable';
 import { PrimitiveText } from '../components/primitives';
 import { ModalOverlayHost } from '../components/overlays/ModalOverlayHost';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../components/primitives/SurfaceBackdrop';
 import { useTheme, useThemeMode, useHaptics } from '../hooks/useTheme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../hooks/useWebOverlayKeybindings';
@@ -378,7 +379,7 @@ export const SidebarOverlay = ({ style, hapticFeedback = true }: SidebarOverlayP
   );
 };
 
-export const SidebarContent = ({ children, style }: SidebarContentProps) => {
+export const SidebarContent = ({ children, style, material }: SidebarContentProps) => {
   const {
     side,
     variant,
@@ -394,7 +395,13 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
   const isDark = mode === 'dark';
 
   const shadow = getShadow(6, isDark);
-  const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const backgroundColor = isTranslucent
+    ? 'transparent'
+    : isDark
+      ? theme.colors.gray.dark[2]
+      : '#ffffff';
   const hairlineBorderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
   const drawerRadius = Math.max(20, radii.large);
@@ -461,6 +468,13 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
         style,
       ]}
     >
+      <SurfaceBackdrop
+        material={material}
+        borderTopRightRadius={side === 'left' ? drawerRadius : 0}
+        borderBottomRightRadius={side === 'left' ? drawerRadius : 0}
+        borderTopLeftRadius={side === 'right' ? drawerRadius : 0}
+        borderBottomLeftRadius={side === 'right' ? drawerRadius : 0}
+      />
       {children}
     </Animated.View>
   );

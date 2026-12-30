@@ -23,6 +23,7 @@ export type {
   DialogContentProps,
   DialogTitleProps,
   DialogDescriptionProps,
+  DialogFooterProps,
   DialogCloseProps,
   DialogActionProps,
 } from './Dialog';
@@ -37,6 +38,7 @@ export type {
   AlertDialogContentProps,
   AlertDialogTitleProps,
   AlertDialogDescriptionProps,
+  AlertDialogFooterProps,
   AlertDialogActionProps,
   AlertDialogCancelProps,
   AlertDialogProps,
@@ -116,13 +118,16 @@ export type {
 } from './ContextMenu';
 
 // Toast
-export { Toast, useToastContext } from './Toast';
+export { Toast, useToastContext, getCollapsedToastMetrics } from './Toast';
 export type {
   ToastVariant,
   ToastPosition,
+  ToastStackBehavior,
   ToastOptions,
+  ToastPromiseOptions,
   ToastData,
   ToastConfig,
+  ResolvedToastConfig,
   ToastController,
   ToastContextValue,
   ToastRootProps,

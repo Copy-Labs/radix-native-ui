@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import {
   View,
-  Text,
   Animated,
   StyleSheet,
   type DimensionValue,
@@ -11,6 +10,7 @@ import {
 } from 'react-native';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import type { RadiusSize } from '../../theme';
 
 interface SkeletonProps {
   /**
@@ -24,6 +24,11 @@ interface SkeletonProps {
    * @default true
    */
   loading?: boolean;
+  /**
+   * Corner radius token (uses continuous squircle corners on iOS for non-full radii).
+   * Defaults to `'small'` for inline text and `theme.radius` (`'medium'`) for block placeholders.
+   */
+  radius?: RadiusSize;
   /**
    * Custom style applied to the skeleton container
    */
@@ -62,6 +67,7 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
     {
       children,
       loading = true,
+      radius,
       style,
       textStyle,
       width,
@@ -115,10 +121,10 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
     const pulseStyle = {
       opacity: pulseAnim.interpolate({
         inputRange: [0, 1],
-        outputRange: [0.55, 1],
+        outputRange: [0.45, 1],
       }),
     };
-    const skeletonBackground = { backgroundColor: grayScale[3] };
+    const skeletonBackground = { backgroundColor: isDark ? grayScale[3] : grayScale[4] };
 
     // If NOT loading, render children directly (just like @radix-ui/themes)
     if (!loading) {
@@ -132,12 +138,21 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
     // For inline text skeletons - return Animated.Text directly
     // This allows <Text><Skeleton>text</Skeleton></Text> to work!
     if (isInline && typeof children === 'string') {
+      const inlineRadiusKey = radius ?? 'small';
+      const inlineRadius =
+        inlineRadiusKey === 'none'
+          ? 0
+          : inlineRadiusKey === 'full'
+            ? 9999
+            : Math.max(4, theme.radii[inlineRadiusKey] ?? theme.radii.small);
+
       return (
         <Animated.Text
           ref={ref}
           style={[
             styles.inlineText,
             skeletonBackground,
+            { borderRadius: inlineRadius },
             pulseStyle,
             width !== undefined ? { width } : undefined,
             height !== undefined ? { height } : undefined,
@@ -152,6 +167,16 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
       );
     }
 
+    const blockRadiusKey = radius ?? theme.radius;
+    const blockRadius =
+      blockRadiusKey === 'none'
+        ? 0
+        : blockRadiusKey === 'full'
+          ? 9999
+          : Math.max(6, theme.radii[blockRadiusKey] ?? theme.radii.medium);
+    const useContinuousCurve =
+      blockRadiusKey !== 'full' && blockRadiusKey !== 'none' && blockRadius > 0;
+
     // For block/component skeletons - wrap children with hidden content
     return (
       <Animated.View
@@ -159,6 +184,10 @@ const Skeleton = React.forwardRef<any, SkeletonProps>(
         style={[
           styles.blockContainer,
           skeletonBackground,
+          {
+            borderRadius: blockRadius,
+            ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
+          },
           pulseStyle,
           width !== undefined ? { width } : undefined,
           height !== undefined ? { height } : undefined,
@@ -184,14 +213,12 @@ const styles = StyleSheet.create({
   // Inline text - transparent text with skeleton background
   inlineText: {
     color: 'transparent',
-    // borderRadius: 4,
     fontSize: 14,
     lineHeight: 20,
     overflow: 'hidden',
   },
   // Block container for components - full component dimensions
   blockContainer: {
-    // borderRadius: 4,
     minHeight: 20,
     overflow: 'hidden',
   },

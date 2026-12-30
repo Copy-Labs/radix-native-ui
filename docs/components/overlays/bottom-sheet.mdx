@@ -112,6 +112,7 @@ The BottomSheet follows the Radix compound component pattern:
 | `style` | `StyleProp<ViewStyle>` | - | Custom styles |
 | `size` | `1 \| 2 \| 3 \| 4` | `2` | Padding size |
 | `hideHandle` | `boolean` | `false` | Hide drag handle |
+| `material` | `'solid' \| 'blur' \| 'glass'` | inherited | Overrides `ThemeProvider`'s surface material (`expo-blur` / iOS 26 `expo-glass-effect` / Web `backdropFilter`) |
 
 ### BottomSheet.Handle
 
@@ -364,14 +365,9 @@ The BottomSheet automatically adapts to the current theme:
 - Shadows adapt to light/dark mode
 - Padding uses theme spacing scale
 
-## Future Enhancements
+## Surface Material & Native Vibrancy
 
-The following features are planned for future releases:
-
-- **Keyboard handling**: Automatic adjustment when keyboard appears
-- **Backdrop blur**: Native blur effect for overlay
-
-Drag-to-dismiss, multi-snap dragging, and velocity-based snap selection shipped in 0.1.5.
+`BottomSheet.Content` inherits `panelBackground` and `surfaces` from `ThemeProvider`, or accepts a per-sheet `material="solid" | "blur" | "glass"` prop to render native GPU blur (`expo-blur`), iOS 26 Liquid Glass (`expo-glass-effect`), or Web frosted glass (`backdropFilter`) — automatically degrading to opaque Radix surfaces when OS Reduce Transparency is active. See [ThemeProvider](/theming/theme-provider#opt-in-native-gpu-blur--ios-26-liquid-glass).
 
 ## Related Components
 

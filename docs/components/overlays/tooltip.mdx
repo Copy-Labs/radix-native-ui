@@ -53,7 +53,7 @@ The root container component that manages tooltip state.
   <Prop name="delayDuration" type="number" default="300">
     Delay before showing tooltip (ms).
   </Prop>
-  <Prop name="longPressDuration" type="number" default="500">
+  <Prop name="longPressDuration" type="number" default="320">
     Long press duration to show tooltip on mobile (ms).
   </Prop>
 </PropTable>
@@ -73,7 +73,7 @@ Element that triggers the tooltip.
 
 ### Tooltip.Portal
 
-Renders tooltip content through `OverlayPortal` (so tooltips work reliably even when opened inside a `BottomSheet`, `Dialog`, or `Sidebar`), with spring pop-in animation and continuous rounded corners.
+Renders tooltip content through `OverlayPortal` (so tooltips work reliably even when opened inside a `BottomSheet`, `Dialog`, or `Sidebar`), with iOS anchor-origin spring bloom animation, continuous squircle corners, and subtle selection haptic on long-press.
 
 <PropTable>
   <Prop name="children" type="ReactNode">
@@ -114,11 +114,11 @@ The tooltip content container.
 
 ### Tooltip.Arrow
 
-Optional arrow indicator.
+Optional standalone rounded arrow indicator.
 
 <PropTable>
-  <Prop name="size" type="number" default="6">
-    Arrow size.
+  <Prop name="size" type="number" default="10">
+    Arrow square size in px (rotated 45° with rounded corners).
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
@@ -128,8 +128,8 @@ Optional arrow indicator.
 ## Simple Tooltip Props
 
 <PropTable>
-  <Prop name="content" type="string" required>
-    Tooltip content text.
+  <Prop name="content" type="ReactNode" required>
+    Tooltip content (plain text or custom JSX such as icons + `<Kbd>`).
   </Prop>
   <Prop name="children" type="ReactNode" required>
     Trigger element.
@@ -149,7 +149,7 @@ Optional arrow indicator.
   <Prop name="delayDuration" type="number" default="300">
     Delay before showing tooltip (ms).
   </Prop>
-  <Prop name="longPressDuration" type="number" default="500">
+  <Prop name="longPressDuration" type="number" default="320">
     Long press duration to show tooltip on mobile (ms).
   </Prop>
   <Prop name="avoidCollisions" type="boolean" default="true">

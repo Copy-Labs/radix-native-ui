@@ -21,10 +21,12 @@ import {
 } from 'react-native';
 import { AnimatedPressable } from '../primitives/AnimatedPressable';
 import { PrimitiveText } from '../primitives';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from '../overlays/ModalOverlayHost';
 import { Text } from '../typography';
 import {
@@ -725,10 +727,11 @@ interface SelectPortalProps {
 
 export const SelectPortal = ({ children }: SelectPortalProps) => {
   const selectContext = useSelect();
+  const present = useOverlayPresence(selectContext.open);
 
   return (
     <OverlayPortal
-      open={selectContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => selectContext.onOpenChange(false)}
       hardwareAccelerated={false}
@@ -800,6 +803,8 @@ interface SelectContentProps {
    * Override selected item style (`'soft'` or `'solid'`).
    */
   itemVariant?: SelectItemVariant;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -814,6 +819,7 @@ export const SelectContent = ({
   matchTriggerWidth = true,
   maxHeight = 320,
   itemVariant: itemVariantProp,
+  material,
   style,
 }: SelectContentProps) => {
   const contextValue = useSelect();
@@ -828,7 +834,7 @@ export const SelectContent = ({
 
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -885,6 +891,7 @@ export const SelectContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [
     anchorPosition,
@@ -914,17 +921,25 @@ export const SelectContent = ({
 
   const hasValidPosition = anchorPosition.x !== 0 || anchorPosition.y !== 0;
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
-  const isReady = open && hasValidPosition && hasContentSize;
+  const isPositioned = hasValidPosition && hasContentSize;
 
-  const popInStyle = useOverlayPopInAnimation(isReady, {
-    initialScale: 0.96,
-    initialTranslateY: side === 'top' ? 4 : -4,
+  const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
-  const menuRadius = Math.max(14, radii.large);
-  const surfaceBg = isDark ? grayScale[2] : '#ffffff';
-  const borderColor = isDark ? grayScale[5] : grayScale[4];
+  const menuRadius = Math.max(20, radii.large);
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? grayScale[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? grayScale[5]
+      : grayScale[4];
 
   const contextWithOverrides = useMemo(
     () => ({
@@ -940,6 +955,7 @@ export const SelectContent = ({
       <SelectContext.Provider value={contextWithOverrides}>
         <Animated.View
           ref={contentRef}
+          pointerEvents={open ? 'auto' : 'none'}
           onLayout={handleLayout}
           style={[
             styles.content,
@@ -953,7 +969,7 @@ export const SelectContent = ({
               maxWidth: computedMaxWidth,
               maxHeight,
               ...(shadow || {}),
-              ...(isReady
+              ...(isPositioned
                 ? {
                     position: 'absolute',
                     top: position.top ?? 0,
@@ -965,10 +981,11 @@ export const SelectContent = ({
                     opacity: 0,
                   }),
             },
-            isReady ? popInStyle : null,
+            isPositioned ? popInStyle : null,
             style,
           ]}
         >
+          <SurfaceBackdrop material={material} borderRadius={menuRadius} />
           <View
             style={[
               styles.contentClip,
@@ -1134,7 +1151,7 @@ export const SelectItem = ({
     }
   };
 
-  const itemRadius = Math.max(8, radii.medium);
+  const itemRadius = Math.max(14, radii.medium);
 
   return (
     <AnimatedPressable

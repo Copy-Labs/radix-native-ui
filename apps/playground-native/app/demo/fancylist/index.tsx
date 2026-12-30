@@ -33,6 +33,7 @@ function BasicFancyList() {
   return (
     <FancyList
       data={users}
+      scrollable={false}
       renderItem={({ item }) => (
         <Flex direction="column">
           <Text weight="bold">{item.name}</Text>
@@ -67,6 +68,7 @@ function ContactWithAvatarFancyList() {
   return (
     <FancyList
       data={contacts}
+      scrollable={false}
       renderItem={({ item }) => (
         <Flex align="center" gap={3}>
           <Avatar src={item.avatar} alt={item.name} size={3} />
@@ -121,6 +123,7 @@ const SettingsList = () => {
   return (
     <FancyList
       data={settings}
+      scrollable={false}
       renderItem={({ item }) => (
         <Flex align="center" justify="space-between">
           <Flex direction="column" flex={1}>
@@ -159,6 +162,7 @@ function ProductWithPricesList() {
   return (
     <FancyList
       data={products}
+      scrollable={false}
       renderItem={({ item }) => (
         <Flex align="center" gap={12}>
           <Avatar
@@ -215,6 +219,7 @@ const TaskList = () => {
   return (
     <FancyList
       data={tasks}
+      scrollable={false}
       renderItem={({ item }) => (
         <Flex direction="column" gap={2}>
           <Flex align="center" justify="space-between">
@@ -330,6 +335,7 @@ const ProfileList = () => {
   return (
     <FancyList
       data={sections.flatMap((s) => s.items)}
+      scrollable={false}
       ListHeaderComponent={renderHeader}
       ListFooterComponent={renderFooter}
       renderItem={({ item }) => (
@@ -359,6 +365,7 @@ const EmptyList = () => {
   return (
     <FancyList
       data={[]} // Empty data
+      scrollable={false}
       ListEmptyComponent={EmptyComponent}
       renderItem={({ item }) => <Text>{item}</Text>}
     />
@@ -381,6 +388,7 @@ const CustomKeyList = () => {
 
   return (
   <FancyList
+    scrollable={false}
     showDividers={false}
     data={messages}
     keyExtractor={(item, index) => `${item.sender}-${item.timestamp}-${index}`}
@@ -413,90 +421,88 @@ const CustomKeyList = () => {
 
 export default function Datalists() {
   return (
-    <ThemeProvider themeOptions={{ accentColor: 'blue', radius: 'medium', scaling: 1 }}>
-      <PageContainer>
-        <PageHeader showBackButton>
-          <PageHeading>
-            <Box>
-              <Heading size={6}>FancyList</Heading>
-              <Text color={'gray'}>A FlatList with default styling</Text>
-            </Box>
-          </PageHeading>
-        </PageHeader>
-        <PageBody>
-          <ScrollView nestedScrollEnabled>
-            <View style={{ flex: 1 }}>
-              <Flex direction={'column'} gap={32} padding={12}>
-                <Flex direction={'column'} gap={16}>
-                  {/* Basic FancyList */}
-                  <Heading size={4}>Basic FancyList</Heading>
-                  <BasicFancyList />
-                </Flex>
-
-                {/* Contact List with Avatar */}
-                <Flex direction={'column'} gap={16}>
-                  <Heading>Contact List with Avatar</Heading>
-                  <ContactWithAvatarFancyList />
-                </Flex>
-
-                {/* Settings List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Settings List</Heading>
-                  <SettingsList />
-                </Flex>
-
-                {/* Products With Prices List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Products List With Prices</Heading>
-                  <ProductWithPricesList />
-                </Flex>
-
-                {/* Task List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Task List</Heading>
-                  <TaskList />
-                </Flex>
-
-                {/* Form List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Form List</Heading>
-                  <FormList />
-                </Flex>
-
-                {/* Profile List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Profile List</Heading>
-                  <ProfileList />
-                </Flex>
-
-                {/* Empty List */}
-                <Flex gap={12} direction="column">
-                  <Heading>Empty List</Heading>
-                  <EmptyList />
-                </Flex>
-
-                {/* CustomKey List */}
-                <Flex gap={12} direction="column">
-                  <Heading>CustomKey List</Heading>
-                  <CustomKeyList />
-                </Flex>
-
-                {/* Custom List Backend */}
-                <Flex gap={12} direction="column">
-                  <Heading>Custom List Backend</Heading>
-                  <Text size={2} color="gray">
-                    The LegendList-backed demo (an AI-agent chat with thousands of messages and a
-                    live backend toggle) lives on its own page:
-                  </Text>
-                  <Link href={'/demo/fancylist_backend'}>
-                    <Button size={2} variant='soft'>Open FancyList × LegendList chat →</Button>
-                  </Link>
-                </Flex>
+    <PageContainer>
+      <PageHeader showBackButton>
+        <PageHeading>
+          <Box>
+            <Heading size={6}>FancyList</Heading>
+            <Text color={'gray'}>A styled list with pluggable virtualization</Text>
+          </Box>
+        </PageHeading>
+      </PageHeader>
+      <PageBody>
+        <ScrollView>
+          <View style={{ flex: 1 }}>
+            <Flex direction={'column'} gap={32} padding={12}>
+              <Flex direction={'column'} gap={16}>
+                {/* Basic FancyList */}
+                <Heading size={4}>Basic FancyList</Heading>
+                <BasicFancyList />
               </Flex>
-            </View>
-          </ScrollView>
-        </PageBody>
-      </PageContainer>
-    </ThemeProvider>
+
+              {/* Contact List with Avatar */}
+              <Flex direction={'column'} gap={16}>
+                <Heading>Contact List with Avatar</Heading>
+                <ContactWithAvatarFancyList />
+              </Flex>
+
+              {/* Settings List */}
+              <Flex gap={12} direction="column">
+                <Heading>Settings List</Heading>
+                <SettingsList />
+              </Flex>
+
+              {/* Products With Prices List */}
+              <Flex gap={12} direction="column">
+                <Heading>Products List With Prices</Heading>
+                <ProductWithPricesList />
+              </Flex>
+
+              {/* Task List */}
+              <Flex gap={12} direction="column">
+                <Heading>Task List</Heading>
+                <TaskList />
+              </Flex>
+
+              {/* Form List */}
+              <Flex gap={12} direction="column">
+                <Heading>Form List</Heading>
+                <FormList />
+              </Flex>
+
+              {/* Profile List */}
+              <Flex gap={12} direction="column">
+                <Heading>Profile List</Heading>
+                <ProfileList />
+              </Flex>
+
+              {/* Empty List */}
+              <Flex gap={12} direction="column">
+                <Heading>Empty List</Heading>
+                <EmptyList />
+              </Flex>
+
+              {/* CustomKey List */}
+              <Flex gap={12} direction="column">
+                <Heading>CustomKey List</Heading>
+                <CustomKeyList />
+              </Flex>
+
+              {/* Custom List Backend */}
+              <Flex gap={12} direction="column">
+                <Heading>Custom List Backend</Heading>
+                <Text size={2} color="gray">
+                  The LegendList-backed demo (an AI-agent chat with thousands of messages and a
+                  live backend toggle) lives on its own page:
+                </Text>
+                <Link href={'/demo/fancylist_backend'}>
+                  <Button size={2} variant="soft">Open FancyList × LegendList chat →</Button>
+                </Link>
+              </Flex>
+            </Flex>
+          </View>
+        </ScrollView>
+      </PageBody>
+    </PageContainer>
   );
 }

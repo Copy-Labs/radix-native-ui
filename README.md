@@ -1,4 +1,12 @@
-# radix-native-ui
+<p align="center">
+  <img
+    src="https://media-staging.myafrib.com/studio/images/2026-12/fca23d2f-bb6e-4c6b-8294-eb3964cb41e1.jpg"
+    alt="Copy Native UI"
+    width="100%"
+  />
+</p>
+
+# Copy Native UI (`radix-native-ui`)
 
 [![npm version](https://img.shields.io/npm/v/radix-native-ui.svg)](https://www.npmjs.com/package/radix-native-ui)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -37,6 +45,8 @@ npm install react react-native
 - `react-native` >= 0.76
 - `expo` >= 51 *(optional)*
 - `expo-haptics` >= 12.0.0 *(optional — enables Taptic Engine on iOS and native Android haptics)*
+- `expo-blur` >= 14.0.0 *(optional — enables native GPU backdrop blur via `ThemeProvider surfaces`)*
+- `expo-glass-effect` >= 0.1.0 *(optional — enables iOS 26+ Liquid Glass via `ThemeProvider surfaces`)*
 - `react-native-reanimated` >= 3.10.0 *(optional — only needed if you import from `radix-native-ui/reanimated`)*
 - `react-native-gesture-handler` >= 2.16.0 *(optional — only needed if you import gesture components from `radix-native-ui/reanimated`)*
 

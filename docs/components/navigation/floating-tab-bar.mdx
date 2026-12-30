@@ -91,6 +91,7 @@ All three variants share concentric corner radii, uniform inner padding, drag-to
 | `size` | `1 \| 2 \| 3 \| 4` | `3` | Icon, label, padding, and bar height scale (`3` matches iOS ~62pt standard). |
 | `radius` | `RadiusSize` | `'full'` | Outer corner rounding (inner capsule automatically computes concentric radius). |
 | `elevation` | `0 \| 1 \| 2 \| 3` | `2` | Shadow level mapped through `theme.shadows` (`boxShadow` + native shadows); `0` disables. |
+| `material` | `'solid' \| 'blur' \| 'glass'` | inherited | Overrides `ThemeProvider`'s surface material (`'blur'` uses `expo-blur` / CSS `backdropFilter`, `'glass'` enables interactive iOS 26 Liquid Glass via `expo-glass-effect`). |
 | `inset` | `number` | `16` | Horizontal margin on each side of the bar (`0` for edge-to-edge). |
 | `floating` | `boolean` | `false` | Anchors the bar at the bottom of its container inside a `pointerEvents="box-none"` overlay wrapper. |
 | `bottomOffset` | `number` | `16` | Bottom offset in pixels when `floating={true}` (combine with safe-area bottom inset). |
@@ -115,7 +116,7 @@ All three variants share concentric corner radii, uniform inner padding, drag-to
 
 ## Platform & accessibility behavior
 
-- **iOS, Android & Web parity**: Uses translucent glass tint on iOS, true `backdropFilter` frosted glass + hover states on Web, and opaque Radix surface tokens on Android so hardware elevation never darkens the pill interior.
+- **Native GPU Blur & iOS 26 Liquid Glass**: Defaults to opaque Radix surface tokens for zero dependencies and crisp Android dark mode. Set `panelBackground="translucent"` + `surfaces` on `ThemeProvider` (or pass `material="glass"` / `material="blur"` per bar) to unlock live interactive iOS 26 Liquid Glass (`expo-glass-effect`), native GPU blur (`expo-blur`), or Web CSS `backdropFilter`, automatically falling back to solid when OS Reduce Transparency is enabled.
 - **Motion & Reduced Motion**: Driven by `theme.motion.springs.snappy` and automatically respects `useReducedMotion()` (instant capsule snaps and no stretch when OS Reduce Motion is enabled).
 - **WAI-ARIA & Web keyboard nav**: `Root` exposes `accessibilityRole="tablist"`, items expose `accessibilityRole="tab"` with `{ selected, disabled }`, and on Web `ArrowLeft`, `ArrowRight`, `Home`, and `End` move focus/selection across enabled tabs.
 - **Safe areas**: When using `floating`, pass `bottomOffset={Math.max(16, insets.bottom + 8)}` from `react-native-safe-area-context` so the bar clears the iOS home indicator and Android gesture bar.

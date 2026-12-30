@@ -31,6 +31,8 @@ import type { BaseColorScale, ColorScale, RadiusScale } from '../../theme';
 import { getShadow } from '../../theme/shadows';
 import { triggerHaptic } from '../../utils/haptics';
 import { ModalOverlayHost } from './ModalOverlayHost';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 
 // ============================================================================
 // Types
@@ -774,9 +776,11 @@ export const SidebarOverlay = ({ style, hapticFeedback = true }: SidebarOverlayP
 interface SidebarContentProps {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
 }
 
-export const SidebarContent = ({ children, style }: SidebarContentProps) => {
+export const SidebarContent = ({ children, style, material }: SidebarContentProps) => {
   const { side, variant, width, slide, contentScale, panHandlers, radii, safeAreaInsets } =
     useSidebar();
   const theme = useTheme();
@@ -800,7 +804,13 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
       : undefined;
 
   // Background color & crisp hairline edge border
-  const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const backgroundColor = isTranslucent
+    ? 'transparent'
+    : isDark
+      ? theme.colors.gray.dark[2]
+      : '#ffffff';
   const hairlineBorderColor = isDark ? theme.colors.gray.dark[5] : theme.colors.gray[4];
 
   // Get shadow for current theme mode (handles Android dark-mode elevation cleanly)
@@ -861,6 +871,13 @@ export const SidebarContent = ({ children, style }: SidebarContentProps) => {
       ]}
       {...(variant === 'overlay' ? panHandlers : {})}
     >
+      <SurfaceBackdrop
+        material={material}
+        borderTopRightRadius={side === 'left' ? drawerRadius : 0}
+        borderBottomRightRadius={side === 'left' ? drawerRadius : 0}
+        borderTopLeftRadius={side === 'right' ? drawerRadius : 0}
+        borderBottomLeftRadius={side === 'right' ? drawerRadius : 0}
+      />
       {children}
     </Animated.View>
   );

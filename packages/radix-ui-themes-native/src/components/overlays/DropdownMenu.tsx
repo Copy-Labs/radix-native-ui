@@ -20,9 +20,11 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import AnimatedPressable from '../primitives/AnimatedPressable';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import {
@@ -88,6 +90,8 @@ interface DropdownMenuContextValue {
   anchorPosition: AnchorPosition;
   measureAnchor: () => void;
   size: DropdownMenuSize;
+  material?: SurfaceMaterial;
+  submenuDirection?: 'right' | 'left' | 'inline';
 }
 
 const DropdownMenuContext = createContext<DropdownMenuContextValue | null>(null);
@@ -289,10 +293,11 @@ interface DropdownMenuPortalProps {
 
 export const DropdownMenuPortal = ({ children }: DropdownMenuPortalProps) => {
   const menuContext = useDropdownMenu();
+  const present = useOverlayPresence(menuContext.open);
 
   return (
     <OverlayPortal
-      open={menuContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => menuContext.onOpenChange(false)}
       hardwareAccelerated={false}
@@ -342,6 +347,8 @@ interface DropdownMenuContentProps {
   alignOffset?: number;
   avoidCollisions?: boolean;
   size?: DropdownMenuSize;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -353,6 +360,7 @@ export const DropdownMenuContent = ({
   alignOffset = 0,
   avoidCollisions = true,
   size = 2,
+  material,
   style,
 }: DropdownMenuContentProps) => {
   const contextValue = useDropdownMenu();
@@ -361,7 +369,7 @@ export const DropdownMenuContent = ({
   const isDark = useThemeMode() === 'dark';
   const contentRef = useRef<View>(null);
   const [contentSize, setContentSize] = useState({ width: 0, height: 0 });
-  const [position, setPosition] = useState<{ top?: number; left?: number }>({});
+  const [position, setPosition] = useState<{ top?: number; left?: number; actualSide?: PopoverSide }>({});
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
 
   const sizeStyles = useMemo(() => {
@@ -408,6 +416,7 @@ export const DropdownMenuContent = ({
     setPosition({
       top: calculatedPosition.top,
       left: calculatedPosition.left,
+      actualSide: calculatedPosition.actualSide,
     });
   }, [anchorPosition, contentSize, screenWidth, screenHeight, side, align, sideOffset, alignOffset, avoidCollisions]);
 
@@ -429,22 +438,41 @@ export const DropdownMenuContent = ({
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.95,
-    initialTranslateY: side === 'top' ? 4 : -4,
+    side: position.actualSide ?? side,
+    align,
   });
 
   const shadow = getShadow(5, isDark);
-  const surfaceBg = isDark ? colors[2] : '#ffffff';
-  const borderColor = isDark ? colors[5] : colors[4];
-  const cardRadius = Math.max(14, radii.large);
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? colors[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? colors[5]
+      : colors[4];
+  const cardRadius = Math.max(20, radii.large);
 
-  const contextWithSize = useMemo(() => ({ ...contextValue, size }), [contextValue, size]);
+  const submenuDirection: 'right' | 'left' | 'inline' =
+    (position.left ?? 0) + contentSize.width + 186 <= screenWidth - 12
+      ? 'right'
+      : (position.left ?? 0) >= 198
+        ? 'left'
+        : 'inline';
+
+  const contextWithSize = useMemo(
+    () => ({ ...contextValue, size, material, submenuDirection }),
+    [contextValue, size, material, submenuDirection]
+  );
 
   return (
     <TouchableWithoutFeedback>
       <DropdownMenuContext.Provider value={contextWithSize}>
         <Animated.View
           ref={contentRef as any}
+          pointerEvents={open ? 'auto' : 'none'}
           onLayout={handleLayout}
           style={[
             styles.content,
@@ -475,6 +503,7 @@ export const DropdownMenuContent = ({
             style,
           ]}
         >
+          <SurfaceBackdrop material={material} borderRadius={cardRadius} />
           {children}
         </Animated.View>
       </DropdownMenuContext.Provider>
@@ -580,7 +609,7 @@ export const DropdownMenuItem = ({
       : icon;
 
   const isPrimitiveChild = typeof children === 'string' || typeof children === 'number';
-  const itemRadius = Math.max(8, radii.medium);
+  const itemRadius = Math.max(14, radii.medium);
 
   return (
     <AnimatedPressable
@@ -929,41 +958,105 @@ export const DropdownMenuSubTrigger = ({
 
 interface DropdownMenuSubContentProps {
   children: ReactNode;
+  /** Optional surface material override (inherits parent DropdownMenu.Content material by default). */
+  material?: SurfaceMaterial;
+  style?: StyleProp<ViewStyle>;
 }
 
-export const DropdownMenuSubContent = ({ children }: DropdownMenuSubContentProps) => {
-  const { colors, radii, size, openSubmenu } = useDropdownMenu();
+export const DropdownMenuSubContent = ({
+  children,
+  material: materialProp,
+  style,
+}: DropdownMenuSubContentProps) => {
+  const {
+    colors,
+    radii,
+    size,
+    openSubmenu,
+    material: parentMaterial,
+    submenuDirection = 'right',
+  } = useDropdownMenu();
   const { submenuId } = useDropdownMenuSub();
   const isDark = useThemeMode() === 'dark';
 
+  const isSubOpen = openSubmenu === submenuId;
+  const present = useOverlayPresence(isSubOpen);
+  const popSide: PopoverSide =
+    submenuDirection === 'left'
+      ? 'left'
+      : submenuDirection === 'inline'
+        ? 'bottom'
+        : 'right';
+  const popInStyle = useOverlayPopInAnimation(isSubOpen, {
+    side: popSide,
+    align: 'start',
+    initialScale: 0.84,
+  });
+
+  const effectiveMaterial = materialProp ?? parentMaterial;
+  const resolvedMaterial = useResolvedSurfaceMaterial(effectiveMaterial);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const surfaceBg = isTranslucent ? 'transparent' : isDark ? colors[2] : '#ffffff';
+  const borderColor = isTranslucent
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.16)'
+      : 'rgba(255, 255, 255, 0.55)'
+    : isDark
+      ? colors[5]
+      : colors[4];
+  const cardRadius = Math.max(20, radii.large);
   const minWidth = size === 1 ? 140 : size === 3 ? 210 : 180;
   const shadow = getShadow(5, isDark);
 
-  if (openSubmenu !== submenuId) return null;
+  if (!present) return null;
+
+  const positionStyle: ViewStyle =
+    submenuDirection === 'inline'
+      ? {
+          position: 'relative',
+          width: '100%',
+          marginTop: 4,
+          marginBottom: 4,
+        }
+      : submenuDirection === 'left'
+        ? {
+            position: 'absolute',
+            right: '100%',
+            top: 0,
+            marginRight: 6,
+            minWidth,
+          }
+        : {
+            position: 'absolute',
+            left: '100%',
+            top: 0,
+            marginLeft: 6,
+            minWidth,
+          };
 
   return (
-    <View
+    <Animated.View
+      pointerEvents={isSubOpen ? 'auto' : 'none'}
       style={[
         styles.content,
         {
-          backgroundColor: isDark ? colors[2] : '#ffffff',
-          borderRadius: Math.max(14, radii.large),
+          backgroundColor: surfaceBg,
+          borderRadius: cardRadius,
           borderCurve: 'continuous',
           borderWidth: 1,
-          borderColor: isDark ? colors[5] : colors[4],
+          borderColor,
           padding: 6,
           gap: 2,
-          minWidth,
-          position: 'absolute',
-          left: '100%',
-          top: 0,
-          marginLeft: 6,
           ...(shadow || {}),
         },
+        positionStyle,
+        popInStyle,
+        style,
       ]}
     >
+      <SurfaceBackdrop material={effectiveMaterial} borderRadius={cardRadius} />
       {children}
-    </View>
+    </Animated.View>
   );
 };
 

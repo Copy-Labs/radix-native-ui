@@ -2,14 +2,10 @@ import React from 'react';
 import { type ViewStyle } from 'react-native';
 import { ActivityIndicator } from '../primitives';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
-import {
-  getAccentColor,
-  getAccentAlpha,
-  getGrayAlpha,
-  getVariantColors,
-} from '../../theme/color-helpers';
+import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
 import type { Color, RadiusSize } from '../../theme';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 interface IconButtonProps {
   /**
@@ -22,7 +18,7 @@ interface IconButtonProps {
   style?: ViewStyle;
   /**
    * Button variant
-   * @default 'classic'
+   * @default 'solid'
    */
   variant?: 'surface' | 'solid' | 'soft' | 'outline' | 'ghost';
   /**
@@ -31,12 +27,12 @@ interface IconButtonProps {
    */
   color?: Color;
   /**
-   * Button size
+   * Button size (accepts 1–4 or '1'–'4')
    * @default 2
    */
-  size?: 1 | 2 | 3 | 4;
+  size?: SizeInput<1 | 2 | 3 | 4>;
   /**
-   * Border radius override
+   * Border radius override (uses iOS continuous squircle curve when non-pill)
    */
   radius?: RadiusSize;
   /**
@@ -102,64 +98,37 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
-    const isDark = mode === 'dark';
-    const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
     const grayAlpha = getGrayAlpha(theme, mode);
-    const accentScale = getAccentColor(theme, mode);
-    const accentAlpha = getAccentAlpha(theme, mode);
-    // const radii = theme.radii;
-    const radii = theme.radii[radius || theme.radius] ?? theme.radii.medium;
+    const numericSize: 1 | 2 | 3 | 4 = toNumericSize(size) ?? 2;
     const selectedRadius = radius || theme.radius;
+    const rawRadius = theme.radii[selectedRadius] ?? theme.radii.medium;
     const activeColor = color || theme.accentColor;
-
-    // Get border radius based on radius prop or default
-    /*const getBorderRadius = () => {
-      if (radius) {
-        return radius === 'full' ? 9999 : radii[radius];
-      }
-      return undefined; // Will use size-based default
-    };*/
 
     const resolvedHighContrast = highContrast ?? theme.highContrast ?? false;
     const variantColors = getVariantColors(theme, activeColor, mode, variant, resolvedHighContrast);
 
-    // Get size values
-    const getSizeValues = () => {
-      switch (size) {
-        case 1:
-          return {
-            size: 32,
-            iconSize: 16,
-            // borderRadius: radii.small,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 3:
-          return {
-            size: 56,
-            iconSize: 24,
-            // borderRadius: radii.medium,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 4:
-          return {
-            size: 64,
-            iconSize: 28,
-            // borderRadius: radii.large,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-        case 2:
-        default:
-          return {
-            size: 40,
-            iconSize: 20,
-            // borderRadius: radii.medium,
-            borderRadius: selectedRadius === 'full' ? 9999 : radii,
-          };
-      }
+    const resolveRadius = (minSquircle: number) => {
+      if (selectedRadius === 'full') return 9999;
+      if (selectedRadius === 'none') return 0;
+      if (selectedRadius === 'small') return Math.max(6, rawRadius);
+      return Math.max(minSquircle, rawRadius);
     };
 
-    const sizeValues = getSizeValues();
-    // const customBorderRadius = getBorderRadius();
+    const sizeValues = (() => {
+      switch (numericSize) {
+        case 1:
+          return { size: 32, iconSize: 16, borderRadius: resolveRadius(9) };
+        case 3:
+          return { size: 48, iconSize: 22, borderRadius: resolveRadius(14) };
+        case 4:
+          return { size: 56, iconSize: 26, borderRadius: resolveRadius(16) };
+        case 2:
+        default:
+          return { size: 40, iconSize: 20, borderRadius: resolveRadius(12) };
+      }
+    })();
+
+    const isDisabled = Boolean(disabled || loading);
 
     const buttonStyle: ViewStyle = {
       width: sizeValues.size,
@@ -167,7 +136,6 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       backgroundColor: disabled ? grayAlpha['3'] : variantColors.backgroundColor,
       borderColor: variantColors.borderColor,
       borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
-      // borderRadius: customBorderRadius !== undefined ? customBorderRadius : sizeValues.borderRadius,
       borderRadius: sizeValues.borderRadius,
       ...(selectedRadius !== 'full' && sizeValues.borderRadius > 0
         ? { borderCurve: 'continuous' as const }
@@ -183,11 +151,11 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       return React.cloneElement(child, {
         ref,
         style: [buttonStyle, style, child.props.style],
-        onPress: child.props.onPress || onPress,
-        disabled: disabled || child.props.disabled,
+        onPress: isDisabled ? undefined : child.props.onPress || onPress,
+        disabled: isDisabled || child.props.disabled,
         accessibilityRole: 'button',
         accessibilityLabel,
-        accessibilityState: { disabled },
+        accessibilityState: { disabled: isDisabled, busy: Boolean(loading) },
         ...rest,
         ...child.props,
       });
@@ -197,11 +165,11 @@ const IconButton = React.forwardRef<React.ElementRef<typeof AnimatedPressable>, 
       <AnimatedPressable
         ref={ref}
         style={[buttonStyle, style]}
-        onPress={onPress}
-        disabled={disabled}
+        onPress={isDisabled ? undefined : onPress}
+        disabled={isDisabled}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
-        accessibilityState={{ disabled }}
+        accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
         pressedScale={0.95}
         pressedOpacity={0.9}
         animationDuration={100}

@@ -32,6 +32,16 @@ function AnimatedCard() {
 
 Interactive components (`AnimatedPressable`, `Button`, `Switch`, `Progress`, `Skeleton`, `TextField`, `TextArea`, `Toast`, `BottomSheet`, `Sidebar`, `FloatingTabBar`) animate `transform` and `opacity` using `useNativeDriver: true` so transitions run on the native UI thread without blocking JavaScript.
 
+### Anchor-Origin Overlay Bloom
+
+Anchored overlays (`Popover`, `DropdownMenu`, `ContextMenu`, `Select`) compute `transformOrigin` from their resolved placement (`actualSide` + `align`) and spring-bloom directly out of their trigger (`scale: 0.78 -> 1` + directional micro-slide) with `20px` continuous squircle outer corners and concentric `14px` inner rows — identical across iOS, Android, and Web.
+
+---
+
+## Opt-in Native GPU Blur & iOS 26 Liquid Glass
+
+Pass `panelBackground="translucent"` and inject optional adapters (`expo-blur` `BlurView`, `expo-glass-effect` `GlassView` + `isLiquidGlassAvailable`) once on `<ThemeProvider>` to unlock native GPU vibrancy across all 10 elevated surfaces without adding dependencies to the default bundle. When OS Reduce Transparency is active (`useReducedTransparency()`), surfaces automatically fall back to opaque Radix tokens. See [ThemeProvider](/theming/theme-provider#opt-in-native-gpu-blur--ios-26-liquid-glass).
+
 ---
 
 ## Reduced Motion (`useReducedMotion`)

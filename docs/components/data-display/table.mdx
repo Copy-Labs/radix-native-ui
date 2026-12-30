@@ -79,25 +79,37 @@ Data cell in the table body.
   <Prop name="children" type="ReactNode">
     Table content.
   </Prop>
+  <Prop name="size" type="1 | 2 | 3 | '1' | '2' | '3'" default="'2'">
+    Size of the table cells.
+  </Prop>
+  <Prop name="variant" type="'surface' | 'ghost'" default="'surface'">
+    Visual style: `'surface'` renders an elevated card with continuous squircle corners and crisp outer border; `'ghost'` renders a borderless transparent table.
+  </Prop>
+  <Prop name="radius" type="RadiusSize">
+    Corner radius override for `'surface'` tables.
+  </Prop>
+  <Prop name="scrollable" type="boolean" default="true">
+    Enable horizontal scrolling for wide tables.
+  </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
-  </Prop>
-  <Prop name="size" type="1 | 2 | 3" default="2">
-    Size of the table cells.
   </Prop>
 </PropTable>
 
-### Table.Row
+### Table.ColumnHeaderCell
 
 <PropTable>
   <Prop name="children" type="ReactNode">
-    Row content.
+    Header cell content (plain strings/numbers render with `weight="semibold"`; custom elements render directly).
+  </Prop>
+  <Prop name="width" type="number | string">
+    Fixed column width (pair with `Table.Cell`'s `width` for pixel-exact column alignment).
+  </Prop>
+  <Prop name="align" type="'left' | 'center' | 'right'" default="'left'">
+    Horizontal alignment.
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
-  </Prop>
-  <Prop name="align" type="'start' | 'center' | 'end'" default="'center'">
-    Vertical alignment.
   </Prop>
 </PropTable>
 
@@ -105,7 +117,16 @@ Data cell in the table body.
 
 <PropTable>
   <Prop name="children" type="ReactNode">
-    Cell content.
+    Cell content (plain strings/numbers render in themed `Text`; badges, avatars, or custom layouts render directly).
+  </Prop>
+  <Prop name="width" type="number | string">
+    Fixed column width matching `Table.ColumnHeaderCell`.
+  </Prop>
+  <Prop name="align" type="'left' | 'center' | 'right'" default="'left'">
+    Horizontal alignment.
+  </Prop>
+  <Prop name="tabularNums" type="boolean" default="false">
+    Enables `tabular-nums` alignment for numeric cells (prices, quantities, IDs).
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.

@@ -12,6 +12,7 @@ import type { SizeInput } from '../../utils/size';
 import { View } from '../primitives';
 import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { getGrayAlpha, getVariantColors } from '../../theme/color-helpers';
+import { getShadow } from '../../theme/shadows';
 import type { Color, RadiusSize } from '../../theme';
 import { Checkbox } from './Checkbox';
 import AnimatedPressable from '../../components/primitives/AnimatedPressable';
@@ -26,6 +27,7 @@ interface CheckboxCardsContextValue {
   color?: Color;
   highContrast?: boolean;
   radius?: RadiusSize;
+  direction: 'row' | 'column';
   side: 'left' | 'right';
   disabled: boolean;
 }
@@ -113,10 +115,22 @@ const CheckboxCardsRoot = React.forwardRef<ComponentRef<typeof View>, CheckboxCa
         color,
         highContrast,
         radius,
+        direction,
         side,
         disabled,
       }),
-      [currentValue, handleValueChange, variant, size, color, highContrast, radius, side, disabled]
+      [
+        currentValue,
+        handleValueChange,
+        variant,
+        size,
+        color,
+        highContrast,
+        radius,
+        direction,
+        side,
+        disabled,
+      ]
     );
 
     const containerStyle: ViewStyle = {
@@ -171,6 +185,7 @@ const CheckboxCardsItem = React.forwardRef<
       color,
       highContrast,
       radius,
+      direction,
       side: rootSide,
       disabled: rootDisabled,
     } = context;
@@ -184,6 +199,7 @@ const CheckboxCardsItem = React.forwardRef<
     const activeColor = color || theme.accentColor;
     const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
     const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
+    const subtleShadow = variant === 'surface' && !isDark ? getShadow(1, false) : null;
 
     const padding = useMemo(() => {
       switch (Number(size)) {
@@ -200,7 +216,14 @@ const CheckboxCardsItem = React.forwardRef<
     const resolvedRadiusKey = radius ?? theme.radius;
     const radii = theme.radii[resolvedRadiusKey] ?? theme.radii.medium;
     const isFullRadius = resolvedRadiusKey === 'full';
-    const resolvedRadius = isFullRadius ? 9999 : Math.max(10, radii);
+    const isNoneRadius = resolvedRadiusKey === 'none';
+    const resolvedRadius = isFullRadius
+      ? 9999
+      : isNoneRadius
+        ? 0
+        : resolvedRadiusKey === 'small'
+          ? Math.max(8, radii)
+          : Math.max(14, radii);
 
     const handlePress = () => {
       if (!isDisabled) {
@@ -216,6 +239,7 @@ const CheckboxCardsItem = React.forwardRef<
     };
 
     const cardStyle: ViewStyle = {
+      position: 'relative',
       padding,
       borderRadius: resolvedRadius,
       ...(!isFullRadius && resolvedRadius > 0 ? { borderCurve: 'continuous' as const } : null),
@@ -234,12 +258,14 @@ const CheckboxCardsItem = React.forwardRef<
       flexDirection: indicatorSide === 'left' ? 'row' : 'row-reverse',
       alignItems: 'center',
       gap: theme.space[3],
+      ...(direction === 'row' ? { flex: 1 } : { width: '100%' }),
+      ...(subtleShadow ?? {}),
     };
 
     return (
       <AnimatedPressable
         ref={ref}
-        style={[styles.itemContainer, cardStyle, style]}
+        style={[cardStyle, style]}
         onPress={handlePress}
         disabled={isDisabled}
         accessibilityRole="checkbox"

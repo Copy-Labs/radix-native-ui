@@ -18,13 +18,14 @@ import {
   TouchableWithoutFeedback,
   useWindowDimensions,
 } from 'react-native';
-import { useTheme, useThemeMode } from '../../hooks/useTheme';
+import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
-import { useOverlayPopInAnimation } from '../../hooks/useOverlayPopInAnimation';
+import { useOverlayPopInAnimation, useOverlayPresence } from '../../hooks/useOverlayPopInAnimation';
 import { OverlayPortal } from './ModalOverlayHost';
 import { Text } from '../typography';
 import { getGrayAlpha } from '../../theme/color-helpers';
 import { getShadow } from '../../theme/shadows';
+import { triggerHaptic } from '../../utils/haptics';
 import type { BaseColorScale, ColorScale, RadiusScale, RadiusSize } from '../../theme';
 import {
   useAnchorPosition,
@@ -80,7 +81,7 @@ const TooltipRoot = ({
   onOpenChange,
   defaultOpen = false,
   delayDuration = 300,
-  longPressDuration = 500,
+  longPressDuration = 320,
 }: TooltipRootProps) => {
   const [internalOpen, setInternalOpen] = useState(defaultOpen);
   const open = controlledOpen !== undefined ? controlledOpen : internalOpen;
@@ -144,6 +145,7 @@ const TooltipTrigger = ({
   onPress,
 }: TooltipTriggerProps) => {
   const { onOpenChange, delayDuration, longPressDuration, measureAnchor, anchorRef } = useTooltip();
+  const hapticsEnabled = useHaptics();
   const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -190,8 +192,11 @@ const TooltipTrigger = ({
 
   const handleLongPress = useCallback(() => {
     measureAnchor();
+    if (hapticsEnabled) {
+      triggerHaptic('selection');
+    }
     onOpenChange(true);
-  }, [measureAnchor, onOpenChange]);
+  }, [measureAnchor, hapticsEnabled, onOpenChange]);
 
   useEffect(() => {
     return () => {
@@ -204,10 +209,22 @@ const TooltipTrigger = ({
     const child = children as React.ReactElement<any>;
     return React.cloneElement(child, {
       ref: anchorRef,
-      onPointerEnter: handlePointerEnter,
-      onPointerLeave: handlePointerLeave,
-      onHoverIn: handlePointerEnter,
-      onHoverOut: handlePointerLeave,
+      onPointerEnter: (e: any) => {
+        child.props?.onPointerEnter?.(e);
+        handlePointerEnter();
+      },
+      onPointerLeave: (e: any) => {
+        child.props?.onPointerLeave?.(e);
+        handlePointerLeave();
+      },
+      onHoverIn: (e: any) => {
+        child.props?.onHoverIn?.(e);
+        handlePointerEnter();
+      },
+      onHoverOut: (e: any) => {
+        child.props?.onHoverOut?.(e);
+        handlePointerLeave();
+      },
       onFocus: (e: any) => {
         child.props?.onFocus?.(e);
         handlePointerEnter();
@@ -220,7 +237,10 @@ const TooltipTrigger = ({
         child.props?.onPress?.(e);
         handlePress();
       },
-      onLongPress: handleLongPress,
+      onLongPress: (e: any) => {
+        child.props?.onLongPress?.(e);
+        handleLongPress();
+      },
       delayLongPress: longPressDuration,
     });
   }
@@ -254,10 +274,11 @@ interface TooltipPortalProps {
 
 const TooltipPortal = ({ children }: TooltipPortalProps) => {
   const tooltipContext = useTooltip();
+  const present = useOverlayPresence(tooltipContext.open);
 
   return (
     <OverlayPortal
-      open={tooltipContext.open}
+      open={present}
       animationType="none"
       onRequestClose={() => tooltipContext.onOpenChange(false)}
       hardwareAccelerated={false}
@@ -315,7 +336,7 @@ const TooltipContent = ({
   const tooltipBackground = grayScale[12];
   const textColor = grayScale[1];
 
-  const resolvedRadius = radius ? radii[radius] : Math.max(8, radii.medium);
+  const resolvedRadius = radius ? radii[radius] : Math.max(10, radii.medium);
   const useContinuousCurve = radius !== 'full' && radius !== 'none' && resolvedRadius > 0;
 
   const updatePosition = useCallback(() => {
@@ -369,16 +390,19 @@ const TooltipContent = ({
   const hasContentSize = contentSize.width > 0 && contentSize.height > 0;
   const isPositioned = hasValidPosition && hasContentSize;
   const popInStyle = useOverlayPopInAnimation(open && isPositioned, {
-    initialScale: 0.94,
-    initialTranslateY: actualSide === 'top' ? 3 : -3,
+    side: actualSide,
+    align,
+    initialScale: 0.84,
   });
 
   const shadow = getShadow(4, isDark);
   const arrowColor = tooltipBackground;
+  const isPlainText = typeof children === 'string' || typeof children === 'number';
 
   return (
     <Animated.View
       ref={contentRef as any}
+      pointerEvents={open ? 'auto' : 'none'}
       onLayout={handleLayout}
       style={[
         styles.content,
@@ -405,37 +429,29 @@ const TooltipContent = ({
         style,
       ]}
     >
-      <Text
-        weight="medium"
-        style={{
-          color: textColor,
-          fontSize: theme.typography.fontSizes[1].fontSize,
-          textAlign: 'center',
-        }}
-      >
-        {children}
-      </Text>
+      {isPlainText ? (
+        <Text
+          weight="medium"
+          style={{
+            color: textColor,
+            fontSize: theme.typography.fontSizes[1].fontSize,
+            textAlign: 'center',
+          }}
+        >
+          {children}
+        </Text>
+      ) : (
+        children
+      )}
       <View
+        pointerEvents="none"
         style={[
           styles.arrow,
-          actualSide === 'top' && [styles.arrowBottom, { borderTopColor: arrowColor }],
-          actualSide === 'bottom' && [styles.arrowTop, { borderBottomColor: arrowColor }],
-          actualSide === 'left' && [
-            styles.arrowRight,
-            {
-              borderLeftColor: arrowColor,
-              borderTopColor: 'transparent',
-              borderBottomColor: 'transparent',
-            },
-          ],
-          actualSide === 'right' && [
-            styles.arrowLeft,
-            {
-              borderRightColor: arrowColor,
-              borderTopColor: 'transparent',
-              borderBottomColor: 'transparent',
-            },
-          ],
+          { backgroundColor: arrowColor },
+          actualSide === 'top' && styles.arrowBottom,
+          actualSide === 'bottom' && styles.arrowTop,
+          actualSide === 'left' && styles.arrowRight,
+          actualSide === 'right' && styles.arrowLeft,
         ]}
       />
     </Animated.View>
@@ -443,7 +459,7 @@ const TooltipContent = ({
 };
 
 // ============================================================================
-// Tooltip.Arrow - Optional standalone arrow (for custom positioning)
+// Tooltip.Arrow - Optional standalone rounded arrow (for custom positioning)
 // ============================================================================
 
 interface TooltipArrowProps {
@@ -451,7 +467,7 @@ interface TooltipArrowProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const TooltipArrow = ({ size = 6, style }: TooltipArrowProps) => {
+const TooltipArrow = ({ size = 10, style }: TooltipArrowProps) => {
   const theme = useTheme();
   const isDark = useThemeMode() === 'dark';
   const grayScale = isDark ? theme.colors.gray.dark : theme.colors.gray;
@@ -459,16 +475,15 @@ const TooltipArrow = ({ size = 6, style }: TooltipArrowProps) => {
 
   return (
     <View
+      pointerEvents="none"
       style={[
         {
-          width: 0,
-          height: 0,
-          borderLeftWidth: size,
-          borderRightWidth: size,
-          borderBottomWidth: size,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: arrowColor,
+          width: size,
+          height: size,
+          borderRadius: Math.max(2, Math.round(size * 0.25)),
+          borderCurve: 'continuous',
+          backgroundColor: arrowColor,
+          transform: [{ rotate: '45deg' }],
         },
         style,
       ]}
@@ -482,7 +497,7 @@ const TooltipArrow = ({ size = 6, style }: TooltipArrowProps) => {
 
 interface SimpleTooltipProps {
   children: ReactNode;
-  content: string;
+  content: ReactNode;
   side?: TooltipSide;
   sideOffset?: number;
   align?: TooltipAlign;
@@ -501,7 +516,7 @@ const Tooltip = ({
   align = 'center',
   alignOffset = 0,
   delayDuration = 300,
-  longPressDuration = 500,
+  longPressDuration = 320,
   avoidCollisions = true,
   radius,
 }: SimpleTooltipProps) => {
@@ -539,48 +554,32 @@ const styles = StyleSheet.create({
   },
   arrow: {
     position: 'absolute',
-    width: 0,
-    height: 0,
-    borderLeftColor: 'transparent',
-    borderRightColor: 'transparent',
-    borderTopColor: 'transparent',
-    borderBottomColor: 'transparent',
+    width: 10,
+    height: 10,
+    borderRadius: 2.5,
+    borderCurve: 'continuous',
+    transform: [{ rotate: '45deg' }],
+    zIndex: -1,
   },
   arrowTop: {
-    top: -6,
+    top: -4.5,
     left: '50%',
-    marginLeft: -6,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 6,
-    borderTopWidth: 0,
+    marginLeft: -5,
   },
   arrowBottom: {
-    bottom: -6,
+    bottom: -4.5,
     left: '50%',
-    marginLeft: -6,
-    borderTopWidth: 6,
-    borderBottomWidth: 0,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
+    marginLeft: -5,
   },
   arrowLeft: {
-    left: -6,
+    left: -4.5,
     top: '50%',
-    marginTop: -6,
-    borderRightWidth: 6,
-    borderLeftWidth: 0,
-    borderTopWidth: 6,
-    borderBottomWidth: 6,
+    marginTop: -5,
   },
   arrowRight: {
-    right: -6,
+    right: -4.5,
     top: '50%',
-    marginTop: -6,
-    borderLeftWidth: 6,
-    borderRightWidth: 0,
-    borderTopWidth: 6,
-    borderBottomWidth: 6,
+    marginTop: -5,
   },
 });
 

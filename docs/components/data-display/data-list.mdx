@@ -59,8 +59,8 @@ Value for the data item.
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
   </Prop>
-  <Prop name="size" type="1 | 2 | 3" default="2">
-    Size of the data list.
+  <Prop name="size" type="1 | 2 | 3 | '1' | '2' | '3'" default="2">
+    Size of the data list (scales spacing, label min-width, and typography across `1`, `2`, and `3`).
   </Prop>
   <Prop name="orientation" type="'horizontal' | 'vertical'" default="'horizontal'">
     Layout orientation.
@@ -96,8 +96,8 @@ Value for the data item.
   <Prop name="color" type="Color">
     Label color.
   </Prop>
-  <Prop name="highContrast" type="boolean" default="false">
-    Uses high contrast colors.
+  <Prop name="highContrast" type="boolean">
+    Uses high contrast colors (inherits `ThemeProvider` `highContrast` when omitted).
   </Prop>
   <Prop name="width" type="number | string">
     Label width.
@@ -110,11 +110,11 @@ Value for the data item.
   <Prop name="children" type="ReactNode">
     Value content.
   </Prop>
+  <Prop name="tabularNums" type="boolean" default="false">
+    Enables `tabular-nums` alignment for numeric values (prices, counts, IDs) when rendering string or number children.
+  </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom styles.
-  </Prop>
-  <Prop name="color" type="string">
-    Value color.
   </Prop>
 </PropTable>
 

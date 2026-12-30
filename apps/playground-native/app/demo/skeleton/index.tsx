@@ -20,88 +20,21 @@ export default function Skeletons() {
   const [isLoading, setIsLoading] = useState(true);
 
   return (
-    <ThemeProvider themeOptions={{ accentColor: 'blue', radius: 'medium', scaling: 1 }}>
-      <PageContainer>
-        <PageHeader showBackButton>
-          <PageHeading>
-            <Box>
-              <Heading size={6}>Skeleton</Heading>
-              <Text color={'gray'}>
-                Component that may wrap any UI element and turn it into a loading skeleton.
-              </Text>
-            </Box>
-          </PageHeading>
-        </PageHeader>
-        <PageBody>
-          <ScrollView>
-            <View style={{ flex: 1 }}>
-              <Flex direction={'column'} gap={8} padding={8}>
-                <Text size={7}>
-                  <View>
-                    <Text style={{ backgroundColor: 'gray', borderRadius: 6 }}>
-                      <View>
-                        <Text style={{ backgroundColor: 'tomato', opacity: 0 }}>Oh. Nice</Text>
-                      </View>
-                    </Text>
-                  </View>
-                </Text>
-
-                <Text size={7} style={{ backgroundColor: 'orange', opacity: 0.8 }}>
-                  <View>
-                    <Text style={{ backgroundColor: 'gray' }}>
-                      <View>
-                        <Text style={{ backgroundColor: 'tomato', opacity: 0 }}>
-                          Lorem ipsum dolor sit amet
-                        </Text>
-                      </View>
-                    </Text>
-                  </View>
-                </Text>
-
-                <Text size={7} style={{ backgroundColor: 'orange', opacity: 0.8 }}>
-                  <View>
-                    <Text style={{ backgroundColor: 'gray' }}>
-                      <View>
-                        <Text style={{ backgroundColor: 'tomato', opacity: 1 }}>
-                          Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque
-                          felis tellus, efficitur id convallis a, viverra eget libero. Nam magna
-                          erat, fringilla sed commodo sed, aliquet nec magna.
-                        </Text>
-                      </View>
-                    </Text>
-                  </View>
-                </Text>
-
-                <View style={{ backgroundColor: 'purple' }}>
-                  <Text>
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque felis
-                    tellus, efficitur id convallis a, viverra eget libero. Nam magna erat, fringilla
-                    sed commodo sed, aliquet nec magna.
-                  </Text>
-                </View>
-
-                <View style={{ backgroundColor: 'teal' }}>
-                  <Text
-                    textDecorationLine={'underline'}
-                    style={{ color: 'transparent', backgroundColor: 'teal' }}
-                  >
-                    Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque felis
-                    tellus, efficitur id convallis a, viverra eget libero. Nam magna erat, fringilla
-                    sed commodo sed, aliquet nec magna.
-                  </Text>
-                </View>
-
-                <Flex gap={4}>
-                  <Skeleton loading={true}>
-                    <Switch defaultChecked />
-                  </Skeleton>
-
-                  <Skeleton loading={false}>
-                    <Switch defaultChecked />
-                  </Skeleton>
-                </Flex>
-              </Flex>
-              <Flex direction={'column'} gap={32} padding={12}>
+    <PageContainer>
+      <PageHeader showBackButton>
+        <PageHeading>
+          <Box>
+            <Heading size={6}>Skeleton</Heading>
+            <Text color={'gray'}>
+              Component that may wrap any UI element and turn it into a loading skeleton.
+            </Text>
+          </Box>
+        </PageHeading>
+      </PageHeader>
+      <PageBody>
+        <ScrollView>
+          <View style={{ flex: 1 }}>
+            <Flex direction={'column'} gap={32} padding={12}>
                 {/* Loading Toggle */}
                 <Flex direction={'column'} gap={12}>
                   <Heading size={4}>Loading State</Heading>
@@ -195,7 +128,7 @@ export default function Skeletons() {
                   <Box maxWidth={350}>
                     <Card radius="large" size={2} variant="outline">
                       <Flex gap={12} align="center">
-                        <Skeleton loading={isLoading}>
+                        <Skeleton loading={isLoading} radius="full">
                           <Avatar size={3} fallback="JD" radius="full" />
                         </Skeleton>
                         <Box flex={1}>
@@ -270,6 +203,5 @@ export default function Skeletons() {
           </ScrollView>
         </PageBody>
       </PageContainer>
-    </ThemeProvider>
   );
 }

@@ -16,6 +16,7 @@ import {
   getColorScale,
   getVariantColors,
 } from '../../theme/color-helpers';
+import type { SizeInput } from '../../utils/size';
 import { Color, RadiusSize } from '../../theme';
 
 // ============================================================================
@@ -24,22 +25,29 @@ import { Color, RadiusSize } from '../../theme';
 
 interface ProgressProps {
   /**
-   * Current value of the progress
+   * Current value of the progress (ignored when `indeterminate` is true)
+   * @default 0
    */
-  value: number;
+  value?: number;
   /**
    * Maximum value
    * @default 100
    */
   max?: number;
   /**
+   * Show an indeterminate sweeping bar (useful for unknown loading durations).
+   * Respects OS Reduce Motion.
+   * @default false
+   */
+  indeterminate?: boolean;
+  /**
    * Progress bar size
    * @default 2
    */
-  size?: 1 | 2 | 3;
+  size?: SizeInput<1 | 2 | 3>;
   /**
    * Visual style variant
-   * @default 'surface'
+   * @default 'solid'
    */
   variant?: 'surface' | 'solid' | 'soft' | 'outline';
   /**
@@ -52,11 +60,11 @@ interface ProgressProps {
    */
   radius?: RadiusSize;
   /**
-   * High contrast mode for accessibility
+   * High contrast mode for accessibility (inherits `ThemeProvider` `highContrast` when omitted)
    */
   highContrast?: boolean;
   /**
-   * Duration of the animation in milliseconds
+   * Duration of the value transition animation in milliseconds
    * @default 300
    */
   duration?: number;
@@ -82,13 +90,14 @@ interface ProgressProps {
 const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
   (
     {
-      value,
+      value = 0,
       max = 100,
+      indeterminate = false,
       size = 2,
       variant = 'solid',
       color,
       radius = 'full',
-      highContrast = false,
+      highContrast,
       duration = 300,
       style,
       accessibilityLabel = 'Progress',
@@ -103,15 +112,35 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
     const grayAlpha = getGrayAlpha(theme, mode);
     const activeColor = color || theme.accentColor;
     const colorScale = getColorScale(theme, activeColor, mode);
+    const effectiveHighContrast = highContrast ?? theme.highContrast ?? false;
+    const numericSize = Number(size) as 1 | 2 | 3;
 
-    // Radius handling
-    const radii = theme.radii[radius] ?? theme.radii.full;
-    const selectedRadius = radius === 'full' ? 9999 : radii;
+    // Get size values
+    const sizeValues = useMemo(() => {
+      switch (numericSize) {
+        case 1:
+          return { height: 4, borderRadius: 2 };
+        case 3:
+          return { height: 12, borderRadius: 6 };
+        case 2:
+        default:
+          return { height: 8, borderRadius: 4 };
+      }
+    }, [numericSize]);
+
+    // Radius handling (continuous squircle for non-full radii)
+    const selectedRadius =
+      radius === 'full'
+        ? 9999
+        : radius === 'none'
+          ? 0
+          : Math.min(sizeValues.height / 2, theme.radii[radius] ?? sizeValues.borderRadius);
+    const useContinuousCurve = radius !== 'full' && radius !== 'none' && selectedRadius > 0;
 
     // Get variant colors for the progress bar
     const variantColors = useMemo(
-      () => getVariantColors(theme, activeColor, mode, variant, highContrast),
-      [theme, activeColor, mode, variant, highContrast]
+      () => getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast),
+      [theme, activeColor, mode, variant, effectiveHighContrast]
     );
 
     // Calculate progress percentage (clamped between 0 and 1, guarding max <= 0)
@@ -129,9 +158,11 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
 
     // Animated value initialized to current progress so initial render has no flash
     const animatedProgress = useRef(new Animated.Value(progress)).current;
+    const indeterminateAnim = useRef(new Animated.Value(0)).current;
 
-    // Animate on the native UI thread when progress changes (respecting reduced motion)
+    // Animate determinate progress on the native UI thread (respecting reduced motion)
     useEffect(() => {
+      if (indeterminate) return;
       const effectiveDuration = getMotionDuration(duration, reducedMotion);
       if (effectiveDuration === 0) {
         animatedProgress.setValue(progress);
@@ -148,30 +179,50 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
       return () => {
         anim.stop();
       };
-    }, [progress, animatedProgress, duration, reducedMotion, theme.motion.easings.easeOut]);
+    }, [
+      indeterminate,
+      progress,
+      animatedProgress,
+      duration,
+      reducedMotion,
+      theme.motion.easings.easeOut,
+    ]);
 
-    // Get size values
-    const sizeValues = useMemo(() => {
-      switch (size) {
-        case 1:
-          return { height: 4, borderRadius: 2 };
-        case 3:
-          return { height: 12, borderRadius: 6 };
-        case 2:
-        default:
-          return { height: 8, borderRadius: 4 };
+    // Indeterminate native-driver sweep animation
+    useEffect(() => {
+      if (!indeterminate) {
+        indeterminateAnim.setValue(0);
+        return;
       }
-    }, [size]);
+      if (reducedMotion) {
+        indeterminateAnim.setValue(0.5);
+        return;
+      }
+      indeterminateAnim.setValue(0);
+      const loop = Animated.loop(
+        Animated.timing(indeterminateAnim, {
+          toValue: 1,
+          duration: 1200,
+          easing: theme.motion.easings.easeInOut,
+          useNativeDriver: true,
+          isInteraction: false,
+        })
+      );
+      loop.start();
+      return () => {
+        loop.stop();
+      };
+    }, [indeterminate, reducedMotion, indeterminateAnim, theme.motion.easings.easeInOut]);
 
     // Get indicator color based on variant and highContrast
     const indicatorColor = useMemo(() => {
-      if (highContrast) {
+      if (effectiveHighContrast) {
         return colorScale[12];
       }
       return colorScale[9];
-    }, [colorScale, highContrast]);
+    }, [colorScale, effectiveHighContrast]);
 
-    // Get track background color based on variant
+    // Get track background color based on variant (clean iOS UIProgressView-like contrast)
     const trackBackgroundColor = useMemo(() => {
       switch (variant) {
         case 'outline':
@@ -181,7 +232,7 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
           return variantColors.backgroundColor;
         case 'solid':
         default:
-          return isDark ? theme.colors.gray.dark['4'] : grayAlpha['6'];
+          return isDark ? theme.colors.gray.dark['4'] : grayAlpha['4'];
       }
     }, [variant, isDark, grayAlpha, theme.colors.gray.dark, variantColors.backgroundColor]);
 
@@ -190,17 +241,28 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
         case 'surface':
         case 'outline':
           return {
-            borderWidth: 0.4,
+            borderWidth: StyleSheet.hairlineWidth,
             borderColor: variantColors.borderColor,
           };
         default:
-          return { borderWidth: 0.5, borderColor: 'transparent' };
+          return { borderWidth: 0, borderColor: 'transparent' };
       }
     }, [variant, variantColors.borderColor]);
 
     // Left-anchored scaleX via translateX(-W*(1-p)/2) + scaleX(p), running on native driver
     const indicatorTransform = useMemo(() => {
       if (trackWidth <= 0) return undefined;
+      if (indeterminate) {
+        const barWidth = trackWidth * 0.38;
+        return [
+          {
+            translateX: indeterminateAnim.interpolate({
+              inputRange: [0, 1],
+              outputRange: [-barWidth, trackWidth],
+            }),
+          },
+        ];
+      }
       return [
         {
           translateX: animatedProgress.interpolate({
@@ -210,7 +272,7 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
         },
         { scaleX: animatedProgress },
       ];
-    }, [animatedProgress, trackWidth]);
+    }, [animatedProgress, indeterminate, indeterminateAnim, trackWidth]);
 
     return (
       <View
@@ -224,33 +286,48 @@ const Progress = forwardRef<React.ComponentRef<typeof RNView>, ProgressProps>(
             borderWidth: trackBorder.borderWidth,
             height: sizeValues.height,
             borderRadius: selectedRadius,
+            ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
             overflow: 'hidden',
           },
           style,
         ]}
         accessibilityLabel={accessibilityLabel}
-        accessibilityValue={{
-          now: value,
-          min: 0,
-          max: max,
-        }}
+        accessibilityValue={
+          indeterminate
+            ? undefined
+            : {
+                now: value,
+                min: 0,
+                max: max,
+              }
+        }
         accessibilityRole="progressbar"
         testID={testID}
       >
         <Animated.View
           style={[
             styles.indicator,
-            trackWidth > 0
-              ? {
-                  width: '100%',
-                  transform: indicatorTransform,
-                }
-              : {
-                  width: `${progress * 100}%`,
-                },
+            indeterminate
+              ? trackWidth > 0
+                ? {
+                    width: trackWidth * 0.38,
+                    transform: indicatorTransform,
+                  }
+                : {
+                    width: '38%',
+                  }
+              : trackWidth > 0
+                ? {
+                    width: '100%',
+                    transform: indicatorTransform,
+                  }
+                : {
+                    width: `${progress * 100}%`,
+                  },
             {
               backgroundColor: indicatorColor,
               borderRadius: selectedRadius,
+              ...(useContinuousCurve ? { borderCurve: 'continuous' as const } : null),
             },
           ]}
         />

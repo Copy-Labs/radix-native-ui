@@ -118,6 +118,12 @@ toast.update(id, { title: 'Updated' });
   <Prop name="accent" type="(options: ToastOptions) => string">
     Show an accent toast. Returns toast ID.
   </Prop>
+  <Prop name="loading" type="(options: ToastOptions) => string">
+    Show a loading toast with an inline spinner (defaults to `duration: Infinity`, `showClose: false`).
+  </Prop>
+  <Prop name="promise" type="<T>(promise: Promise<T> | (() => Promise<T>), options: ToastPromiseOptions<T>) => Promise<T>">
+    Show a loading toast that morphs in-place to `success` or `error` when the promise settles.
+  </Prop>
   <Prop name="hide" type="(id: string) => void">
     Hide a specific toast by ID. The toast plays its exit animation before being removed.
   </Prop>
@@ -132,14 +138,17 @@ toast.update(id, { title: 'Updated' });
 ## ToastOptions
 
 <PropTable>
+  <Prop name="id" type="string">
+    Optional stable identifier for deduplication. If an active toast with the same `id` is visible, it updates in-place and resets its timer instead of spawning a duplicate.
+  </Prop>
   <Prop name="title" type="string" required>
     Toast title (required).
   </Prop>
   <Prop name="description" type="string">
     Optional description text.
   </Prop>
-  <Prop name="variant" type="'default' | 'success' | 'error' | 'warning' | 'info' | 'accent'" default="'default'">
-    Visual variant.
+  <Prop name="variant" type="'default' | 'success' | 'error' | 'warning' | 'info' | 'accent' | 'loading'" default="'default'">
+    Visual variant. Automatically renders a crisp semantic status icon badge for `success`, `error`, `warning`, `info`, and `loading`.
   </Prop>
   <Prop name="color" type="Color">
     Override color (overrides variant color).
@@ -162,11 +171,14 @@ toast.update(id, { title: 'Updated' });
   <Prop name="accessibilityLabel" type="string">
     Accessibility label for screen readers.
   </Prop>
-  <Prop name="icon" type="ReactNode">
-    Custom icon.
+  <Prop name="icon" type="ReactNode | null">
+    Custom icon. Omit for automatic semantic status badges, or pass `null` to hide the default badge.
   </Prop>
   <Prop name="showClose" type="boolean" default="true">
-    Whether to show close button.
+    Whether to show close button (`false` by default for `loading`).
+  </Prop>
+  <Prop name="material" type="'solid' | 'blur' | 'glass'">
+    Optional per-toast surface material override (`expo-blur` / iOS 26 `expo-glass-effect` / Web `backdropFilter`).
   </Prop>
   <Prop name="style" type="StyleProp<ViewStyle>">
     Custom style for the toast container.
@@ -197,7 +209,13 @@ Configure toast behavior via `ThemeProvider`:
     Uniform gap between stacked toasts (in pixels).
   </Prop>
   <Prop name="hapticFeedback" type="boolean" default="true">
-    Whether to enable haptic feedback.
+    Whether to fire variant-aware haptic feedback (`success`, `error`, `warning`, `light`) when showing toasts (respects `ThemeProvider`'s global `haptics` setting).
+  </Prop>
+  <Prop name="stackBehavior" type="'collapsed' | 'expanded'" default="'collapsed'">
+    `'collapsed'` renders a compact iOS Notification Center / Sonner depth-stacked deck (tap or pull inward to fan open); `'expanded'` renders every toast in a classic vertical list.
+  </Prop>
+  <Prop name="material" type="'solid' | 'blur' | 'glass'">
+    Default surface material override for all toasts. Omit to inherit from `ThemeProvider` `panelBackground` / `surfaces`.
   </Prop>
 </PropTable>
 
@@ -207,8 +225,11 @@ Configure toast behavior via `ThemeProvider`:
 - **Newest nearest the edge** — `bottom` toasts stack upward with the newest at the bottom; `top` toasts stack downward with the newest at the top.
 - **Everything animates out** — auto-dismiss, the close button, `toast.hide()`, `toast.hideAll()`, and `maxVisible` eviction all play the exit animation. Nothing pops out of existence.
 - **Pause on touch** — pressing and holding a toast freezes its countdown; releasing resumes with the remaining time. A toast that expired while held dismisses on release.
-- **Swipe to dismiss** — drag a toast horizontally past 100px (swipe-down/up and taps pass through to the content underneath). Vertical drags never capture the gesture.
+- **Collapsed depth-stacking by default** — multiple simultaneous toasts tuck into a physical fanned card deck (`scale: 1 -> 0.94 -> 0.88`, `10px` peek) taking ~1/3 the screen height. Tap the stack (or pull inward) to fan all notifications open with `"Show less"` and `"Clear all"` controls, or set `stackBehavior: 'expanded'` for a classic vertical list.
+- **Natural directional swipe-to-dismiss** — swipe **up** on `top` banners, **down** on `bottom` toasts, or **left/right** on either (with velocity flick detection and live opacity fade).
+- **Optional `id` deduplication & `toast.promise()`** — pass `id` to update an active toast in-place without duplicates, or bind async tasks with `toast.promise(...)`.
 - **Dismissal races are safe** — if the auto timer, close button, and a swipe collide, the exit animation plays once and each callback fires at most once.
+- **Modal stacking & native vibrancy** — `Toast` automatically renders above open `BottomSheet`, `Dialog`, `AlertDialog`, and `Sidebar` modals via `ModalOverlayHost`, and inherits `ThemeProvider`'s `panelBackground="translucent"` & `surfaces` (`expo-blur` / iOS 26 `expo-glass-effect` / Web `backdropFilter`).
 
 ## Examples
 

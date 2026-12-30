@@ -19,6 +19,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { Text } from '../components/typography/Text';
 import { useTheme, useThemeMode, useHaptics } from '../hooks/useTheme';
 import { useReducedMotion } from '../hooks/useReducedMotion';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../components/primitives/SurfaceBackdrop';
 import { getMotionDuration } from '../theme/motion';
 import AnimatedPressable from '../components/primitives/AnimatedPressable';
 import { triggerHaptic } from '../utils/haptics';
@@ -121,6 +122,7 @@ const FloatingTabBarRoot = ({
   disabled = false,
   hapticFeedback = true,
   accessibilityLabel = 'Tab bar',
+  material,
   style,
   testID,
 }: FloatingTabBarRootProps) => {
@@ -128,6 +130,7 @@ const FloatingTabBarRoot = ({
   const mode = useThemeMode();
   const globalHaptics = useHaptics();
   const reducedMotion = useReducedMotion();
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
 
   const metrics = FLOATING_TAB_BAR_METRICS[size];
   const visuals = useMemo(
@@ -141,8 +144,9 @@ const FloatingTabBarRoot = ({
         elevation,
         inset,
         metrics,
+        material: resolvedMaterial,
       }),
-    [theme, mode, color, variant, radius, elevation, inset, metrics]
+    [theme, mode, color, variant, radius, elevation, inset, metrics, resolvedMaterial]
   );
 
   const isControlled = controlledValue !== undefined;
@@ -461,6 +465,12 @@ const FloatingTabBarRoot = ({
       style={[visuals.surfaceStyle, style]}
       {...(webKeyboardProps as Record<string, unknown>)}
     >
+      <SurfaceBackdrop
+        material={material}
+        borderRadius={visuals.outerRadius}
+        continuousCurve={radius !== 'full'}
+        interactive
+      />
       <GestureDetector gesture={panGesture}>
         <View style={styles.track}>
           <Animated.View

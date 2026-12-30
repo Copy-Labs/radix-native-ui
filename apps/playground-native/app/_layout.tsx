@@ -4,9 +4,28 @@ import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { LegendList } from '@legendapp/list/react-native';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { ThemeProvider, useTheme, useThemeActions, useThemeMode } from 'radix-native-ui';
+import {
+  ThemeProvider,
+  useTheme,
+  useThemeActions,
+  useThemeMode,
+  type SurfaceConfig,
+} from 'radix-native-ui';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+const ROOT_SURFACES: SurfaceConfig = {
+  blurComponent: BlurView,
+  glassComponent: GlassView,
+  isGlassAvailable: isLiquidGlassAvailable,
+};
+
+const ROOT_LIST_BACKEND_PROPS = {
+  recycleItems: true,
+};
 
 export const unstable_settings = {
   anchor: 'index',
@@ -39,6 +58,9 @@ export default function RootLayout() {
         accentColor="indigo"
         radius="large"
         scaling={1}
+        surfaces={ROOT_SURFACES}
+        listBackend={LegendList}
+        listBackendProps={ROOT_LIST_BACKEND_PROPS}
       >
         <AppContent />
       </ThemeProvider>

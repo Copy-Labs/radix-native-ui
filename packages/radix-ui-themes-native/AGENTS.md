@@ -84,11 +84,58 @@ Do NOT import primitives from react-native when equivalents exist in the library
 
 ---
 
-# Motion & Reduced Motion
+# Motion, Reduced Motion & Overlay Physics
 
 - Read motion durations, easings, and springs from `theme.motion` rather than hardcoding animation numbers.
 - Use `useReducedMotion()` (and `getMotionDuration(ms, reducedMotion)`) when writing custom animations so OS Reduce Motion preferences are respected automatically.
+- Anchored floating overlays (`Popover`, `DropdownMenu`, `ContextMenu`, `Select`) automatically bloom from their trigger's edge/corner (`transformOrigin` + directional spring) identically on iOS, Android, and Web, with `20px` continuous squircle outer cards and concentric `14px` inner rows.
 - On web (`react-native-web`), interactive surfaces include hover/focus-visible styles, and overlays automatically handle `Escape`-to-close via `useWebOverlayKeybindings`.
+
+---
+
+# Native GPU Blur & iOS 26 Liquid Glass (`v0.3.0`)
+
+`radix-native-ui` stays **100% zero-dependency** by default. To enable native GPU vibrancy (`expo-blur` `BlurView`) and iOS 26+ Liquid Glass (`expo-glass-effect` `GlassView`) across all 10 elevated surfaces (`FloatingTabBar`, `BottomSheet`, `Sidebar`, `Select`, `Popover`, `DropdownMenu`, `ContextMenu`, `Dialog`, `AlertDialog`, and `Toast`), inject the optional adapters once at the root `<ThemeProvider>`:
+
+```tsx
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { ThemeProvider } from 'radix-native-ui';
+
+<ThemeProvider
+  panelBackground="translucent"
+  surfaces={{
+    blurComponent: BlurView,
+    glassComponent: GlassView,
+    isGlassAvailable: isLiquidGlassAvailable,
+  }}
+>
+  <App />
+</ThemeProvider>
+```
+
+- Any supported elevated surface (and `toast.show({ material })` / `toastConfig.material`) accepts a per-surface `material?: 'solid' | 'blur' | 'glass'` override.
+- `useReducedTransparency()` automatically falls back to crisp opaque Radix surfaces when the user enables OS Reduce Transparency.
+- Do NOT import `expo-blur` or `expo-glass-effect` unless those packages are installed in the target app.
+
+---
+
+# Android Fonts, Monochrome High Contrast & Toast (`v0.2.x`–`v0.3.0`)
+
+- **Per-weight Android font mapping**: Pass `fonts={{ body: { weights: { regular: 'Inter_400Regular', medium: 'Inter_500Medium', semibold: 'Inter_600SemiBold', bold: 'Inter_700Bold' } } }}` on `ThemeProvider` and use `<Text weight="semibold">` / `<Text tabularNums>` so Android never falls back to Roboto.
+- **Global monochrome high contrast**: Pass `<ThemeProvider accentColor="gray" highContrast>` for automatic black (light) ↔ white (dark) solid CTA inversion.
+- **Modern `Toast` (`useToast()`)**:
+  - Defaults to collapsed depth-stacking (`toastConfig={{ stackBehavior: 'collapsed' }}`; set `'expanded'` for a classic list), with automatic semantic status icon badges (`success`, `error`, `warning`, `info`, `loading`), natural directional swipe-to-dismiss, and real variant-aware haptics.
+  - Supports `toast.promise(asyncTask, { loading, success, error })`, `toast.loading(...)`, `id` deduplication (`toast.success({ id: 'save', title: 'Saved' })`), and per-toast `material`.
+- **Ergonomic mobile primitives**:
+  - `<Card onPress={...}>` is directly pressable (do not wrap `Card` in `TouchableOpacity`).
+  - `<TextArea.Root autoGrow minHeight={44} maxHeight={140}>` with `<TextArea.Slot side="left" | "right">` builds chat composers natively.
+  - `<BottomSheet.Root dynamicSizing keyboardBehavior="extend">` hugs content height, avoids the keyboard, and hosts nested `Select`/`Popover`/`Toast` cleanly via `ModalOverlayHost`.
+  - `<Select.Trigger label="..." placeholder="..." />` renders field chrome matching `TextField` out of the box (or use `asChild` for custom `<Button>` triggers).
+  - `<Sidebar.Content>` includes `Sidebar.Header`, `Sidebar.Label`, `Sidebar.Item` (`active`, `icon`, `trailing`, `closeOnPress`), and `Sidebar.Footer`.
+  - `<Dialog.Footer>` and `<AlertDialog.Footer>` render iOS 26 equal-width pill action rows (`layout="equal" | "row" | "stacked"`) inside `28px` continuous squircle modal cards with smooth enter/exit animations.
+  - Pass `listBackend={LegendList}` and `listBackendProps={{ recycleItems: true }}` once on `<ThemeProvider>` to make every `<FancyList />` use `LegendList` by default while keeping `radix-native-ui` zero-dependency (`variant="surface" | "ghost"`).
+  - `<Skeleton radius="full" />` supports continuous squircle and pill radii; `<Progress indeterminate />` supports native-driver sweeping bars; `<Table.Cell width={...} tabularNums />` aligns cleanly with `Table.ColumnHeaderCell` and renders non-string JSX (badges/avatars) directly.
 
 ---
 
@@ -239,7 +286,8 @@ Most components have built-in props for common styling:
 
 **Text:**
 - `size`: 1..9 (default 3)
-- `weight`: 'light' | 'regular' | 'medium' | 'bold'
+- `weight`: 'light' | 'regular' | 'medium' | 'semibold' | 'bold'
+- `tabularNums`: boolean (enables `fontVariant: ['tabular-nums']` for prices/counters)
 - `align`: 'left' | 'center' | 'right'
 - `color`: Theme color name
 - `style`: Custom React Native text styles

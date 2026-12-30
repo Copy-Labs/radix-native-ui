@@ -1,11 +1,12 @@
 import React, { createContext, useContext, forwardRef, ReactNode, useMemo } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle, type TextStyle, View, ViewProps } from 'react-native';
+import { type StyleProp, type ViewStyle, type TextStyle, View, ViewProps } from 'react-native';
 import { Slot } from '../utilities/Slot';
 import { View as PrimitiveView } from '../primitives';
 import { Text } from '../typography';
 import { useTheme, useThemeMode } from '../../hooks/useTheme';
 import { getVariantColors, getColorAlpha } from '../../theme/color-helpers';
-import type { Color } from '../../theme';
+import type { Color, RadiusSize } from '../../theme';
+import { toNumericSize, type SizeInput } from '../../utils/size';
 
 // Callout sizes
 type CalloutSize = 1 | 2 | 3;
@@ -37,10 +38,9 @@ const mapCalloutSizeToTextSize = (size: CalloutSize): 1 | 2 | 3 => {
   switch (size) {
     case 1:
       return 2;
-    case 2:
-      return 2;
     case 3:
       return 3;
+    case 2:
     default:
       return 2;
   }
@@ -53,25 +53,17 @@ const getSizeStyles = (size: CalloutSize, theme: ReturnType<typeof useTheme>) =>
       return {
         padding: theme.space[3],
         gap: theme.space[2],
-        borderRadius: theme.radii.medium,
-      };
-    case 2:
-      return {
-        padding: theme.space[4],
-        gap: theme.space[3],
-        borderRadius: theme.radii.medium,
       };
     case 3:
       return {
         padding: theme.space[5],
         gap: theme.space[4],
-        borderRadius: theme.radii.medium,
       };
+    case 2:
     default:
       return {
         padding: theme.space[4],
         gap: theme.space[3],
-        borderRadius: theme.radii.medium,
       };
   }
 };
@@ -96,19 +88,22 @@ interface CalloutRootProps extends Omit<ViewProps, 'children'> {
   color?: Color;
   /**
    * High contrast mode for accessibility
-   * @default false
    */
   highContrast?: boolean;
   /**
-   * Callout size
+   * Callout size (accepts 1–3 or '1'–'3')
    * @default 2
    */
-  size?: CalloutSize;
+  size?: SizeInput<CalloutSize>;
   /**
    * Callout variant
    * @default 'soft'
    */
   variant?: CalloutVariant;
+  /**
+   * Border radius override (uses iOS continuous squircle curve when rounded)
+   */
+  radius?: RadiusSize;
   /**
    * Custom style
    */
@@ -121,9 +116,10 @@ const CalloutRoot = forwardRef<View, CalloutRootProps>(
       asChild = false,
       children,
       color,
-      highContrast = false,
+      highContrast,
       size = 2,
       variant = 'soft',
+      radius,
       style,
       ...rest
     },
@@ -131,37 +127,61 @@ const CalloutRoot = forwardRef<View, CalloutRootProps>(
   ) => {
     const theme = useTheme();
     const mode = useThemeMode();
+    const isDark = mode === 'dark';
+    const numericSize: CalloutSize = toNumericSize(size) ?? 2;
     const activeColor = color || theme.accentColor;
+    const effectiveHighContrast = highContrast ?? Boolean(theme.highContrast);
 
     // Get variant colors using the helper
-    const variantColors = getVariantColors(theme, activeColor, mode, variant, highContrast);
+    const variantColors = getVariantColors(theme, activeColor, mode, variant, effectiveHighContrast);
+    const colorAlpha = getColorAlpha(theme, activeColor, mode);
 
     // Get size-based styles
-    const sizeStyles = getSizeStyles(size, theme);
+    const sizeStyles = getSizeStyles(numericSize, theme);
 
-    // Build the container style
+    // Continuous squircle corner radius matching modern cards/banners
+    const resolvedRadiusKey = radius ?? theme.radius;
+    const rawRadius = theme.radii[resolvedRadiusKey] ?? theme.radii.medium;
+    const isFullRadius = resolvedRadiusKey === 'full';
+    const isNoneRadius = resolvedRadiusKey === 'none';
+    const resolvedRadius = isFullRadius
+      ? 9999
+      : isNoneRadius
+        ? 0
+        : resolvedRadiusKey === 'small'
+          ? Math.max(8, rawRadius)
+          : Math.max(14, rawRadius);
+
+    // Crisp subtle border on soft callouts so tinted banners read sharply on dark & light surfaces
+    const borderColor =
+      variant === 'soft'
+        ? colorAlpha[isDark ? 5 : 4]
+        : variantColors.borderColor;
+
+    // Build the container style (width: '100%' rather than flex: 1 so vertical stacks never stretch)
     const containerStyle: ViewStyle = {
       flexDirection: 'row',
       alignItems: 'flex-start',
       justifyContent: 'flex-start',
+      width: '100%',
       padding: sizeStyles.padding,
       gap: sizeStyles.gap,
-      borderRadius: sizeStyles.borderRadius,
+      borderRadius: resolvedRadius,
+      ...(!isFullRadius && resolvedRadius > 0 ? { borderCurve: 'continuous' as const } : null),
       backgroundColor: variantColors.backgroundColor,
-      borderWidth: variant === 'outline' || variant === 'surface' ? 1 : 0,
-      borderColor: variantColors.borderColor,
-      flex: 1,
+      borderWidth: 1,
+      borderColor,
     };
 
     // Context value for child components
     const contextValue = useMemo<CalloutContextValue>(
       () => ({
-        size,
+        size: numericSize,
         color: activeColor,
-        highContrast,
+        highContrast: effectiveHighContrast,
         variantColors,
       }),
-      [size, activeColor, highContrast]
+      [numericSize, activeColor, effectiveHighContrast, variantColors]
     );
 
     if (asChild) {
@@ -201,45 +221,47 @@ interface CalloutIconProps {
   style?: StyleProp<ViewStyle>;
 }
 
-const CalloutIcon = forwardRef<View, CalloutIconProps>(
-  ({ children, style }, ref) => {
-    const { size, color, highContrast } = useContext(CalloutContext);
-    const theme = useTheme();
-    const mode = useThemeMode();
-    const isDark = mode === 'dark';
+const CalloutIcon = forwardRef<View, CalloutIconProps>(({ children, style }, ref) => {
+  const { size, color, highContrast } = useContext(CalloutContext);
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
 
-    // Get the color scale for the icon color. The alpha step is a foreground, so
-    // it has to come from the current scheme's ramp: `greenA11` from the light
-    // ramp is a dark translucent green, which disappears on a dark soft callout.
-    const colorAlpha = getColorAlpha(theme, color, mode);
-    const iconColor = highContrast
-      ? isDark ? theme.colors[color].dark?.[12] : theme.colors[color][12]
-      : colorAlpha[11];
+  const colorAlpha = getColorAlpha(theme, color, mode);
+  const iconColor = highContrast
+    ? isDark
+      ? theme.colors[color].dark?.[12]
+      : theme.colors[color][12]
+    : colorAlpha[11];
 
-    // Get icon height based on size
-    const iconHeight = size === 3 ? theme.typography.fontSizes[3].lineHeight : theme.typography.fontSizes[2].lineHeight;
+  const iconHeight =
+    size === 3 ? theme.typography.fontSizes[3].lineHeight : theme.typography.fontSizes[2].lineHeight;
+  const defaultIconSize = size === 3 ? 20 : size === 1 ? 16 : 18;
 
-    const iconStyle: ViewStyle = {
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: iconHeight,
-    };
+  const iconStyle: ViewStyle = {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: iconHeight,
+  };
 
-    // If children is a valid React element, clone it with the color
-    const coloredChildren = React.isValidElement<{ color?: string; style?: StyleProp<any> }>(children)
-      ? React.cloneElement(children, {
-          color: iconColor,
-          style: [{}, children.props?.style],
-        })
-      : children;
+  const coloredChildren = React.isValidElement<{
+    color?: string;
+    size?: number;
+    style?: StyleProp<any>;
+  }>(children)
+    ? React.cloneElement(children, {
+        color: children.props?.color ?? iconColor,
+        size: children.props?.size ?? defaultIconSize,
+        style: children.props?.style,
+      })
+    : children;
 
-    return (
-      <PrimitiveView ref={ref} style={[iconStyle, style]}>
-        {coloredChildren}
-      </PrimitiveView>
-    );
-  }
-);
+  return (
+    <PrimitiveView ref={ref} style={[iconStyle, style]}>
+      {coloredChildren}
+    </PrimitiveView>
+  );
+});
 
 CalloutIcon.displayName = 'Callout.Icon';
 
@@ -262,54 +284,47 @@ interface CalloutTextProps {
   trim?: 'start' | 'end' | 'both';
 }
 
-const CalloutText = forwardRef<any, CalloutTextProps>(
-  ({ children, style, trim }, ref) => {
-    const { size, color, highContrast } = useContext(CalloutContext);
-    const theme = useTheme();
-    const mode = useThemeMode();
-    const isDark = mode === 'dark';
+const CalloutText = forwardRef<any, CalloutTextProps>(({ children, style, trim }, ref) => {
+  const { size, color, highContrast } = useContext(CalloutContext);
+  const theme = useTheme();
+  const mode = useThemeMode();
+  const isDark = mode === 'dark';
 
-    // Map callout size to text size
-    const textSize = mapCalloutSizeToTextSize(size);
+  const textSize = mapCalloutSizeToTextSize(size);
+  const colorAlpha = getColorAlpha(theme, color, mode);
+  const textColor = highContrast
+    ? isDark
+      ? theme.colors[color].dark?.[12]
+      : theme.colors[color][12]
+    : colorAlpha[11];
 
-    // Get the color for text — mode-aware for the same reason as the icon.
-    const colorAlpha = getColorAlpha(theme, color, mode);
-    const textColor = highContrast
-      ? isDark ? theme.colors[color].dark?.[12] : theme.colors[color][12]
-      : colorAlpha[11];
-
-    // Process children for trim
-    const processedChildren = useMemo(() => {
-      if (typeof children === 'string') {
-        let text = children;
-        if (trim === 'start') {
-          text = text.trimStart();
-        } else if (trim === 'end') {
-          text = text.trimEnd();
-        } else if (trim === 'both') {
-          text = text.trim();
-        }
-        return text;
+  const processedChildren = useMemo(() => {
+    if (typeof children === 'string') {
+      let text = children;
+      if (trim === 'start') {
+        text = text.trimStart();
+      } else if (trim === 'end') {
+        text = text.trimEnd();
+      } else if (trim === 'both') {
+        text = text.trim();
       }
-      return children;
-    }, [children, trim]);
+      return text;
+    }
+    return children;
+  }, [children, trim]);
 
-    const textStyle: TextStyle = {
-      color: textColor,
-      flex: 1,
-    };
+  const textStyle: TextStyle = {
+    color: textColor,
+    flex: 1,
+    lineHeight: theme.typography.fontSizes[textSize].fontSize * 1.45,
+  };
 
-    return (
-      <Text
-        ref={ref}
-        size={textSize}
-        style={[textStyle, style]}
-      >
-        {processedChildren}
-      </Text>
-    );
-  }
-);
+  return (
+    <Text ref={ref} size={textSize} style={[textStyle, style]}>
+      {processedChildren}
+    </Text>
+  );
+});
 
 CalloutText.displayName = 'Callout.Text';
 
@@ -317,21 +332,6 @@ CalloutText.displayName = 'Callout.Text';
 // Compound Export
 // ============================================================================
 
-/**
- * Callout component for displaying important messages with optional icons.
- *
- * @example
- * ```tsx
- * <Callout.Root variant="soft" color="red">
- *   <Callout.Icon>
- *     <InfoIcon />
- *   </Callout.Icon>
- *   <Callout.Text>
- *     This is an important message
- *   </Callout.Text>
- * </Callout.Root>
- * ```
- */
 const Callout = {
   Root: CalloutRoot,
   Icon: CalloutIcon,

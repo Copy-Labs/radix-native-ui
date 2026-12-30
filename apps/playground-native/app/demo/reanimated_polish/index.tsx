@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import {
+  AlertDialog,
   Badge,
   Box,
   Button,
   Card,
   ContextMenu,
+  Dialog,
   DropdownMenu,
   Flex,
   Heading,
@@ -22,6 +26,8 @@ import {
   TextField,
   ThemeProvider,
   useToast,
+  type SurfaceConfig,
+  type SurfaceMaterial,
 } from 'radix-native-ui';
 import {
   Accordion as ReanimatedAccordion,
@@ -36,6 +42,27 @@ import { ThemeToggle } from '@/components/ThemeToggle';
 export default function ReanimatedPolishShowcase() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
+
+  // Opt-in Surface Material state (v0.3.0: Solid / GPU Blur / iOS 26 Liquid Glass)
+  const glassSupported = useMemo(() => {
+    try {
+      return isLiquidGlassAvailable();
+    } catch {
+      return false;
+    }
+  }, []);
+  const [surfaceMode, setSurfaceMode] = useState<SurfaceMaterial>(
+    glassSupported ? 'glass' : 'blur'
+  );
+  const surfaceConfig = useMemo<SurfaceConfig>(
+    () => ({
+      defaultMaterial: surfaceMode,
+      blurComponent: BlurView,
+      glassComponent: GlassView,
+      isGlassAvailable: isLiquidGlassAvailable,
+    }),
+    [surfaceMode]
+  );
 
   // FloatingTabBar state
   const [tab, setTab] = useState('home');
@@ -66,6 +93,9 @@ export default function ReanimatedPolishShowcase() {
   const [cadence, setCadence] = useState('weekly');
   const [showGrid, setShowGrid] = useState(true);
   const [pinnedNote, setPinnedNote] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [workspaceName, setWorkspaceName] = useState('AFriB Mobile');
 
   return (
     <PageContainer>
@@ -74,67 +104,182 @@ export default function ReanimatedPolishShowcase() {
           <Box>
             <Heading size={6}>Reanimated &amp; Polish</Heading>
             <Text color="gray" size={2}>
-              120Hz UI-thread subpath &amp; iOS/Android parity
+              120Hz motion, GPU Blur &amp; iOS 26 Liquid Glass
             </Text>
           </Box>
           <ThemeToggle />
         </Flex>
       </PageHeader>
-      <PageBody>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 20, paddingBottom: 48 }}>
-          {/* 1. Reanimated FloatingTabBar */}
-          <Card variant="surface" radius="large">
-            <Flex direction="column" gap={12}>
-              <Flex align="center" justify="space-between">
-                <Heading size={4}>120Hz FloatingTabBar</Heading>
-                <Badge color="indigo" size={1}>
-                  radix-native-ui/reanimated
-                </Badge>
-              </Flex>
-              <Text color="gray" size={2}>
-                Press and scrub horizontally across tabs for UI-thread capsule physics, activeIcon
-                swapping, and onReselect ({reselects}x).
-              </Text>
-              <ReanimatedFloatingTabBar.Root
-                value={tab}
-                onValueChange={setTab}
-                onReselect={() => setReselects((c) => c + 1)}
-                inset={0}
-              >
-                <ReanimatedFloatingTabBar.Item
-                  value="home"
-                  label="Home"
-                  icon={<Ionicons name="home-outline" />}
-                  activeIcon={<Ionicons name="home" />}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="explore"
-                  label="Explore"
-                  icon={<Ionicons name="compass-outline" />}
-                  activeIcon={<Ionicons name="compass" />}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="inbox"
-                  label="Inbox"
-                  icon={<Ionicons name="mail-outline" />}
-                  activeIcon={<Ionicons name="mail" />}
-                  badge={5}
-                />
-                <ReanimatedFloatingTabBar.Item
-                  value="pro"
-                  label="Locked"
-                  icon={<Ionicons name="lock-closed-outline" />}
-                  disabled
-                />
-              </ReanimatedFloatingTabBar.Root>
-            </Flex>
-          </Card>
+      <ThemeProvider
+        panelBackground={surfaceMode === 'solid' ? 'solid' : 'translucent'}
+        surfaces={surfaceConfig}
+      >
+        <PageBody>
+          <View style={{ flex: 1 }}>
+            <ScrollView
+              contentContainerStyle={{
+                padding: 16,
+                gap: 20,
+                paddingBottom: 120 + insets.bottom,
+              }}
+            >
+              {/* 0. Surface Material Live Switcher (Solid / GPU Blur / iOS 26 Liquid Glass) */}
+              <Card variant="surface" radius="large">
+                <Flex direction="column" gap={12}>
+                  <Flex align="center" justify="space-between" gap={8}>
+                    <Heading size={4} style={{ flexShrink: 1 }}>
+                      Surface Material
+                    </Heading>
+                    <Badge color={glassSupported ? 'jade' : 'indigo'} size={1}>
+                      {glassSupported ? 'iOS 26 Liquid Glass' : 'GPU Blur Ready'}
+                    </Badge>
+                  </Flex>
+                  <Text color="gray" size={2}>
+                    Switch live between opaque Radix tokens, native expo-blur, and iOS 26
+                    expo-glass-effect across the floating dock, BottomSheet, Sidebar, Select,
+                    Popover, and Menus.
+                  </Text>
+                  <SegmentedControl.Root
+                    value={surfaceMode}
+                    onValueChange={(v) => setSurfaceMode(v as SurfaceMaterial)}
+                    radius="medium"
+                  >
+                    <SegmentedControl.Item value="solid">Solid</SegmentedControl.Item>
+                    <SegmentedControl.Item value="blur">Blur</SegmentedControl.Item>
+                    <SegmentedControl.Item value="glass">Glass</SegmentedControl.Item>
+                  </SegmentedControl.Root>
+
+                  {/* Vibrant color tiles so blur & glass refraction are unmistakable */}
+                  <Flex direction="row" gap={8} style={{ paddingTop: 4 }}>
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#3E63DD',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#29A383',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#E5484D',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#F76B15',
+                      }}
+                    />
+                    <View
+                      style={{
+                        flex: 1,
+                        height: 36,
+                        borderRadius: 12,
+                        borderCurve: 'continuous',
+                        backgroundColor: '#8E4EC6',
+                      }}
+                    />
+                  </Flex>
+                </Flex>
+              </Card>
+
+              {/* 1. Reanimated FloatingTabBar over a colorful backdrop */}
+              <Card variant="surface" radius="large">
+                <Flex direction="column" gap={12}>
+                  <Flex align="center" justify="space-between">
+                    <Heading size={4}>120Hz FloatingTabBar</Heading>
+                    <Badge color="indigo" size={1}>
+                      reselects: {reselects}x
+                    </Badge>
+                  </Flex>
+                  <Text color="gray" size={2}>
+                    Press and scrub horizontally across tabs — plus scroll this page to watch
+                    content refract live through the pinned dock at the bottom.
+                  </Text>
+                  <View
+                    style={{
+                      borderRadius: 20,
+                      borderCurve: 'continuous',
+                      overflow: 'hidden',
+                      padding: 12,
+                    }}
+                  >
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        flexDirection: 'row',
+                      }}
+                    >
+                      <View style={{ flex: 1, backgroundColor: '#5B5BD6' }} />
+                      <View style={{ flex: 1, backgroundColor: '#00A2C7' }} />
+                      <View style={{ flex: 1, backgroundColor: '#30A46C' }} />
+                      <View style={{ flex: 1, backgroundColor: '#F76B15' }} />
+                    </View>
+                    <ReanimatedFloatingTabBar.Root
+                      value={tab}
+                      onValueChange={setTab}
+                      onReselect={() => setReselects((c) => c + 1)}
+                      inset={0}
+                    >
+                      <ReanimatedFloatingTabBar.Item
+                        value="home"
+                        label="Home"
+                        icon={<Ionicons name="home-outline" />}
+                        activeIcon={<Ionicons name="home" />}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="explore"
+                        label="Explore"
+                        icon={<Ionicons name="compass-outline" />}
+                        activeIcon={<Ionicons name="compass" />}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="inbox"
+                        label="Inbox"
+                        icon={<Ionicons name="mail-outline" />}
+                        activeIcon={<Ionicons name="mail" />}
+                        badge={5}
+                      />
+                      <ReanimatedFloatingTabBar.Item
+                        value="pro"
+                        label="Locked"
+                        icon={<Ionicons name="lock-closed-outline" />}
+                        disabled
+                      />
+                    </ReanimatedFloatingTabBar.Root>
+                  </View>
+                </Flex>
+              </Card>
 
           {/* 2. Dynamic BottomSheet + Keyboard + Nested Select + Toast */}
           <Card variant="surface" radius="large">
             <Flex direction="column" gap={12}>
-              <Flex align="center" justify="space-between">
-                <Heading size={4}>Dynamic BottomSheet + ModalOverlayHost</Heading>
+              <Flex align="center" justify="space-between" gap={8}>
+                <Heading size={4} style={{ flexShrink: 1 }}>
+                  Dynamic BottomSheet + ModalOverlayHost
+                </Heading>
                 <Badge color="jade" size={1}>
                   120Hz + Stacking
                 </Badge>
@@ -164,6 +309,7 @@ export default function ReanimatedPolishShowcase() {
                       </ReanimatedBottomSheet.Description>
 
                       <TextField
+                        variant="surface"
                         label="Task title"
                         placeholder="e.g. Settle Q4 invoice"
                         value={taskTitle}
@@ -301,11 +447,79 @@ export default function ReanimatedPolishShowcase() {
               </Flex>
 
               <ThemeProvider accentColor="gray" highContrast>
-                <Flex direction="row" gap={10} align="center">
-                  <Button onPress={() => toast.success({ title: 'Monochrome CTA pressed' })}>
+                <Flex direction="row" gap={10} align="center" wrap="wrap">
+                  <Button
+                    onPress={() =>
+                      toast.success({
+                        id: 'monochrome-cta',
+                        title: 'Monochrome CTA pressed',
+                        description: 'Tap again to see id deduplication (no duplicates)',
+                        material: surfaceMode,
+                      })
+                    }
+                  >
                     Monochrome Primary
                   </Button>
-                  <Button variant="outline">Outline</Button>
+                  <Button
+                    variant="outline"
+                    onPress={() => {
+                      toast.info({
+                        title: 'Sync started',
+                        description: 'Fetching workspace changes…',
+                        material: surfaceMode,
+                      });
+                      setTimeout(
+                        () =>
+                          toast.warning({
+                            title: 'Low balance',
+                            description: 'Top up before the next billing cycle.',
+                            action: {
+                              label: 'Top up',
+                              onPress: () =>
+                                toast.success({
+                                  title: 'Redirecting to billing',
+                                  material: surfaceMode,
+                                }),
+                            },
+                            material: surfaceMode,
+                          }),
+                        220
+                      );
+                      setTimeout(
+                        () =>
+                          toast.success({
+                            title: 'Invoice settled',
+                            description: 'Tap the stacked deck to fan open, or swipe down!',
+                            material: surfaceMode,
+                          }),
+                        440
+                      );
+                    }}
+                  >
+                    Stack 3 Toasts
+                  </Button>
+                  <Button
+                    variant="soft"
+                    color="gray"
+                    onPress={() => {
+                      toast.promise(
+                        new Promise<string>((resolve) =>
+                          setTimeout(() => resolve('₦145,000'), 1400)
+                        ),
+                        {
+                          loading: { title: 'Settling transfer…', material: surfaceMode },
+                          success: (amt) => ({
+                            title: 'Transfer complete',
+                            description: `${amt} settled to beneficiary.`,
+                            material: surfaceMode,
+                          }),
+                          error: 'Transfer failed',
+                        }
+                      );
+                    }}
+                  >
+                    Promise Toast
+                  </Button>
                 </Flex>
               </ThemeProvider>
             </Flex>
@@ -478,7 +692,7 @@ export default function ReanimatedPolishShowcase() {
                               Design System
                             </Text>
                             <Text size={1} color="gray">
-                              v0.2 · 120Hz Reanimated
+                              v0.3 · 120Hz + Glass
                             </Text>
                           </Box>
                           <IconButton
@@ -618,10 +832,141 @@ export default function ReanimatedPolishShowcase() {
                   </ContextMenu.Portal>
                 </ContextMenu.Root>
               </Flex>
+
+              <Separator />
+
+              {/* iOS 26 Dialog & AlertDialog */}
+              <Flex direction="row" gap={10} wrap="wrap">
+                <Dialog.Root open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <Dialog.Trigger>
+                    <Button variant="soft" color="gray" size={2}>
+                      Open Dialog
+                    </Button>
+                  </Dialog.Trigger>
+                  <Dialog.Portal>
+                    <Dialog.Overlay />
+                    <Dialog.Content>
+                      <Dialog.Title>Rename Workspace</Dialog.Title>
+                      <Dialog.Description>
+                        Update the name shown across your team and shared links.
+                      </Dialog.Description>
+                      <Box style={{ marginTop: 12 }}>
+                        <TextField
+                          variant="surface"
+                          placeholder="Workspace name"
+                          value={workspaceName}
+                          onChangeText={setWorkspaceName}
+                        />
+                      </Box>
+                      <Dialog.Footer>
+                        <Dialog.Close>Cancel</Dialog.Close>
+                        <Dialog.Action
+                          onPress={() =>
+                            toast.success({
+                              title: 'Workspace renamed',
+                              description: workspaceName,
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Save
+                        </Dialog.Action>
+                      </Dialog.Footer>
+                    </Dialog.Content>
+                  </Dialog.Portal>
+                </Dialog.Root>
+
+                <AlertDialog.Root open={alertOpen} onOpenChange={setAlertOpen}>
+                  <AlertDialog.Trigger>
+                    <Button variant="soft" color="red" size={2}>
+                      Open AlertDialog
+                    </Button>
+                  </AlertDialog.Trigger>
+                  <AlertDialog.Portal>
+                    <AlertDialog.Overlay />
+                    <AlertDialog.Content>
+                      <AlertDialog.Title>Delete Workspace?</AlertDialog.Title>
+                      <AlertDialog.Description>
+                        This will permanently remove all projects, billing history, and team
+                        access. This action cannot be undone.
+                      </AlertDialog.Description>
+                      <AlertDialog.Footer>
+                        <AlertDialog.Cancel
+                          onPress={() =>
+                            toast.info({
+                              title: 'Deletion cancelled',
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Cancel
+                        </AlertDialog.Cancel>
+                        <AlertDialog.Action
+                          color="red"
+                          onPress={() =>
+                            toast.error({
+                              title: 'Workspace deleted',
+                              material: surfaceMode,
+                            })
+                          }
+                        >
+                          Delete
+                        </AlertDialog.Action>
+                      </AlertDialog.Footer>
+                    </AlertDialog.Content>
+                  </AlertDialog.Portal>
+                </AlertDialog.Root>
+              </Flex>
             </Flex>
           </Card>
-        </ScrollView>
-      </PageBody>
+            </ScrollView>
+
+            {/* Pinned Floating Dock — scroll content slides live underneath Blur / Liquid Glass */}
+            <View
+              pointerEvents="box-none"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+              }}
+            >
+              <ReanimatedFloatingTabBar.Root
+                value={tab}
+                onValueChange={setTab}
+                onReselect={() => setReselects((c) => c + 1)}
+                inset={Math.max(12, insets.bottom)}
+              >
+                <ReanimatedFloatingTabBar.Item
+                  value="home"
+                  label="Home"
+                  icon={<Ionicons name="home-outline" />}
+                  activeIcon={<Ionicons name="home" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="explore"
+                  label="Explore"
+                  icon={<Ionicons name="compass-outline" />}
+                  activeIcon={<Ionicons name="compass" />}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="inbox"
+                  label="Inbox"
+                  icon={<Ionicons name="mail-outline" />}
+                  activeIcon={<Ionicons name="mail" />}
+                  badge={5}
+                />
+                <ReanimatedFloatingTabBar.Item
+                  value="pro"
+                  label="Locked"
+                  icon={<Ionicons name="lock-closed-outline" />}
+                  disabled
+                />
+              </ReanimatedFloatingTabBar.Root>
+            </View>
+          </View>
+        </PageBody>
+      </ThemeProvider>
     </PageContainer>
   );
 }

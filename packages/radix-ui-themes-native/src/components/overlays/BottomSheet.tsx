@@ -34,6 +34,8 @@ import { useTheme, useThemeMode, useHaptics } from '../../hooks/useTheme';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useWebOverlayKeybindings } from '../../hooks/useWebOverlayKeybindings';
 import { ModalOverlayHost } from './ModalOverlayHost';
+import { SurfaceBackdrop, useResolvedSurfaceMaterial } from '../primitives/SurfaceBackdrop';
+import type { SurfaceMaterial } from '../../theme/surfaces';
 import { Text } from '../typography';
 import { Heading } from '../typography/Heading';
 import { Button, type ButtonProps } from '../forms/Button';
@@ -735,13 +737,12 @@ interface BottomSheetHandleProps {
 
 export const BottomSheetHandle = ({ style }: BottomSheetHandleProps) => {
   const { panHandlers } = useBottomSheet();
-  const theme = useTheme();
   const mode = useThemeMode();
   const isDark = mode === 'dark';
 
-  const handleColor = isDark
-    ? theme.colors.gray.dark[6]
-    : theme.colors.gray[6];
+  // Matches Apple's UISheetPresentationController grabber contrast cleanly over solid,
+  // GPU-blurred, and Liquid Glass surfaces in both light and dark mode.
+  const handleColor = isDark ? 'rgba(235, 235, 245, 0.34)' : 'rgba(60, 60, 67, 0.36)';
 
   return (
     <Pressable style={styles.handleContainer} {...panHandlers}>
@@ -769,6 +770,8 @@ interface BottomSheetContentProps {
   snapPoints?: SnapPoint[];
   size?: 1 | 2 | 3 | 4;
   hideHandle?: boolean;
+  /** Optional surface material override (`'solid' | 'blur' | 'glass'`). Inherits from `ThemeProvider`. */
+  material?: SurfaceMaterial;
 }
 
 export const BottomSheetContent = ({
@@ -776,6 +779,7 @@ export const BottomSheetContent = ({
   style,
   size = 2,
   hideHandle = false,
+  material,
 }: BottomSheetContentProps) => {
   const {
     radii,
@@ -799,8 +803,14 @@ export const BottomSheetContent = ({
   // Get shadow for current theme mode
   const shadow = getShadow(6, isDark);
 
-  // Background color
-  const backgroundColor = isDark ? theme.colors.gray.dark[2] : '#ffffff';
+  // Background color (transparent when native GPU blur / Liquid Glass backdrop is active)
+  const resolvedMaterial = useResolvedSurfaceMaterial(material);
+  const isTranslucent = resolvedMaterial !== 'solid';
+  const backgroundColor = isTranslucent
+    ? 'transparent'
+    : isDark
+      ? theme.colors.gray.dark[2]
+      : '#ffffff';
 
   // Crisp 24px top corners with iOS continuous squircle curve
   const sheetCornerRadius = Math.max(24, radii.large);
@@ -846,6 +856,11 @@ export const BottomSheetContent = ({
       ]}
       {...panHandlers}
     >
+      <SurfaceBackdrop
+        material={material}
+        borderTopLeftRadius={sheetCornerRadius}
+        borderTopRightRadius={sheetCornerRadius}
+      />
       {/* Drag Handle */}
       {!hideHandle && <BottomSheetHandle />}
 

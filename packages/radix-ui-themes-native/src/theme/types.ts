@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import type { MotionTokens } from './motion';
 
 export interface BaseColorScale {
@@ -313,6 +314,15 @@ export interface Theme extends ThemeTokens {
 export type ThemeOptions = Partial<Theme> & {
   /** Convenience override for theme typography font roles (body, heading, code, etc.) with optional per-weight Android font-family maps. */
   fonts?: ThemeFontOptions;
+  /**
+   * Optional app-wide virtualized list backend for `FancyList`
+   * (e.g. `LegendList` from `@legendapp/list/react-native` or Shopify `FlashList`).
+   */
+  listBackend?: ComponentType<any>;
+  /**
+   * Optional default props forwarded to `listBackend` (e.g. `{ recycleItems: true }`).
+   */
+  listBackendProps?: Record<string, unknown>;
 };
 
 export type ThemeMode = 'light' | 'dark';
